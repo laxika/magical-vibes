@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "244")
 @CardRegistration(set = "FIN", collectorNumber = "349")
@@ -27,7 +25,7 @@ public class TellahGreatSage extends Card {
 
     public TellahGreatSage() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                new CreateTokenEffect("Hero", 1, 1, null, List.of(CardSubtype.HERO), Set.of(), Set.of()),
+                CreateTokenEffect.colorlessCreature("Hero", 1, 1, CardSubtype.HERO),
                 new ConditionalEffect(Conditions.manaSpentOnThatSpellAtLeast(4), new DrawCardEffect(2)),
                 new ConditionalEffect(Conditions.manaSpentOnThatSpellAtLeast(8), SequenceEffect.of(
                         new SacrificeSelfEffect(),

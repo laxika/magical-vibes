@@ -12,27 +12,18 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "57")
 public class IntoTheFaeCourt extends Card {
 
     public IntoTheFaeCourt() {
         addSpellEffect(new DrawCardEffect(3));
-        addSpellEffect(new CreateTokenEffect(
-                1,
-                "Faerie",
-                1,
-                1,
-                CardColor.BLUE,
-                List.of(CardSubtype.FAERIE),
-                Set.of(Keyword.FLYING),
-                Set.of(),
-                List.of(
+        addSpellEffect(CreateTokenEffect.creature("Faerie", 1, 1, CardColor.BLUE, CardSubtype.FAERIE)
+                .withKeywords(Keyword.FLYING)
+                .withAbilities(List.of(
                         StaticAbility.of(new CanBlockOnlyIfAttackerMatchesPredicateEffect(
                         new PermanentHasKeywordPredicate(Keyword.FLYING),
                         "creatures with flying"
-                )))
-        ));
+                )))));
     }
 }

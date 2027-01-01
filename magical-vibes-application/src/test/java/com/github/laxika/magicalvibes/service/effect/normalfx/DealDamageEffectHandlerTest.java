@@ -329,7 +329,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
             Permanent bears = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2));
             StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, burnCard, player1Id,
                     burnCard.getName(), List.of(new ConditionalEffect(Conditions.eventValueAtLeast(1),
-                            CreateTokenEffect.ofClueToken(1))));
+                            CreateTokenEffect.investigate(1))));
             entry.setTargetId(bears.getId());
             DealDamageEffect effect = DealDamageEffect.toTargetCreature(3);
 

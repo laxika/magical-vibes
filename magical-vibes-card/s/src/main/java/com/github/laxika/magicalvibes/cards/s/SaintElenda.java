@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YOTJ", collectorNumber = "4")
 public class SaintElenda extends Card {
@@ -33,7 +32,6 @@ public class SaintElenda extends Card {
         LifeGainedThisTurn lifeGained = new LifeGainedThisTurn(CountScope.CONTROLLER);
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
-                new CreateTokenEffect("Avatar", lifeGained, lifeGained, CardColor.WHITE,
-                        List.of(CardSubtype.AVATAR), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Avatar", lifeGained, CardColor.WHITE, CardSubtype.AVATAR));
     }
 }

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -30,9 +29,8 @@ public class GisaTheHellraiser extends Card {
 
         addTrigger(Triggers.youCommitCrime(),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                new CreateTokenEffect(CardType.CREATURE, 2, "Zombie Rogue", 2, 2,
-                        CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.BLACK),
-                        List.of(CardSubtype.ZOMBIE, CardSubtype.ROGUE), Set.of(), Set.of(),
-                        false, true, List.of(), List.of(), false, false, false, 0, Set.of()));
+                CreateTokenEffect.creature("Zombie Rogue", 2, 2, List.of(CardColor.BLUE, CardColor.BLACK),
+                        CardSubtype.ZOMBIE, CardSubtype.ROGUE)
+                        .withAmount(2).tapped());
     }
 }

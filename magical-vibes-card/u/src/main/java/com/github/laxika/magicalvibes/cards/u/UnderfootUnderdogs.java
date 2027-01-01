@@ -15,21 +15,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "129")
 public class UnderfootUnderdogs extends Card {
 
     public UnderfootUnderdogs() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Goblin",
-                1,
-                1,
-                CardColor.RED,
-                List.of(CardSubtype.GOBLIN),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
@@ -39,7 +40,7 @@ public class ReflectMayEffectHandler implements MayEffectHandlerBean {
         if (accepted && costPayment.payManaFromPool(gameData, player.getId(), new ManaCost(reflect.manaCost()),
                 reflect.abilityControllerId())) {
             CreateTokenCopyOfTargetPermanentEffect copyEffect = CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
-                    .without(Set.of(ReflectEffect.class), Set.of());
+                    .except(CopyExceptions.without(Set.of(ReflectEffect.class), Set.of()));
             StackEntry tokenEntry = ReflexiveAbilitySupport.recordFor(gameData,
                     ReflexiveAbilitySupport.resolvingEntryOf(gameData, ability.sourceCard(),
                             reflect.sourcePermanentId()),

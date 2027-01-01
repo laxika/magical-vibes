@@ -68,9 +68,7 @@ public class WrennAndOne extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -1,
-                List.of(new CreateTokenEffect(
-                        1, "Squirrel", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SQUIRREL), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)),
                 "\u22121: Create a 1/1 green Squirrel creature token."
         ));
 

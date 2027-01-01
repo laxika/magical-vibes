@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "XLN", collectorNumber = "106")
 @CardRegistration(set = "LCC", collectorNumber = "197")
@@ -29,10 +28,8 @@ public class FathomFleetCaptain extends Card {
                                         new PermanentHasSubtypePredicate(CardSubtype.PIRATE),
                                         new PermanentNotPredicate(new PermanentIsTokenPredicate())
                                 )))),
-                UnlessPaysEffect.youMayPay("{2}", new CreateTokenEffect("Pirate", 2, 2,
-                                        CardColor.BLACK,
-                                        List.of(CardSubtype.PIRATE),
-                                        Set.of(Keyword.MENACE),
-                                        Set.of())).withPrompt("Pay {2} to create a 2/2 black Pirate creature token with menace?"));
+                UnlessPaysEffect.youMayPay("{2}",
+                        CreateTokenEffect.creature("Pirate", 2, 2, CardColor.BLACK, CardSubtype.PIRATE)
+                                .withKeywords(Keyword.MENACE)).withPrompt("Pay {2} to create a 2/2 black Pirate creature token with menace?"));
     }
 }

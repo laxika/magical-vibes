@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "61")
 public class InscriptionOfInsight extends Card {
@@ -43,9 +42,9 @@ public class InscriptionOfInsight extends Card {
                         List.of(new ScryEffect(2), new DrawCardEffect(2))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player creates an X/X blue Illusion creature token, where X is the number of cards in their hand",
-                        new CreateTokenEffect(
-                                "Illusion", cardsInTargetPlayerHand, cardsInTargetPlayerHand,
-                                CardColor.BLUE, List.of(CardSubtype.ILLUSION), Set.of(), Set.of()).forController(Subjects.targetPlayer()),
+                        CreateTokenEffect.creature("Illusion", cardsInTargetPlayerHand, CardColor.BLUE,
+                                CardSubtype.ILLUSION)
+                                .forController(Subjects.targetPlayer()),
                         anyPlayer)
         ), new Kicked()));
     }

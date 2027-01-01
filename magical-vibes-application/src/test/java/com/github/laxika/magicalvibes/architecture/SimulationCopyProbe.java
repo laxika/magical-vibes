@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.architecture;
 
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.InCopies;
@@ -240,6 +241,10 @@ final class SimulationCopyProbe {
         if (raw == StackEntry.class) {
             return new StackEntry(StackEntryType.SORCERY_SPELL, (Card) sample(Card.class, depth + 1, mutable),
                     UUID.randomUUID(), "entry " + number, List.of(), number);
+        }
+        if (raw == CopyExceptions.class) {
+            // Values only, and several effects refuse most mixes of them.
+            return CopyExceptions.NONE;
         }
         if (raw.isRecord()) {
             return record(raw, type, depth);

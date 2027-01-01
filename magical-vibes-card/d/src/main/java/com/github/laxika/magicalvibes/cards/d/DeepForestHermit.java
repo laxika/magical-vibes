@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "161")
 @CardRegistration(set = "BLC", collectorNumber = "213")
@@ -28,8 +26,8 @@ public class DeepForestHermit extends Card {
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL)));
         addStaticEffect(new EnterWithCountersEffect(CounterType.TIME, new Fixed(3)));
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                4, "Squirrel", 1, 1, CardColor.GREEN, List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL).withAmount(4));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
                 RemoveCountersEffect.fromSelf(CounterType.TIME, 1));

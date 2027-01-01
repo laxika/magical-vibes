@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HBG", collectorNumber = "235")
 public class JanJansenChaosCrafter extends Card {
@@ -43,8 +42,8 @@ public class JanJansenChaosCrafter extends Card {
                 null,
                 List.of(
                         new SacrificePermanentCost(noncreatureArtifact, "a noncreature artifact", false),
-                        new CreateTokenEffect(2, "Construct", 1, 1, null,
-                                List.of(CardSubtype.CONSTRUCT), Set.of(), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Construct", 1, 1, CardSubtype.CONSTRUCT).withAmount(2)
+                                .withTypes(CardType.ARTIFACT)
                 ),
                 "{T}, Sacrifice a noncreature artifact: Create two 1/1 colorless Construct artifact creature tokens."
         ));

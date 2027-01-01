@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "31")
 @CardRegistration(set = "TLE", collectorNumber = "271")
@@ -30,10 +29,7 @@ public class PathToRedemption extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         new ExileTargetPermanentEffect(Subjects.attached()),
-                        new CreateTokenEffect(
-                                "Ally", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.ALLY), Set.of(), Set.of()
-                        )
+                        CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY)
                 ),
                 "{5}, Sacrifice this Aura: Exile enchanted creature. Create a 1/1 white Ally creature token. Activate only during your turn.",
                 ActivationTimingRestriction.ONLY_DURING_YOUR_TURN

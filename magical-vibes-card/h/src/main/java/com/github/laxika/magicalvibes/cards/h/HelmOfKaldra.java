@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
@@ -23,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "5DN", collectorNumber = "131")
 public class HelmOfKaldra extends Card {
@@ -45,10 +43,7 @@ public class HelmOfKaldra extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.attachedCreature()));
 
-        CreateTokenEffect kaldra = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Kaldra", 4, 4, null, null,
-                List.of(CardSubtype.AVATAR), Set.of(), Set.of(), false, false,
-                List.of(), List.of(), false, false, true, 0, Set.of());
+        CreateTokenEffect kaldra = CreateTokenEffect.colorlessCreature("Kaldra", 4, 4, CardSubtype.AVATAR).legendary();
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}",

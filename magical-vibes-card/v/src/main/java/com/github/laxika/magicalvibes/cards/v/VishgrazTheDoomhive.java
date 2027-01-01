@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONC", collectorNumber = "4")
 @CardRegistration(set = "ONC", collectorNumber = "40")
@@ -28,29 +27,12 @@ public class VishgrazTheDoomhive extends Card {
         addStaticEffect(BoostEffect.self(
                 new PoisonCounters(CountScope.OPPONENTS), new PoisonCounters(CountScope.OPPONENTS)));
 
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                CardType.CREATURE,
-                3,
-                "Mite",
-                1,
-                1,
-                null,
-                null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.MITE),
-                Set.of(Keyword.TOXIC),
-                Set.of(CardType.ARTIFACT),
-                false,
-                false,
-                List.of(
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Mite", 1, 1, CardSubtype.PHYREXIAN, CardSubtype.MITE).withAmount(3)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.TOXIC)
+                        .withAbilities(List.of(
                         StaticAbility.of(new CantBlockEffect()),
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                                new GivePoisonCountersEffect(1, Subjects.targetPlayer()))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of()
-        ));
+                                new GivePoisonCountersEffect(1, Subjects.targetPlayer())))));
     }
 }

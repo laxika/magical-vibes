@@ -47,15 +47,13 @@ public class GyomeMasterChef extends Card {
     }
 
     private static CreateTokenEffect foodTokensForNontokenCreaturesEnteredThisTurn() {
-        return CreateTokenEffect.ofArtifactToken(
-                new PermanentsEnteredBattlefieldThisTurn(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withAmount(new PermanentsEnteredBattlefieldThisTurn(
                         new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardNotPredicate(new CardIsTokenPredicate()))),
-                        CountScope.CONTROLLER),
-                "Food",
-                List.of(CardSubtype.FOOD),
-                List.of(new ActivatedAbility(
+                        CountScope.CONTROLLER))
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         "{2}",
                         List.of(new SacrificeSelfCost(), new GainLifeEffect(3)),

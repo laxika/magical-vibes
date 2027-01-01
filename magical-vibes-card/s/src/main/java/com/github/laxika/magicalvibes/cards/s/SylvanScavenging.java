@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "113")
 @CardRegistration(set = "FDN", collectorNumber = "342")
@@ -44,8 +43,7 @@ public class SylvanScavenging extends Card {
                         "Create a 3/3 green Raccoon creature token if you control a creature with power 4 or greater",
                         new ConditionalEffect(
                                 Conditions.controlsAtLeast(1, largeCreatureYouControl),
-                                new CreateTokenEffect("Raccoon", 3, 3, CardColor.GREEN,
-                                        List.of(CardSubtype.RACCOON), Set.of(), Set.of()))
+                                CreateTokenEffect.creature("Raccoon", 3, 3, CardColor.GREEN, CardSubtype.RACCOON))
                 ))));
     }
 }

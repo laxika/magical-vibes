@@ -15,6 +15,6 @@ public class CompySwarm extends Card {
     public CompySwarm() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new Morbid()),
-                CreateTokenCopyOfTargetPermanentEffect.tappedTokenCopy().ofSource());
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().tapped());
     }
 }

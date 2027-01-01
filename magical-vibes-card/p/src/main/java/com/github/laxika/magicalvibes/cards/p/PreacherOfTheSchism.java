@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "113")
 @CardRegistration(set = "LCI", collectorNumber = "367")
@@ -29,8 +28,8 @@ public class PreacherOfTheSchism extends Card {
                         .withFilter(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsSourcePermanentPredicate(),
                                 new PermanentAttacksPlayerWithMostLifePredicate()))),
-                new CreateTokenEffect("Vampire", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.VAMPIRE), Set.of(Keyword.LIFELINK), Set.of()));
+                CreateTokenEffect.creature("Vampire", 1, 1, CardColor.WHITE, CardSubtype.VAMPIRE)
+                        .withKeywords(Keyword.LIFELINK));
         // Whenever this creature attacks while you have the most life or are tied for most life, you
         // draw a card and you lose 1 life.
         PermanentPredicate attacksWhileLeading = new PermanentAllOfPredicate(List.of(

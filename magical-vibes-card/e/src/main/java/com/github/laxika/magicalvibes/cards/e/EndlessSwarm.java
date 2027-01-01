@@ -9,16 +9,13 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EpicEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOK", collectorNumber = "129")
 public class EndlessSwarm extends Card {
 
     public EndlessSwarm() {
-        addSpellEffect(new CreateTokenEffect(
-                new CardsInHand(CountScope.CONTROLLER), "Snake", 1, 1,
-                CardColor.GREEN, List.of(CardSubtype.SNAKE), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Snake", 1, 1, CardColor.GREEN, CardSubtype.SNAKE)
+                .withAmount(new CardsInHand(CountScope.CONTROLLER)));
         addSpellEffect(new EpicEffect());
     }
 }

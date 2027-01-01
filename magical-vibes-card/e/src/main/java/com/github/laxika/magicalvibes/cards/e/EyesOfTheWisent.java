@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "210")
 public class EyesOfTheWisent extends Card {
@@ -19,7 +17,8 @@ public class EyesOfTheWisent extends Card {
         // Whenever an opponent casts a blue spell during your turn, you may create a 4/4 green
         // Elemental creature token.
         addTrigger(Triggers.opponentCastsSpell().withFilter(new CardColorPredicate(CardColor.BLUE)).duringYourTurn(),
-                new MayEffect(new CreateTokenEffect("Elemental", 4, 4, CardColor.GREEN,
-                        List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of()), "Create a 4/4 green Elemental creature token?"));
+                new MayEffect(
+                        CreateTokenEffect.creature("Elemental", 4, 4, CardColor.GREEN,
+                                CardSubtype.ELEMENTAL), "Create a 4/4 green Elemental creature token?"));
     }
 }

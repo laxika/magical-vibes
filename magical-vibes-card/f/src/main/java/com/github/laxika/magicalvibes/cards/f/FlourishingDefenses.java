@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SHM", collectorNumber = "114")
 @CardRegistration(set = "ECC", collectorNumber = "107")
@@ -21,8 +19,8 @@ public class FlourishingDefenses extends Card {
         // creature enters with -1/-1 counters.
         addTrigger(Triggers.minusOneCounterPutOnCreature(),
                 new MayEffect(
-                        new CreateTokenEffect("Elf Warrior", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN,
+                                CardSubtype.ELF, CardSubtype.WARRIOR),
                         "Create a 1/1 green Elf Warrior creature token?"));
     }
 }

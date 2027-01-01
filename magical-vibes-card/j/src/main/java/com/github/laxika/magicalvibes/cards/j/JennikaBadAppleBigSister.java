@@ -14,15 +14,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "10")
 @CardRegistration(set = "TMT", collectorNumber = "203")
 public class JennikaBadAppleBigSister extends Card {
 
     public JennikaBadAppleBigSister() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Mutant", 2, 2, CardColor.RED, List.of(CardSubtype.MUTANT), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Mutant", 2, 2, CardColor.RED, CardSubtype.MUTANT));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,

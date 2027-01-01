@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECC", collectorNumber = "16")
 @CardRegistration(set = "ECC", collectorNumber = "36")
@@ -28,9 +27,9 @@ public class FerraforYoungYew extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new PermanentCounterSum(null, new PermanentIsCreaturePredicate(), CountScope.TARGET_PLAYER),
-                "Saproling", 1, 1, CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                        .withAmount(new PermanentCounterSum(null, new PermanentIsCreaturePredicate(), CountScope.TARGET_PLAYER)));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

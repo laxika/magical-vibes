@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "95")
@@ -30,7 +29,8 @@ public class DeathPriestOfMyrkul extends Card {
         // If you do, create a 1/1 black Skeleton creature token.
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new Morbid()),
-                UnlessPaysEffect.youMayPay("{1}", new CreateTokenEffect("Skeleton", 1, 1, CardColor.BLACK,
-                                List.of(CardSubtype.SKELETON), Set.of(), Set.of())).withPrompt("Pay {1} to create a Skeleton token?"));
+                UnlessPaysEffect.youMayPay("{1}",
+                        CreateTokenEffect.creature("Skeleton", 1, 1, CardColor.BLACK,
+                                CardSubtype.SKELETON)).withPrompt("Pay {1} to create a Skeleton token?"));
     }
 }

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RAV", collectorNumber = "252")
 @CardRegistration(set = "MM2", collectorNumber = "197")
@@ -30,8 +29,7 @@ public class SelesnyaGuildmage extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}{G}",
-                List.of(new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SAPROLING), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)),
                 "{3}{G}: Create a 1/1 green Saproling creature token."
         ));
 

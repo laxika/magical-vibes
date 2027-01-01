@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -17,18 +16,15 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "36")
 public class ValkyriesSword extends Card {
 
     public ValkyriesSword() {
-        CreateTokenEffect angel = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Angel Warrior", 4, 4, CardColor.WHITE, null,
-                List.of(CardSubtype.ANGEL, CardSubtype.WARRIOR),
-                Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of(), false, false,
-                List.of(), List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect angel =
+                CreateTokenEffect.creature("Angel Warrior", 4, 4, CardColor.WHITE,
+                        CardSubtype.ANGEL, CardSubtype.WARRIOR)
+                        .withKeywords(Keyword.FLYING, Keyword.VIGILANCE);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 UnlessPaysEffect.youMayPay("{4}{W}", SequenceEffect.of(angel,
                                 AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source()))).withPrompt("Pay {4}{W} to create an Angel Warrior token and attach Valkyrie's Sword to it?"));

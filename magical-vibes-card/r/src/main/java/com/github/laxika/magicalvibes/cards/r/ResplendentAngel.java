@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M19", collectorNumber = "34")
 @CardRegistration(set = "LCI", collectorNumber = "32")
@@ -28,8 +27,8 @@ public class ResplendentAngel extends Card {
         // create a 4/4 white Angel creature token with flying and vigilance.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeGainedThisTurnAtLeast(5)),
-                new CreateTokenEffect("Angel", 4, 4, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of()));
+                CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING, Keyword.VIGILANCE));
 
         // {3}{W}{W}{W}: Until end of turn, this creature gets +2/+2 and gains lifelink.
         addActivatedAbility(new ActivatedAbility(false, "{3}{W}{W}{W}",

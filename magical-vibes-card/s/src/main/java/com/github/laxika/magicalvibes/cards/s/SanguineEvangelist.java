@@ -9,16 +9,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "34")
 @CardRegistration(set = "LCI", collectorNumber = "356")
 public class SanguineEvangelist extends Card {
 
     public SanguineEvangelist() {
-        CreateTokenEffect bat = new CreateTokenEffect(
-                "Bat", 1, 1, CardColor.BLACK, List.of(CardSubtype.BAT), Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect bat = CreateTokenEffect.creature("Bat", 1, 1, CardColor.BLACK, CardSubtype.BAT)
+                .withKeywords(Keyword.FLYING);
         addTrigger(Triggers.enters(ObjectRelation.THIS), bat);
         addTrigger(Triggers.dies(ObjectRelation.THIS), bat);
     }

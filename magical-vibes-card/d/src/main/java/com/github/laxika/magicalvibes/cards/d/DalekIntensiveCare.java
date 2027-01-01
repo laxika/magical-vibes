@@ -26,17 +26,13 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "577")
 public class DalekIntensiveCare extends Card {
 
     public DalekIntensiveCare() {
-        CreateTokenEffect dalekToken = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Dalek", 3, 3, CardColor.BLACK, null,
-                List.of(CardSubtype.DALEK), Set.of(Keyword.MENACE), Set.of(CardType.ARTIFACT),
-                false, false, List.of(), List.of(), false, false, false, 0,
-                Set.of(Keyword.HASTE));
+        CreateTokenEffect dalekToken = CreateTokenEffect.creature("Dalek", 3, 3, CardColor.BLACK, CardSubtype.DALEK)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.MENACE).gainingUntilEndOfTurn(Keyword.HASTE);
         var nonDalekCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.DALEK))));

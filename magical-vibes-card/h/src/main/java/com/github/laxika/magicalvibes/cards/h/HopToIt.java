@@ -6,16 +6,12 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "16")
 @CardRegistration(set = "SOA", collectorNumber = "6")
 public class HopToIt extends Card {
 
     public HopToIt() {
-        addSpellEffect(new CreateTokenEffect(
-                3, "Rabbit", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.RABBIT), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Rabbit", 1, 1, CardColor.WHITE, CardSubtype.RABBIT).withAmount(3));
     }
 }

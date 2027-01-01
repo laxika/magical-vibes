@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPerman
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "366")
 public class YourOwnFaceMocksYou extends Card {
@@ -23,12 +21,11 @@ public class YourOwnFaceMocksYou extends Card {
     public YourOwnFaceMocksYou() {
         // Choose up to two target creatures your opponents control and create token copies of them.
         target(TargetFilters.creatureAnOpponentControls(), 0, 2)
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
 
         // If fewer than two copies were created, make up the difference with Scarecrows.
-        addSpellEffect(new CreateTokenEffect(
-                new Max(new Fixed(0), new Sum(new Fixed(2), new Scaled(new TargetGroupCount(0), -1))),
-                "Scarecrow", 4, 4, null, List.of(CardSubtype.SCARECROW),
-                Set.of(Keyword.VIGILANCE), Set.of(CardType.ARTIFACT)));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Scarecrow", 4, 4, CardSubtype.SCARECROW)
+                .withAmount(new Max(new Fixed(0), new Sum(new Fixed(2), new Scaled(new TargetGroupCount(0), -1))))
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.VIGILANCE));
     }
 }

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "203")
 public class SaheeliConsulOfOversight extends Card {
@@ -21,8 +20,7 @@ public class SaheeliConsulOfOversight extends Card {
         // This ability triggers only once each turn.
         addTrigger(List.of(Triggers.youScry(), Triggers.youSurveil()),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                new CreateTokenEffect("Thopter", 1, 1, null,
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING),
-                        Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withTypes(CardType.ARTIFACT)
+                        .withKeywords(Keyword.FLYING));
     }
 }

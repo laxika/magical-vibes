@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLE", collectorNumber = "5")
 @CardRegistration(set = "NEC", collectorNumber = "9")
@@ -28,7 +26,7 @@ public class ReleaseToMemory extends Card {
         ));
         // Exile target opponent's graveyard; the creature cards among them are counted for the Spirits.
         addSpellEffect(new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE));
-        addSpellEffect(new CreateTokenEffect(AmountThisWay.exiledCards(new CardTypePredicate(CardType.CREATURE)),
-                "Spirit", 1, 1, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT)
+                .withAmount(AmountThisWay.exiledCards(new CardTypePredicate(CardType.CREATURE))));
     }
 }

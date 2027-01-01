@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOC", collectorNumber = "5")
 @CardRegistration(set = "WOC", collectorNumber = "41")
@@ -19,12 +18,11 @@ public class LiberatedLivestock extends Card {
 
     public LiberatedLivestock() {
         addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokensAndAttachAurasEffect(List.of(
-                new CreateTokenEffect("Cat", 1, 1, CardColor.WHITE, List.of(CardSubtype.CAT),
-                        Set.of(Keyword.LIFELINK), Set.of()),
-                new CreateTokenEffect("Bird", 1, 1, CardColor.WHITE, List.of(CardSubtype.BIRD),
-                        Set.of(Keyword.FLYING), Set.of()),
-                new CreateTokenEffect("Ox", 2, 4, CardColor.WHITE, List.of(CardSubtype.OX),
-                        Set.of(), Set.of())
+                CreateTokenEffect.creature("Cat", 1, 1, CardColor.WHITE, CardSubtype.CAT)
+                        .withKeywords(Keyword.LIFELINK),
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING),
+                CreateTokenEffect.creature("Ox", 2, 4, CardColor.WHITE, CardSubtype.OX)
         )));
     }
 }

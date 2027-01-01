@@ -42,7 +42,7 @@ public class RaphaelFiendishSavior extends Card {
                 List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)));
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.creatureCardPutIntoGraveyardThisTurn()),
-                new CreateTokenEffect(1, "Devil", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.DEVIL), Set.of(), Set.of(), devilTokenEffects));
+                CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL)
+                        .withAbilities(devilTokenEffects));
     }
 }

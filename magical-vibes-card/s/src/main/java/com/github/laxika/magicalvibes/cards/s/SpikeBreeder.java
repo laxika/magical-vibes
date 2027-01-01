@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STH", collectorNumber = "116")
 @CardRegistration(set = "TPR", collectorNumber = "194")
@@ -42,8 +41,7 @@ public class SpikeBreeder extends Card {
                 "{2}",
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect("Spike", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SPIKE), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Spike", 1, 1, CardColor.GREEN, CardSubtype.SPIKE)
                 ),
                 "{2}, Remove a +1/+1 counter from this creature: Create a 1/1 green Spike creature token."
         ));

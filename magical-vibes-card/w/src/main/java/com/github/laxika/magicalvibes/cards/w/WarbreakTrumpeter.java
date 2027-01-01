@@ -9,16 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LGN", collectorNumber = "116")
 public class WarbreakTrumpeter extends Card {
 
     public WarbreakTrumpeter() {
         addMorph("{X}{X}{R}");
-        addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS), new CreateTokenEffect(
-                new XValue(), "Goblin", 1, 1, CardColor.RED,
-                List.of(CardSubtype.GOBLIN), Set.of(), Set.of()));
+        addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(new XValue()));
     }
 }

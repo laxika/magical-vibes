@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "196")
 public class BonnyPallClearcutter extends Card {
@@ -27,13 +26,10 @@ public class BonnyPallClearcutter extends Card {
     public BonnyPallClearcutter() {
         PermanentCount landsYouControl = new PermanentCount(
                 new PermanentIsLandPredicate(), CountScope.CONTROLLER);
-        CreateTokenEffect beau = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Beau", 0, 0, CardColor.BLUE, null,
-                List.of(CardSubtype.OX), Set.of(), Set.of(), false, false,
-                List.of(
+        CreateTokenEffect beau = CreateTokenEffect.creature("Beau", 0, 0, CardColor.BLUE, CardSubtype.OX).legendary()
+                .withAbilities(List.of(
                         StaticAbility.of(new SetPowerToughnessToAmountEffect(
-                        landsYouControl, landsYouControl))),
-                List.of(), false, false, true, 0, Set.of());
+                        landsYouControl, landsYouControl))));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), beau);
         addTrigger(Triggers.youAttack(),

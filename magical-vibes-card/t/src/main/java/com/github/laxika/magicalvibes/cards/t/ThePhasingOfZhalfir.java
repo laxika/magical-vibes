@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "59")
 public class ThePhasingOfZhalfir extends Card {
@@ -38,15 +37,9 @@ public class ThePhasingOfZhalfir extends Card {
 
         addTrigger(Triggers.chapter(3), SequenceEffect.of(
                 DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate()),
-                new CreateTokenEffect(
-                        new AmountThisWay(StepKind.DESTROY).controlledByYou(),
-                        "Phyrexian",
-                        2,
-                        2,
-                        CardColor.BLACK,
-                        List.of(CardSubtype.PHYREXIAN),
-                        Set.of(),
-                        Set.of()).forController(Subjects.eachPlayer())));
+                CreateTokenEffect.creature("Phyrexian", 2, 2, CardColor.BLACK, CardSubtype.PHYREXIAN)
+                        .withAmount(new AmountThisWay(StepKind.DESTROY).controlledByYou())
+                        .forController(Subjects.eachPlayer())));
     }
 
     private void addChapterPhaseOut(int chapter) {

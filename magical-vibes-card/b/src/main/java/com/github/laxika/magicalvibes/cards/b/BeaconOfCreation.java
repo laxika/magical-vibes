@@ -10,19 +10,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "5DN", collectorNumber = "82")
 public class BeaconOfCreation extends Card {
 
     public BeaconOfCreation() {
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.FOREST), CountScope.CONTROLLER),
-                "Insect", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.INSECT),
-                Set.of(), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT)
+                .withAmount(new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.FOREST), CountScope.CONTROLLER)));
         addSpellEffect(new ShuffleIntoLibraryEffect());
     }
 }

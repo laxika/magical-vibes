@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEM", collectorNumber = "93")
 public class MoggAlarm extends Card {
@@ -21,7 +20,6 @@ public class MoggAlarm extends Card {
                 SacrificePermanentCost.of(2, new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN), "Mountains"))));
 
         // Create two 1/1 red Goblin creature tokens.
-        addSpellEffect(new CreateTokenEffect(
-                2, "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(2));
     }
 }

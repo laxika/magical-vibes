@@ -10,16 +10,14 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BNG", collectorNumber = "121")
 @CardRegistration(set = "CP1", collectorNumber = "2")
 public class FatedIntervention extends Card {
 
     public FatedIntervention() {
-        addSpellEffect(new CreateTokenEffect(2, "Centaur", 3, 3, CardColor.GREEN,
-                List.of(CardSubtype.CENTAUR), Set.of(), Set.of(CardType.ENCHANTMENT)));
+        addSpellEffect(CreateTokenEffect.creature("Centaur", 3, 3, CardColor.GREEN, CardSubtype.CENTAUR).withAmount(2)
+                .withTypes(CardType.ENCHANTMENT));
         addSpellEffect(new ConditionalEffect(new ControllerTurn(), new ScryEffect(2)));
     }
 }

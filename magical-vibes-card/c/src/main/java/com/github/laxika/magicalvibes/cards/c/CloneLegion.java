@@ -20,7 +20,7 @@ public class CloneLegion extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
-        )).addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect()
-                .withSubject(Subjects.controlledBy(Subjects.targetPlayer(), new PermanentIsCreaturePredicate())));
+        )).addSpellEffect(
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.controlledBy(Subjects.targetPlayer(), new PermanentIsCreaturePredicate())));
     }
 }

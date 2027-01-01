@@ -10,15 +10,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "253")
 public class UltronDrone extends Card {
 
     public UltronDrone() {
-        CreateTokenEffect robot = new CreateTokenEffect(
-                "Robot", 2, 2, null,
-                List.of(CardSubtype.ROBOT, CardSubtype.VILLAIN), Set.of(), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect robot =
+                CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT, CardSubtype.VILLAIN)
+                        .withTypes(CardType.ARTIFACT);
 
         addActivatedAbility(new ActivatedAbility(
                 false,

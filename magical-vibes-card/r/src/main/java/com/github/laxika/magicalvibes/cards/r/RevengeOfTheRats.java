@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "67")
 public class RevengeOfTheRats extends Card {
@@ -20,26 +18,8 @@ public class RevengeOfTheRats extends Card {
     public RevengeOfTheRats() {
         CardsInGraveyard creatureCards = new CardsInGraveyard(
                 new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER);
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE,
-                creatureCards,
-                "Rat",
-                1,
-                1,
-                CardColor.BLACK,
-                null,
-                List.of(CardSubtype.RAT),
-                Set.of(),
-                Set.of(),
-                false,
-                true,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                .withAmount(creatureCards).tapped());
         addCastingOption(new FlashbackCast("{2}{B}{B}"));
     }
 }

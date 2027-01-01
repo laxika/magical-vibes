@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Flipped face of {@link com.github.laxika.magicalvibes.cards.b.BudokaGardener}.
@@ -25,15 +24,8 @@ public class DokaiWeaverOfLife extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}{G}{G}",
-                List.of(new CreateTokenEffect(
-                        "Elemental",
-                        landsYouControl,
-                        landsYouControl,
-                        CardColor.GREEN,
-                        List.of(CardSubtype.ELEMENTAL),
-                        Set.of(),
-                        Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Elemental", landsYouControl, CardColor.GREEN,
+                        CardSubtype.ELEMENTAL)),
                 "{4}{G}{G}, {T}: Create an X/X green Elemental creature token, where X is the number of "
                         + "lands you control."
         ));

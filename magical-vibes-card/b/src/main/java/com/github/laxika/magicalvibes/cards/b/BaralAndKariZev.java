@@ -17,33 +17,16 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "218")
 @CardRegistration(set = "MOM", collectorNumber = "302")
 @CardRegistration(set = "TDC", collectorNumber = "282")
 public class BaralAndKariZev extends Card {
 
-    private static final CreateTokenEffect RAGAVAN_TOKEN = new CreateTokenEffect(
-            CardType.CREATURE,
-            1,
-            "First Mate Ragavan",
-            2,
-            1,
-            CardColor.RED,
-            null,
-            List.of(CardSubtype.MONKEY, CardSubtype.PIRATE),
-            Set.of(),
-            Set.of(),
-            false,
-            false,
-            List.of(),
-            List.of(),
-            false,
-            false,
-            true,
-            0,
-            Set.of(Keyword.HASTE));
+    private static final CreateTokenEffect RAGAVAN_TOKEN =
+            CreateTokenEffect.creature("First Mate Ragavan", 2, 1, CardColor.RED,
+                    CardSubtype.MONKEY, CardSubtype.PIRATE)
+                    .legendary().gainingUntilEndOfTurn(Keyword.HASTE);
 
     public BaralAndKariZev() {
         addTrigger(Triggers.youCastSpell()

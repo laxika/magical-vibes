@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "82")
 @CardRegistration(set = "INR", collectorNumber = "366")
@@ -25,18 +24,11 @@ public class RiseFromTheTides extends Card {
 
     public RiseFromTheTides() {
         // Create a tapped 2/2 black Zombie creature token for each instant and sorcery card in your graveyard.
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE,
-                new CardsInGraveyard(new CardAnyOfPredicate(List.of(
+        addSpellEffect(CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                .withAmount(new CardsInGraveyard(new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT),
                         new CardTypePredicate(CardType.SORCERY)
-                )), CountScope.CONTROLLER),
-                "Zombie", 2, 2,
-                CardColor.BLACK, null,
-                List.of(CardSubtype.ZOMBIE),
-                Set.of(), Set.of(),
-                false, true,
-                List.of(), List.of(),
-                false, false, false, 0, Set.of()));
+                )), CountScope.CONTROLLER))
+                .tapped());
     }
 }

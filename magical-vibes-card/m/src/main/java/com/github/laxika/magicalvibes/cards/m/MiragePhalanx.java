@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceIsPaired;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -50,11 +51,11 @@ public class MiragePhalanx extends Card {
                 new SourceIsPaired(),
                 new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                        CreateTokenCopyOfTargetPermanentEffect.exiledAtEndOfCombat()
-                                .withAddedKeywords(Keyword.HASTE)
-                                .without(Set.of(MayEffect.class, SoulbondPairWithEnteringEffect.class),
-                                        Set.of(Keyword.SOULBOND))
-                                .ofSource()),
+                        CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                                .except(CopyExceptions.withKeywords(Keyword.HASTE)
+                                        .alsoWithout(Set.of(MayEffect.class, SoulbondPairWithEnteringEffect.class),
+                                                Set.of(Keyword.SOULBOND)))
+                                .exiledAtEndOfCombat()),
                         Subjects.sourceAndPaired())));
     }
 }

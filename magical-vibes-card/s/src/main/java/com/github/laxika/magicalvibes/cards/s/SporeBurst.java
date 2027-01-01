@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.BasicLandTypesAmongControlledLands;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CON", collectorNumber = "93")
 public class SporeBurst extends Card {
@@ -16,8 +14,7 @@ public class SporeBurst extends Card {
     public SporeBurst() {
         // Domain — Create a 1/1 green Saproling creature token for each basic land type among
         // lands you control.
-        addSpellEffect(new CreateTokenEffect(
-                new BasicLandTypesAmongControlledLands(),
-                "Saproling", 1, 1, CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                .withAmount(new BasicLandTypesAmongControlledLands()));
     }
 }

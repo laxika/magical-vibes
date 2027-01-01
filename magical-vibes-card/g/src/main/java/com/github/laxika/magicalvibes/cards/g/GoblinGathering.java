@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "104")
 @CardRegistration(set = "ANB", collectorNumber = "71")
@@ -21,15 +19,7 @@ public class GoblinGathering extends Card {
     public GoblinGathering() {
         CardsInGraveyard namedCardsInGraveyard = new CardsInGraveyard(
                 new CardNamedPredicate("Goblin Gathering"), CountScope.CONTROLLER);
-        addSpellEffect(new CreateTokenEffect(
-                new Sum(new Fixed(2), namedCardsInGraveyard),
-                "Goblin",
-                1,
-                1,
-                CardColor.RED,
-                List.of(CardSubtype.GOBLIN),
-                Set.of(),
-                Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                .withAmount(new Sum(new Fixed(2), namedCardsInGraveyard)));
     }
 }

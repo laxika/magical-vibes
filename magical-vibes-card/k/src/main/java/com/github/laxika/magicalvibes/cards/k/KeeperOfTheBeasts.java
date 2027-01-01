@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerControlsMoreCreaturesTh
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EXO", collectorNumber = "112")
 public class KeeperOfTheBeasts extends Card {
@@ -21,8 +20,7 @@ public class KeeperOfTheBeasts extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{G}",
-                List.of(new CreateTokenEffect(
-                        "Beast", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAST), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Beast", 2, 2, CardColor.GREEN, CardSubtype.BEAST)),
                 "{G}, {T}: Choose target opponent who controls more creatures than you do as you activate this ability. "
                         + "Create a 2/2 green Beast creature token.",
                 new PlayerPredicateTargetFilter(

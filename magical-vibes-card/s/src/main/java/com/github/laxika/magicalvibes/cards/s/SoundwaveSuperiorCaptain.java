@@ -15,22 +15,20 @@ import com.github.laxika.magicalvibes.model.filter.CardManaValueParityPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 /** Back face of Soundwave, Sonic Spy. */
 public class SoundwaveSuperiorCaptain extends Card {
 
     public SoundwaveSuperiorCaptain() {
-        CreateTokenEffect ravage = new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Ravage", 3, 3, CardColor.BLACK,
-                Set.of(CardColor.BLACK), List.of(CardSubtype.ROBOT),
-                Set.of(Keyword.MENACE, Keyword.DEATHTOUCH), Set.of(CardType.CREATURE),
-                false, false, List.of(), List.of(), false, false, true, 0, Set.of());
-        CreateTokenEffect laserbeak = new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Laserbeak", 2, 2, CardColor.BLUE,
-                Set.of(CardColor.BLUE), List.of(CardSubtype.ROBOT),
-                Set.of(Keyword.FLYING, Keyword.HEXPROOF), Set.of(CardType.CREATURE),
-                false, false, List.of(), List.of(), false, false, true, 0, Set.of());
+        CreateTokenEffect ravage =
+                CreateTokenEffect.noncreature(CardType.ARTIFACT, "Ravage", List.of(CardColor.BLACK), CardSubtype.ROBOT)
+                        .withPowerToughness(3, 3).withTypes(CardType.CREATURE).legendary()
+                        .withKeywords(Keyword.MENACE, Keyword.DEATHTOUCH);
+        CreateTokenEffect laserbeak =
+                CreateTokenEffect.noncreature(CardType.ARTIFACT, "Laserbeak", List.of(CardColor.BLUE),
+                        CardSubtype.ROBOT)
+                        .withPowerToughness(2, 2).withTypes(CardType.CREATURE).legendary()
+                        .withKeywords(Keyword.FLYING, Keyword.HEXPROOF);
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardManaValueParityPredicate(ManaValueParity.ODD)),
                 SequenceEffect.of(new TransformSelfEffect(),

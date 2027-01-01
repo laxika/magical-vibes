@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "ELD", collectorNumber = "193")
@@ -22,8 +21,8 @@ public class ImprobableAlliance extends Card {
 
     public ImprobableAlliance() {
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new CreateTokenEffect("Faerie", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.FAERIE), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Faerie", 1, 1, CardColor.BLUE, CardSubtype.FAERIE)
+                        .withKeywords(Keyword.FLYING));
 
         addActivatedAbility(new ActivatedAbility(false, "{4}{U}{R}",
                 List.of(new DrawCardEffect(), new DiscardEffect(1, Subjects.you())),

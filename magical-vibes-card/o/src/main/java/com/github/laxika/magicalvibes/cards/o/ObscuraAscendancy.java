@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "207")
 public class ObscuraAscendancy extends Card {
@@ -29,8 +27,8 @@ public class ObscuraAscendancy extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new SpellManaValueEqualsSourceCounters(CounterType.SOUL, 1)),
                 SequenceEffect.of(
                         PutCountersEffect.onSelf(CounterType.SOUL),
-                        new CreateTokenEffect("Spirit", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of())));
+                        CreateTokenEffect.creature("Spirit", 2, 2, CardColor.WHITE, CardSubtype.SPIRIT)
+                                .withKeywords(Keyword.FLYING)));
 
         addStaticEffect(new ConditionalEffect(
                 Conditions.countersOnSourceAtLeast(5, CounterType.SOUL),

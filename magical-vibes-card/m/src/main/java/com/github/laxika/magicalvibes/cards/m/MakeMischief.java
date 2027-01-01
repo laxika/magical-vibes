@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EMN", collectorNumber = "135")
 @CardRegistration(set = "SIR", collectorNumber = "169")
@@ -19,10 +18,7 @@ public class MakeMischief extends Card {
 
     public MakeMischief() {
         addSpellEffect(DealDamageEffect.toAnyTarget(1));
-        addSpellEffect(new CreateTokenEffect(
-                1, "Devil", 1, 1, CardColor.RED,
-                List.of(CardSubtype.DEVIL), Set.of(), Set.of(),
-                List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)))
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL)
+                .withAbilities(List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)))));
     }
 }

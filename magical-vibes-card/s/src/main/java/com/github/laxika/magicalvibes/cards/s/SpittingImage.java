@@ -14,7 +14,7 @@ public class SpittingImage extends Card {
 
     public SpittingImage() {
         target(TargetFilters.creature())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
         addCastingOption(new Retrace());
     }
 }

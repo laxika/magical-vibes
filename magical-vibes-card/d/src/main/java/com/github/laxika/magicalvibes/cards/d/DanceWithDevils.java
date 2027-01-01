@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOI", collectorNumber = "150")
 public class DanceWithDevils extends Card {
@@ -20,8 +19,7 @@ public class DanceWithDevils extends Card {
     public DanceWithDevils() {
         List<Ability> tokenEffects =
                 List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)));
-        addSpellEffect(new CreateTokenEffect(
-                2, "Devil", 1, 1, CardColor.RED,
-                List.of(CardSubtype.DEVIL), Set.of(), Set.of(), tokenEffects));
+        addSpellEffect(CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL).withAmount(2)
+                .withAbilities(tokenEffects));
     }
 }

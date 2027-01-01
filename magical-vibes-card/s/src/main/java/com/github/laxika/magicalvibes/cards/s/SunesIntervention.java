@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HBG", collectorNumber = "29")
 public class SunesIntervention extends Card {
@@ -43,8 +42,7 @@ public class SunesIntervention extends Card {
         addSpellEffect(ChooseOneEffect.oneOrMore(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create two 2/2 white Knight creature tokens",
-                        new CreateTokenEffect(2, "Knight", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.KNIGHT), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT).withAmount(2)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Seek a nonland permanent card with mana value 3 or less",
                         new SeekLibraryEffect(1, NONLAND_PERMANENT_MANA_VALUE_THREE_OR_LESS)),

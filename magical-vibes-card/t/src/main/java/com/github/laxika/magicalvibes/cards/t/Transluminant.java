@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedCreateTokenEff
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RAV", collectorNumber = "186")
 public class Transluminant extends Card {
@@ -24,8 +23,8 @@ public class Transluminant extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         new RegisterDelayedCreateTokenEffect(
-                                new CreateTokenEffect("Spirit", 1, 1, CardColor.WHITE,
-                                        List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()))
+                                CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                                        .withKeywords(Keyword.FLYING))
                 ),
                 "{W}, Sacrifice this creature: Create a 1/1 white Spirit creature token with flying "
                         + "at the beginning of the next end step."

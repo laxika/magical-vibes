@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "43")
 public class TheTheoristJaceBeleren extends Card {
@@ -36,8 +35,7 @@ public class TheTheoristJaceBeleren extends Card {
         // +1: Create a 1/1 blue Illusion creature token.
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect(1, "Illusion", 1, 1,
-                        CardColor.BLUE, List.of(CardSubtype.ILLUSION), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Illusion", 1, 1, CardColor.BLUE, CardSubtype.ILLUSION)),
                 "+1: Create a 1/1 blue Illusion creature token."
         ));
 

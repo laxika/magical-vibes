@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EVE", collectorNumber = "179")
 @CardRegistration(set = "C13", collectorNumber = "326")
@@ -28,8 +27,7 @@ public class SpringjackPasture extends Card {
         // {4}, {T}: Create a 0/1 white Goat creature token.
         addActivatedAbility(new ActivatedAbility(
                 true, "{4}",
-                List.of(new CreateTokenEffect("Goat", 0, 1, CardColor.WHITE,
-                        List.of(CardSubtype.GOAT), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Goat", 0, 1, CardColor.WHITE, CardSubtype.GOAT)),
                 "{4}, {T}: Create a 0/1 white Goat creature token."
         ));
 

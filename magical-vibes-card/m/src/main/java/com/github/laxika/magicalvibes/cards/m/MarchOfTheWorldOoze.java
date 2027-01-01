@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "169")
 public class MarchOfTheWorldOoze extends Card {
@@ -20,7 +18,6 @@ public class MarchOfTheWorldOoze extends Card {
         addStaticEffect(new SetBasePowerToughnessEffect(6, 6, Subjects.creaturesYouControl()));
         addStaticEffect(new GrantSubtypeEffect(CardSubtype.OOZE, Subjects.creaturesYouControl()));
         addTrigger(Triggers.opponentCastsSpell().notDuringCastersTurn(),
-                new CreateTokenEffect(
-                        "Elephant", 3, 3, CardColor.GREEN, List.of(CardSubtype.ELEPHANT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Elephant", 3, 3, CardColor.GREEN, CardSubtype.ELEPHANT));
     }
 }

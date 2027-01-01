@@ -20,6 +20,6 @@ public class SarahJaneSmith extends Card {
         // Whenever you cast a historic spell, investigate. This ability triggers only once each turn.
         addTrigger(Triggers.youCastSpell().withFilter(new CardIsHistoricPredicate()),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

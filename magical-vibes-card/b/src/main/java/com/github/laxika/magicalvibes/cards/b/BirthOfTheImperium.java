@@ -19,17 +19,15 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "107")
 public class BirthOfTheImperium extends Card {
 
     public BirthOfTheImperium() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                new Sum(new PlayersInGame(), new Fixed(-1)),
-                "Astartes Warrior", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.ASTARTES, CardSubtype.WARRIOR), Set.of(Keyword.VIGILANCE), Set.of()));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Astartes Warrior", 2, 2, CardColor.WHITE,
+                        CardSubtype.ASTARTES, CardSubtype.WARRIOR)
+                        .withAmount(new Sum(new PlayersInGame(), new Fixed(-1))).withKeywords(Keyword.VIGILANCE));
 
         addTrigger(Triggers.chapter(2), new SacrificePermanentsEffect(
                 1, new PermanentIsCreaturePredicate(), Subjects.eachOpponent()));

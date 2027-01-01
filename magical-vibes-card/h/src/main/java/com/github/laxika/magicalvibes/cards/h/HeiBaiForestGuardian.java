@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
@@ -28,7 +27,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredica
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLE", collectorNumber = "139")
 @CardRegistration(set = "TLE", collectorNumber = "205")
@@ -47,14 +45,10 @@ public class HeiBaiForestGuardian extends Card {
                 new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),
                 new PermanentIsEnchantmentPredicate()));
         var spirits = new PermanentHasSubtypePredicate(CardSubtype.SPIRIT);
-        var spiritToken = new CreateTokenEffect(
-                CardType.CREATURE,
-                new PermanentCount(legendaryEnchantments, CountScope.CONTROLLER),
-                "Spirit", 1, 1, null, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of(),
-                false, false,
-                List.of(StaticAbility.of(new CanBeBlockedOnlyByFilterEffect(spirits, "Spirits"),
-                        new CanBlockOnlyIfAttackerMatchesPredicateEffect(spirits, "Spirits"))),
-                List.of(), false, false, false, 0, Set.of());
+        var spiritToken = CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT)
+                .withAmount(new PermanentCount(legendaryEnchantments, CountScope.CONTROLLER))
+                .withAbilities(List.of(StaticAbility.of(new CanBeBlockedOnlyByFilterEffect(spirits, "Spirits"),
+                        new CanBlockOnlyIfAttackerMatchesPredicateEffect(spirits, "Spirits"))));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

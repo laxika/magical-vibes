@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEC", collectorNumber = "11")
 @CardRegistration(set = "NEC", collectorNumber = "47")
@@ -18,8 +16,7 @@ public class AccessDenied extends Card {
 
     public AccessDenied() {
         addSpellEffect(new CounterSpellEffect());
-        addSpellEffect(new CreateTokenEffect(
-                new TargetSpellManaValue(), "Thopter", 1, 1, null,
-                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                .withAmount(new TargetSpellManaValue()).withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING));
     }
 }

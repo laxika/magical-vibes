@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "USG", collectorNumber = "268")
 public class MidsummerRevel extends Card {
@@ -31,10 +30,8 @@ public class MidsummerRevel extends Card {
                 "{G}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                new CountersOnSource(CounterType.VERSE),
-                                "Beast", 3, 3, CardColor.GREEN,
-                                List.of(CardSubtype.BEAST), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST)
+                                .withAmount(new CountersOnSource(CounterType.VERSE))
                 ),
                 "{G}, Sacrifice this enchantment: Create X 3/3 green Beast creature tokens, where X is the number of verse counters on this enchantment."
         ));

@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "EMN", collectorNumber = "23")
 @CardRegistration(set = "PIO", collectorNumber = "12")
@@ -44,9 +43,7 @@ public class ExtricatorOfSin extends Card {
     }
 
     static CreateTokenEffect eldraziHorrorToken() {
-        return new CreateTokenEffect(
-                1, "Eldrazi Horror", 3, 2, null,
-                List.of(CardSubtype.ELDRAZI, CardSubtype.HORROR), false);
+        return CreateTokenEffect.colorlessCreature("Eldrazi Horror", 3, 2, CardSubtype.ELDRAZI, CardSubtype.HORROR);
     }
 
     @Override

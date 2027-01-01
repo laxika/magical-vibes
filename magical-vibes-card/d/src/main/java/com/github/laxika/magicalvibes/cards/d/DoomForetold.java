@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "187")
 @CardRegistration(set = "ELD", collectorNumber = "378")
@@ -45,8 +44,8 @@ public class DoomForetold extends Card {
                 new LoseLifeEffect(2, Subjects.activePlayer()),
                 new DrawCardEffect(),
                 new GainLifeEffect(2),
-                new CreateTokenEffect("Knight", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.KNIGHT), Set.of(Keyword.VIGILANCE), Set.of()),
+                CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                        .withKeywords(Keyword.VIGILANCE),
                 new SacrificeSelfEffect());
     }
 }

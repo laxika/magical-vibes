@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "232")
 @CardRegistration(set = "AFC", collectorNumber = "173")
@@ -26,15 +24,7 @@ public class VerdantEmbrace extends Card {
                 .addStaticEffect(new StaticBoostEffect(3, 3, Subjects.attachedCreature()))
                 .addStaticEffect(new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.upkeep(ActivePlayer.ANY),
-                        new CreateTokenEffect(
-                                "Saproling",
-                                1,
-                                1,
-                                CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING),
-                                Set.of(),
-                                Set.of()
-                        )),
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)),
                         Subjects.attachedCreature()));
     }
 }

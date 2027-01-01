@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "287")
 @CardRegistration(set = "INR", collectorNumber = "474")
@@ -38,9 +37,8 @@ public class WestvaleAbbey extends Card {
                 true, "{5}",
                 List.of(
                         new PayLifeCost(1),
-                        new CreateTokenEffect(1, "Human Cleric", 1, 1,
-                                CardColor.WHITE, Set.of(CardColor.WHITE, CardColor.BLACK),
-                                List.of(CardSubtype.HUMAN, CardSubtype.CLERIC))
+                        CreateTokenEffect.creature("Human Cleric", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                                CardSubtype.HUMAN, CardSubtype.CLERIC)
                 ),
                 "{5}, {T}, Pay 1 life: Create a 1/1 white and black Human Cleric creature token."
         ));

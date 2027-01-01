@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "240")
 @CardRegistration(set = "DBL", collectorNumber = "507")
@@ -58,15 +57,8 @@ public class KayaGeistHunter extends Card {
                 -6,
                 List.of(
                         new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS),
-                        new CreateTokenEffect(
-                                new EventValue(),
-                                "Spirit",
-                                1,
-                                1,
-                                CardColor.WHITE,
-                                List.of(CardSubtype.SPIRIT),
-                                Set.of(Keyword.FLYING),
-                                Set.of())),
+                        CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                                .withAmount(new EventValue()).withKeywords(Keyword.FLYING)),
                 "-6: Exile all cards from all graveyards, then create a 1/1 white Spirit creature token with flying for each card exiled this way."));
     }
 }

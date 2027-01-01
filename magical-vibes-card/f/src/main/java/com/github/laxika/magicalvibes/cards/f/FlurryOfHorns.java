@@ -7,15 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "JOU", collectorNumber = "96")
 public class FlurryOfHorns extends Card {
 
     public FlurryOfHorns() {
-        addSpellEffect(new CreateTokenEffect(
-                2, "Minotaur", 2, 3, CardColor.RED,
-                List.of(CardSubtype.MINOTAUR), Set.of(Keyword.HASTE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Minotaur", 2, 3, CardColor.RED, CardSubtype.MINOTAUR).withAmount(2)
+                .withKeywords(Keyword.HASTE));
     }
 }

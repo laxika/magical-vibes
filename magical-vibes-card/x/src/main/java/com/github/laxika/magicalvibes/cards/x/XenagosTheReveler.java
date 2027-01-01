@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THS", collectorNumber = "209")
 @CardRegistration(set = "PIO", collectorNumber = "357")
@@ -42,9 +41,9 @@ public class XenagosTheReveler extends Card {
         // 0: Create a 2/2 red and green Satyr creature token with haste.
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new CreateTokenEffect(
-                        1, "Satyr", 2, 2, CardColor.RED, Set.of(CardColor.RED, CardColor.GREEN),
-                        List.of(CardSubtype.SATYR), Set.of(Keyword.HASTE), Set.of())),
+                List.of(CreateTokenEffect.creature("Satyr", 2, 2, List.of(CardColor.RED, CardColor.GREEN),
+                        CardSubtype.SATYR)
+                        .withKeywords(Keyword.HASTE)),
                 "0: Create a 2/2 red and green Satyr creature token with haste."
         ));
 

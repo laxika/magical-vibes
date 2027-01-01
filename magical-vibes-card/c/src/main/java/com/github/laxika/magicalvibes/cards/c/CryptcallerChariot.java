@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -13,33 +12,14 @@ import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "80")
 public class CryptcallerChariot extends Card {
 
     public CryptcallerChariot() {
         addTrigger(Triggers.youDiscardOneOrMoreCards(),
-                new CreateTokenEffect(
-                        CardType.CREATURE,
-                        new EventValue(),
-                        "Zombie",
-                        2,
-                        2,
-                        CardColor.BLACK,
-                        null,
-                        List.of(CardSubtype.ZOMBIE),
-                        Set.of(),
-                        Set.of(),
-                        false,
-                        true,
-                        List.of(),
-                        List.of(),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of()));
+                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                        .withAmount(new EventValue()).tapped());
 
         addActivatedAbility(new ActivatedAbility(
                 false,

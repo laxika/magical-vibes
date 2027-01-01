@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "2XM", collectorNumber = "193")
 @CardRegistration(set = "MUL", collectorNumber = "36")
@@ -35,9 +33,9 @@ public class BrudicladTelchorEngineer extends Card {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.HASTE, Subjects.creaturesYouControl(), new PermanentIsTokenPredicate()));
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), SequenceEffect.of(
-                new CreateTokenEffect(
-                        1, "Phyrexian Myr", 2, 1, CardColor.BLUE,
-                        List.of(CardSubtype.PHYREXIAN, CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT)),
+                CreateTokenEffect.creature("Phyrexian Myr", 2, 1, CardColor.BLUE,
+                        CardSubtype.PHYREXIAN, CardSubtype.MYR)
+                        .withTypes(CardType.ARTIFACT),
                 new MayEffect(SequenceEffect.of(
                         ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(),
                                 new PermanentIsTokenPredicate()), "a token you control"),

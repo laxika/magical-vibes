@@ -26,15 +26,15 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "69")
 @CardRegistration(set = "WHO", collectorNumber = "674")
 public class GenesisOfTheDaleks extends Card {
 
-    private static final CreateTokenEffect DALEKS = new CreateTokenEffect(
-            new CountersOnSource(CounterType.LORE), "Dalek", 3, 3, CardColor.BLACK,
-            List.of(CardSubtype.DALEK), Set.of(Keyword.MENACE), Set.of(CardType.ARTIFACT));
+    private static final CreateTokenEffect DALEKS =
+            CreateTokenEffect.creature("Dalek", 3, 3, CardColor.BLACK, CardSubtype.DALEK)
+                    .withAmount(new CountersOnSource(CounterType.LORE)).withTypes(CardType.ARTIFACT)
+                    .withKeywords(Keyword.MENACE);
 
     public GenesisOfTheDaleks() {
         addTrigger(Triggers.chapter(1), DALEKS);

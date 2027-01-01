@@ -2049,8 +2049,8 @@ public class BattlefieldPlacementService {
             if (amount <= 0 || !gameQueryService.isCreature(gameData, permanent)) {
                 continue;
             }
-            int power = amountEvaluationService.evaluate(gameData, blueprint.power(), context);
-            int toughness = amountEvaluationService.evaluate(gameData, blueprint.toughness(), context);
+            int power = amountEvaluationService.evaluate(gameData, blueprint.profile().power(), context);
+            int toughness = amountEvaluationService.evaluate(gameData, blueprint.profile().toughness(), context);
             List<UUID> createdIds = permanentControlSupport.applyCreateToken(gameData, controllerId, blueprint,
                     amount, permanent.getCard().getSetCode(), power, toughness);
             for (UUID createdId : createdIds) {

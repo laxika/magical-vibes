@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CHK", collectorNumber = "276")
 @CardRegistration(set = "V12", collectorNumber = "6")
@@ -34,7 +33,8 @@ public class ForbiddenOrchard extends Card {
         // Spirit creature token.
         target(new PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"))
-                .addTrigger(Triggers.youTapThisLandForMana(), new CreateTokenEffect("Spirit", 1, 1, null,
-                        List.of(CardSubtype.SPIRIT), Set.of(), Set.of()).forController(Subjects.targetPlayer()));
+                .addTrigger(Triggers.youTapThisLandForMana(),
+                        CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT)
+                                .forController(Subjects.targetPlayer()));
     }
 }

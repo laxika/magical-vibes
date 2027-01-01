@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M12", collectorNumber = "174")
 @CardRegistration(set = "M13", collectorNumber = "174")
@@ -25,9 +24,7 @@ public class GarrukPrimalHunter extends Card {
         // +1: Create a 3/3 green Beast creature token.
         addActivatedAbility(new ActivatedAbility(
                 1,
-                List.of(new CreateTokenEffect("Beast", 3, 3,
-                        CardColor.GREEN, List.of(CardSubtype.BEAST),
-                        Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST)),
                 "+1: Create a 3/3 green Beast creature token."
         ));
 
@@ -41,11 +38,8 @@ public class GarrukPrimalHunter extends Card {
         // −6: Create a 6/6 green Wurm creature token for each land you control.
         addActivatedAbility(new ActivatedAbility(
                 -6,
-                List.of(new CreateTokenEffect(
-                        new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER),
-                        "Wurm", 6, 6,
-                        CardColor.GREEN, List.of(CardSubtype.WURM),
-                        Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Wurm", 6, 6, CardColor.GREEN, CardSubtype.WURM)
+                        .withAmount(new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER))),
                 "−6: Create a 6/6 green Wurm creature token for each land you control."
         ));
     }

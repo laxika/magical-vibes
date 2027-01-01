@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "161")
 @CardRegistration(set = "CMM", collectorNumber = "512")
@@ -25,9 +24,8 @@ public class GhoulcallerGisa extends Card {
                 "{B}",
                 List.of(
                         SacrificePermanentCost.anotherCreature().trackingPower(),
-                        new CreateTokenEffect(
-                                new XValue(), "Zombie", 2, 2, CardColor.BLACK,
-                                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                                .withAmount(new XValue())
                 ),
                 "{B}, {T}, Sacrifice another creature: Create X 2/2 black Zombie creature tokens, "
                         + "where X is the sacrificed creature's power."

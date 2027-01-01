@@ -22,6 +22,6 @@ public class TheSeventhDoctor extends Card {
         addTrigger(Triggers.attacks(), new MasterOfPredicamentsEffect(
                 new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER),
                 Subjects.defendingPlayer(),
-                CreateTokenEffect.ofClueToken(1)));
+                CreateTokenEffect.investigate(1)));
     }
 }

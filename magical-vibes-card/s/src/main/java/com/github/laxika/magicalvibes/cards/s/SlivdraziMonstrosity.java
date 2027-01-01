@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -25,7 +24,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MB1", collectorNumber = "102")
 public class SlivdraziMonstrosity extends Card {
@@ -35,31 +33,14 @@ public class SlivdraziMonstrosity extends Card {
     private static final PermanentHasSubtypePredicate SLIVER =
             new PermanentHasSubtypePredicate(CardSubtype.SLIVER);
 
-    private static final CreateTokenEffect ELDRAZI_SLIVER = new CreateTokenEffect(
-            CardType.CREATURE,
-            1,
-            "Eldrazi Sliver",
-            1,
-            1,
-            null,
-            null,
-            List.of(CardSubtype.ELDRAZI, CardSubtype.SLIVER),
-            Set.of(),
-            Set.of(),
-            false,
-            false,
-            List.of(),
-            List.of(new ActivatedAbility(
+    private static final CreateTokenEffect ELDRAZI_SLIVER =
+            CreateTokenEffect.colorlessCreature("Eldrazi Sliver", 1, 1, CardSubtype.ELDRAZI, CardSubtype.SLIVER)
+                    .withActivatedAbilities(List.of(new ActivatedAbility(
                     false,
                     null,
                     List.of(new SacrificeSelfCost(), new AwardManaEffect(ManaColor.COLORLESS)),
                     "Sacrifice this creature: Add {C}."
-            )),
-            false,
-            false,
-            false,
-            0,
-            Set.of());
+            )));
 
     public SlivdraziMonstrosity() {
         addStaticEffect(new GrantSubtypeEffect(

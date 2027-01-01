@@ -36,7 +36,8 @@ public class CurseOfOpulence extends Card {
     }
 
     private static CreateTokenEffect goldToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Gold", List.of(CardSubtype.GOLD), List.of(new ActivatedAbility(
+        return CreateTokenEffect.artifact("Gold", CardSubtype.GOLD)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                 false,
                 null,
                 List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),

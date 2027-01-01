@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "88")
 public class GoblinNegotiation extends Card {
@@ -19,7 +17,7 @@ public class GoblinNegotiation extends Card {
     public GoblinNegotiation() {
         target(TargetFilters.creature())
                 .addSpellEffect(DealDamageEffect.toTargetCreature(new XValue()))
-                .addSpellEffect(new CreateTokenEffect(new EventValue(), "Goblin", 1, 1,
-                        CardColor.RED, List.of(CardSubtype.GOBLIN), Set.of(), Set.of()));
+                .addSpellEffect(CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                        .withAmount(new EventValue()));
     }
 }

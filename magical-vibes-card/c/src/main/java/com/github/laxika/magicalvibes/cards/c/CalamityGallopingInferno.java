@@ -50,8 +50,7 @@ public class CalamityGallopingInferno extends Card {
                                         new PermanentNotPredicate(new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)),
                                         new PermanentThatSaddledSourceThisTurnPredicate()))),
                         "a nonlegendary creature that saddled it this turn"),
-                CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoice()
-                        .sacrificedAtNextEndStep()
-                        .withSubject(Subjects.thisWay(StepKind.CHOOSE)));
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.thisWay(StepKind.CHOOSE)).tappedAndAttacking()
+                        .sacrificedAtNextEndStep());
     }
 }

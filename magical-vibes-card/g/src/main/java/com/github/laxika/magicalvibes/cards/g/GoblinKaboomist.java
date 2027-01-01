@@ -41,7 +41,7 @@ public class GoblinKaboomist extends Card {
         );
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
-                CreateTokenEffect.ofArtifactToken(1, "Land Mine", List.of(), List.of(landMineAbility)),
+                CreateTokenEffect.artifact("Land Mine").withActivatedAbilities(List.of(landMineAbility)),
                 new FlipCoinWinEffect(null, DealDamageEffect.to(Subjects.source(), 2))
         ));
     }

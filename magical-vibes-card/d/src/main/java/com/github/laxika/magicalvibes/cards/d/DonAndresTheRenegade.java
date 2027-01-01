@@ -38,6 +38,6 @@ public class DonAndresTheRenegade extends Card {
                         .withFilter(new CardAllOfPredicate(List.of(
                                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
                                 new CardControllerDoesNotOwnPredicate()))),
-                CreateTokenEffect.ofTappedTreasureToken(2));
+                CreateTokenEffect.ofTreasureToken(2).tapped());
     }
 }

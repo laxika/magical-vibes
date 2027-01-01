@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DIS", collectorNumber = "89")
 @CardRegistration(set = "C15", collectorNumber = "197")
@@ -22,8 +21,8 @@ public class PatagiaViper extends Card {
 
     public PatagiaViper() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Snake", 1, 1, null,
-                        Set.of(CardColor.GREEN, CardColor.BLUE), List.of(CardSubtype.SNAKE)));
+                CreateTokenEffect.creature("Snake", 1, 1, List.of(CardColor.GREEN, CardColor.BLUE), CardSubtype.SNAKE)
+                        .withAmount(2));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ConditionalEffect(
                 new NotCondition(Conditions.spentToCast(ManaColor.BLUE)), new SacrificeSelfEffect()));
     }

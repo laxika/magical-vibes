@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "117")
 @CardRegistration(set = "OM1", collectorNumber = "101")
@@ -36,7 +35,7 @@ public class SpidersManHeroicHorde extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new CastUsingWebSlinging()),
                 SequenceEffect.of(
                         new GainLifeEffect(3),
-                        new CreateTokenEffect(2, "Spider", 2, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SPIDER), Set.of(Keyword.REACH), Set.of())));
+                        CreateTokenEffect.creature("Spider", 2, 1, CardColor.GREEN, CardSubtype.SPIDER).withAmount(2)
+                                .withKeywords(Keyword.REACH)));
     }
 }

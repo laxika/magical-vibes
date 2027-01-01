@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "229")
 @CardRegistration(set = "DD1", collectorNumber = "10")
@@ -27,8 +25,8 @@ public class LysAlanaHuntmaster extends Card {
     public LysAlanaHuntmaster() {
         // Whenever you cast an Elf spell, you may create a 1/1 green Elf Warrior creature token.
         addTrigger(Triggers.youCastSpell().withFilter(new CardSubtypePredicate(CardSubtype.ELF)),
-                new MayEffect(new CreateTokenEffect(
-                        "Elf Warrior", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()), "Create a 1/1 green Elf Warrior creature token?"));
+                new MayEffect(
+                        CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN,
+                                CardSubtype.ELF, CardSubtype.WARRIOR), "Create a 1/1 green Elf Warrior creature token?"));
     }
 }

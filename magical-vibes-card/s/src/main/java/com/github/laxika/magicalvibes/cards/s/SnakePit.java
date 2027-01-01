@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MMQ", collectorNumber = "271")
 public class SnakePit extends Card {
@@ -22,7 +21,8 @@ public class SnakePit extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardColorPredicate(CardColor.BLUE),
                                 new CardColorPredicate(CardColor.BLACK)))),
-                new MayEffect(new CreateTokenEffect("Snake", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SNAKE), Set.of(), Set.of()), "Create a 1/1 green Snake creature token?"));
+                new MayEffect(
+                        CreateTokenEffect.creature("Snake", 1, 1, CardColor.GREEN,
+                                CardSubtype.SNAKE), "Create a 1/1 green Snake creature token?"));
     }
 }

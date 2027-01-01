@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.amount.CountersOnTriggeringPermanent;
 
 @CardRegistration(set = "C21", collectorNumber = "2")
@@ -38,11 +37,10 @@ public class FelisaFangOfSilverquill extends Card {
                 .addTrigger(Triggers.attacks(),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE));
 
-        CreateTokenEffect inkling = new CreateTokenEffect(
-                1, "Inkling", 2, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK),
-                List.of(CardSubtype.INKLING), Set.of(Keyword.FLYING), Set.of())
-                .withTapped(true);
+        CreateTokenEffect inkling =
+                CreateTokenEffect.creature("Inkling", 2, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.INKLING)
+                        .withKeywords(Keyword.FLYING).tapped();
         CreateTokenEffect createInklings =
                 inkling.withAmount(new CountersOnTriggeringPermanent());
         CardEffect nontokenWithCounters =

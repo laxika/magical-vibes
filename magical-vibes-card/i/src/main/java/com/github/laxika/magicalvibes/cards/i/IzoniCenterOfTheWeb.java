@@ -22,17 +22,16 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "209")
 @CardRegistration(set = "MKM", collectorNumber = "362")
 public class IzoniCenterOfTheWeb extends Card {
 
     public IzoniCenterOfTheWeb() {
-        CreateTokenEffect spiderTokens = new CreateTokenEffect(
-                2, "Spider", 2, 1, CardColor.BLACK,
-                Set.of(CardColor.BLACK, CardColor.GREEN), List.of(CardSubtype.SPIDER),
-                Set.of(Keyword.REACH, Keyword.MENACE), Set.of());
+        CreateTokenEffect spiderTokens =
+                CreateTokenEffect.creature("Spider", 2, 1, List.of(CardColor.BLACK, CardColor.GREEN),
+                        CardSubtype.SPIDER)
+                        .withAmount(2).withKeywords(Keyword.REACH, Keyword.MENACE);
         CardEffect collectEvidenceAndCreateSpiders = SequenceEffect.of(
                 new MayEffect(new CollectEvidenceEffect(4), "Collect evidence 4?"),
                 new ConditionalEffect(HappenedThisWay.collectedEvidence(), spiderTokens));

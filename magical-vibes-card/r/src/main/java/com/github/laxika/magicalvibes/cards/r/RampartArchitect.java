@@ -14,16 +14,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDC", collectorNumber = "47")
 @CardRegistration(set = "TDC", collectorNumber = "87")
 public class RampartArchitect extends Card {
 
     public RampartArchitect() {
-        CreateTokenEffect wallToken = new CreateTokenEffect(
-                "Wall", 1, 3, CardColor.WHITE, List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), Set.of());
+        CreateTokenEffect wallToken = CreateTokenEffect.creature("Wall", 1, 3, CardColor.WHITE, CardSubtype.WALL)
+                .withKeywords(Keyword.DEFENDER);
         addTrigger(Triggers.enters(ObjectRelation.THIS), wallToken);
         addTrigger(Triggers.attacks(), wallToken);
         var defenderDeathSearch = new MayEffect(new SearchLibraryEffect(

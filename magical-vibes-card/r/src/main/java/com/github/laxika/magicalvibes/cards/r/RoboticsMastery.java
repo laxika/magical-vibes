@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "41")
 @CardRegistration(set = "OM1", collectorNumber = "41")
@@ -22,9 +20,9 @@ public class RoboticsMastery extends Card {
 
     public RoboticsMastery() {
         target(TargetFilters.creature())
-                .addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                        2, "Robot", 1, 1, null,
-                        List.of(CardSubtype.ROBOT), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)))
+                .addTrigger(Triggers.enters(ObjectRelation.THIS),
+                        CreateTokenEffect.colorlessCreature("Robot", 1, 1, CardSubtype.ROBOT).withAmount(2)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING))
                 .addStaticEffect(new StaticBoostEffect(2, 2, Subjects.attachedCreature()));
     }
 }

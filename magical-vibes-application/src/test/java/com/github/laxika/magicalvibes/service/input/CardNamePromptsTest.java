@@ -57,7 +57,7 @@ class CardNamePromptsTest extends BaseCardTest {
                 .beginLiarsPendulumNameChoice(
                 t.gd, t.player1.getId(), t.player2.getId(), null, unlistedCard("Source")))),
         NAMED_TOKEN(t -> t.resolve(new CreateTokenWithChosenNameEffect(
-                new CreateTokenEffect("Dog", 1, 1, CardColor.WHITE, List.of(CardSubtype.DOG), Set.of(), Set.of())))),
+                CreateTokenEffect.creature("Dog", 1, 1, CardColor.WHITE, CardSubtype.DOG)))),
         TARGET_PLAYER_NAMES(t -> t.resolveTargeting(new TargetPlayerNameCardRevealTopEffect(0), t.player1.getId())),
         EACH_PLAYER_NAMES(t -> t.resolve(RepeatEffect.forEachPlayer(Subjects.eachPlayer(),
                 new ChooseCardNameAtResolutionEffect().by(Subjects.triggeringPlayer()))));

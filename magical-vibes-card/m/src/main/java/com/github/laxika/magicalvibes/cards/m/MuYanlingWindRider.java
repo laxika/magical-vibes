@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -20,21 +19,18 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "52")
 public class MuYanlingWindRider extends Card {
 
     public MuYanlingWindRider() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Vehicle", 3, 2, null, null,
-                List.of(CardSubtype.VEHICLE), Set.of(), Set.of(), false, false, List.of(),
-                List.of(new ActivatedAbility(
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.artifact("Vehicle", CardSubtype.VEHICLE)
+                .withPowerToughness(3, 2)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         false,
                         null,
                         List.of(new CrewCost(1), AnimatePermanentsEffect.crew()),
-                        "Crew 1")),
-                false, false, false, 0, Set.of()));
+                        "Crew 1"))));
 
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.FLYING,

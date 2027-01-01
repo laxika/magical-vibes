@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOR", collectorNumber = "45")
 @CardRegistration(set = "ZNC", collectorNumber = "33")
@@ -25,9 +23,9 @@ public class NotoriousThrong extends Card {
 
         // Create X 1/1 black Faerie Rogue creature tokens with flying, where X is the damage dealt to
         // your opponents this turn.
-        addSpellEffect(new CreateTokenEffect(new DamageDealtToOpponentsThisTurn(), "Faerie Rogue", 1, 1,
-                        CardColor.BLACK, List.of(CardSubtype.FAERIE, CardSubtype.ROGUE),
-                        Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Faerie Rogue", 1, 1, CardColor.BLACK, CardSubtype.FAERIE, CardSubtype.ROGUE)
+                        .withAmount(new DamageDealtToOpponentsThisTurn()).withKeywords(Keyword.FLYING));
 
         // If this spell's prowl cost was paid, take an extra turn after this one.
         addSpellEffect(new ConditionalEffect(new CastForProwlCost(), new ControllerExtraTurnEffect(1)));

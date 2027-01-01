@@ -8,15 +8,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "126")
 public class ChimneyRabble extends Card {
 
     public ChimneyRabble() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Phyrexian Goblin", 1, 1, CardColor.RED,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOBLIN), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Phyrexian Goblin", 1, 1, CardColor.RED,
+                        CardSubtype.PHYREXIAN, CardSubtype.GOBLIN));
     }
 }

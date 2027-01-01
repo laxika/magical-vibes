@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALL", collectorNumber = "35")
 @CardRegistration(set = "ME3", collectorNumber = "50")
@@ -25,16 +24,8 @@ public class SpinyStarfish extends Card {
         // Starfish creature token for each time it regenerated this turn.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceRegeneratedThisTurn()),
-                new CreateTokenEffect(
-                                new TimesSourceRegeneratedThisTurn(),
-                                "Starfish",
-                                0,
-                                1,
-                                CardColor.BLUE,
-                                List.of(CardSubtype.STARFISH),
-                                Set.of(),
-                                Set.of()
-                        ));
+                CreateTokenEffect.creature("Starfish", 0, 1, CardColor.BLUE, CardSubtype.STARFISH)
+                        .withAmount(new TimesSourceRegeneratedThisTurn()));
 
         // {U}: Regenerate this creature.
         addActivatedAbility(new ActivatedAbility(

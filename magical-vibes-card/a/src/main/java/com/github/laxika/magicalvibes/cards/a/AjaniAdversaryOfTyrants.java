@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M19", collectorNumber = "3")
 public class AjaniAdversaryOfTyrants extends Card {
@@ -56,8 +55,8 @@ public class AjaniAdversaryOfTyrants extends Card {
                 -7,
                 List.of(new CreateEmblemEffect(
                         new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
-                                new CreateTokenEffect(3, "Cat", 1, 1, CardColor.WHITE,
-                                        List.of(CardSubtype.CAT), Set.of(Keyword.LIFELINK), Set.of())),
+                                CreateTokenEffect.creature("Cat", 1, 1, CardColor.WHITE, CardSubtype.CAT).withAmount(3)
+                                        .withKeywords(Keyword.LIFELINK)),
                         EMBLEM_TEXT)),
                 "−7: You get an emblem with \"" + EMBLEM_TEXT + "\""
         ));

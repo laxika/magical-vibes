@@ -17,16 +17,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "41")
 public class SquadCommander extends Card {
 
     public SquadCommander() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new PartySize(), "Kor Warrior", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.KOR, CardSubtype.WARRIOR), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Kor Warrior", 1, 1, CardColor.WHITE, CardSubtype.KOR, CardSubtype.WARRIOR)
+                        .withAmount(new PartySize()));
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new FullParty()),
                 SequenceEffect.of(

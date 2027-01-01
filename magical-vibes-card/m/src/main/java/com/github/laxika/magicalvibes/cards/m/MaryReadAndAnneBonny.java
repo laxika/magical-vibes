@@ -31,6 +31,6 @@ public class MaryReadAndAnneBonny extends Card {
                         new CardSubtypePredicate(CardSubtype.ISLAND),
                         new CardSubtypePredicate(CardSubtype.PIRATE),
                         new CardSubtypePredicate(CardSubtype.VEHICLE)))),
-                CreateTokenEffect.ofTappedTreasureToken(1));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
     }
 }

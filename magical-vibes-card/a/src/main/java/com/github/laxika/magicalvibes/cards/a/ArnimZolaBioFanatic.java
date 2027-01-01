@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "86")
 public class ArnimZolaBioFanatic extends Card {
@@ -20,9 +19,8 @@ public class ArnimZolaBioFanatic extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{3}",
-                List.of(new CreateTokenEffect(
-                        1, "Villain", 2, 1, CardColor.BLACK,
-                        List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of(), true)),
+                List.of(CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                        .withKeywords(Keyword.MENACE).tapped()),
                 "{3}, {T}: Create a tapped 2/1 black Villain creature token with menace. Activate only if there are two or more creature cards in your graveyard."
         ).withRequiredGraveyardCards(
                 new CardTypePredicate(CardType.CREATURE), 2, "creature cards in your graveyard"));

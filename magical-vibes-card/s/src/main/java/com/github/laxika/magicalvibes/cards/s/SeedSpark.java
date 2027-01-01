@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredica
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RAV", collectorNumber = "30")
 public class SeedSpark extends Card {
@@ -31,7 +30,6 @@ public class SeedSpark extends Card {
 
         addSpellEffect(new ConditionalEffect(
                 Conditions.spentToCast(ManaColor.GREEN),
-                new CreateTokenEffect(2, "Saproling", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SAPROLING), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING).withAmount(2)));
     }
 }

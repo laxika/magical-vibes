@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 
 @CardRegistration(set = "DMU", collectorNumber = "133")
@@ -35,8 +34,8 @@ public class JayaFieryNegotiator extends Card {
         // +1: Create a 1/1 red Monk creature token with prowess.
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect("Monk", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.MONK), Set.of(Keyword.PROWESS), Set.of())),
+                List.of(CreateTokenEffect.creature("Monk", 1, 1, CardColor.RED, CardSubtype.MONK)
+                        .withKeywords(Keyword.PROWESS)),
                 "+1: Create a 1/1 red Monk creature token with prowess."
         ));
 

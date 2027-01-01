@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DIS", collectorNumber = "143")
 @CardRegistration(set = "SLD", collectorNumber = "95")
@@ -28,25 +27,8 @@ public class Dovescape extends Card {
                 // Counter that spell. That player creates X Birds, X its mana value as it last existed on the stack: the
                 // Birds come whether or not the spell is countered (CR 608.2h).
                 CounterSpellEffect.triggeringSpell(),
-                new CreateTokenEffect(
-                        CardType.CREATURE,
-                        new TargetSpellManaValue(),
-                        "Bird",
-                        1,
-                        1,
-                        CardColor.WHITE,
-                        Set.of(CardColor.WHITE, CardColor.BLUE),
-                        List.of(CardSubtype.BIRD),
-                        Set.of(Keyword.FLYING),
-                        Set.of(),
-                        false,
-                        false,
-                        List.of(),
-                        List.of(),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of()).forController(Subjects.triggeringPlayer()));
+                CreateTokenEffect.creature("Bird", 1, 1, List.of(CardColor.WHITE, CardColor.BLUE), CardSubtype.BIRD)
+                        .withAmount(new TargetSpellManaValue()).withKeywords(Keyword.FLYING)
+                        .forController(Subjects.triggeringPlayer()));
     }
 }

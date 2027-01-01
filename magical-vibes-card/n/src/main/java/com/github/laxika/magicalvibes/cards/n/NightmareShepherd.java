@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -13,9 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "108")
 @CardRegistration(set = "THB", collectorNumber = "315")
@@ -29,9 +27,9 @@ public class NightmareShepherd extends Card {
                 SequenceEffect.of(
                         ExileCardsEffect.cards(Subjects.triggeringCards()),
                         new ConditionalEffect(HappenedThisWay.exiled(),
-                                new CreateTokenCopyOfTargetPermanentEffect(
-                                        List.of(CardSubtype.NIGHTMARE), Set.of(), 1, 1, Map.of())
-                                        .ofTriggeringPermanent())),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent()
+                                        .except(CopyExceptions.withSubtypes(CardSubtype.NIGHTMARE)
+                                        .alsoWithBasePowerToughness(1, 1)))),
                 "Exile that creature to create a 1/1 Nightmare token copy?"));
     }
 }

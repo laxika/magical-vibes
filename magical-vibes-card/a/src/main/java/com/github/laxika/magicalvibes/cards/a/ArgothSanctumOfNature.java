@@ -41,8 +41,7 @@ public class ArgothSanctumOfNature extends Card {
                 true,
                 "{2}{G}{G}",
                 List.of(
-                        new CreateTokenEffect("Bear", 2, 2, CardColor.GREEN,
-                                List.of(CardSubtype.BEAR), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR),
                         new MillEffect(3, Subjects.you())
                 ),
                 "{2}{G}{G}, {T}: Create a 2/2 green Bear creature token, then mill three cards. Activate only as a sorcery.",

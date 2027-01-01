@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEM", collectorNumber = "113")
 @CardRegistration(set = "VMA", collectorNumber = "230")
@@ -35,8 +34,8 @@ public class SaprolingBurst extends Card {
                 RemoveCountersEffect.fromSelf(CounterType.FADE, 1),
                 new ConditionalEffect(new NotCondition(HappenedThisWay.removedCounters()), new SacrificeSelfEffect()));
 
-        CreateTokenEffect saproling = new CreateTokenEffect(
-                "Saproling", 0, 0, CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of());
+        CreateTokenEffect saproling =
+                CreateTokenEffect.creature("Saproling", 0, 0, CardColor.GREEN, CardSubtype.SAPROLING);
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,

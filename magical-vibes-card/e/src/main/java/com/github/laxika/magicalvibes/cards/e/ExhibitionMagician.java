@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "106")
 public class ExhibitionMagician extends Card {
@@ -20,8 +19,8 @@ public class ExhibitionMagician extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 1/1 green and white Citizen creature token",
-                        new CreateTokenEffect("Citizen", 1, 1, CardColor.GREEN,
-                                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN))),
+                        CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                                CardSubtype.CITIZEN)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a Treasure token",
                         CreateTokenEffect.ofTreasureToken(1))

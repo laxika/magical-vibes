@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "65")
 public class LordDreggInsectInvader extends Card {
@@ -24,9 +23,9 @@ public class LordDreggInsectInvader extends Card {
     public LordDreggInsectInvader() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new PermanentLeftBattlefieldUnderYourControlThisTurn()),
-                new CreateTokenEffect(
-                        "Insect Warrior", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.INSECT, CardSubtype.WARRIOR), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Insect Warrior", 1, 1, CardColor.BLACK,
+                        CardSubtype.INSECT, CardSubtype.WARRIOR)
+                        .withKeywords(Keyword.FLYING));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

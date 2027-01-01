@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YMKM", collectorNumber = "1")
 public class ScrutinyOfTheGuildpact extends Card {
@@ -31,7 +30,7 @@ public class ScrutinyOfTheGuildpact extends Card {
     }
 
     private static CreateTokenEffect detectiveToken() {
-        return new CreateTokenEffect(1, "Detective", 2, 2, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLUE), List.of(CardSubtype.DETECTIVE));
+        return CreateTokenEffect.creature("Detective", 2, 2, List.of(CardColor.WHITE, CardColor.BLUE),
+                CardSubtype.DETECTIVE);
     }
 }

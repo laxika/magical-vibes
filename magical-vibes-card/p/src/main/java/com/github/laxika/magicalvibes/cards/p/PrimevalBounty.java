@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M14", collectorNumber = "190")
 @CardRegistration(set = "BLC", collectorNumber = "232")
@@ -28,7 +27,7 @@ public class PrimevalBounty extends Card {
     public PrimevalBounty() {
         // Whenever you cast a creature spell, create a 3/3 green Beast creature token.
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.CREATURE)),
-                new CreateTokenEffect("Beast", 3, 3, CardColor.GREEN, List.of(CardSubtype.BEAST), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST));
 
         // Whenever you cast a noncreature spell, put three +1/+1 counters on target creature you control.
         target(new PermanentPredicateTargetFilter(new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(), new PermanentControlledBySourceControllerPredicate())), "Target must be a creature you control")).addTrigger(Triggers.youCastSpell()

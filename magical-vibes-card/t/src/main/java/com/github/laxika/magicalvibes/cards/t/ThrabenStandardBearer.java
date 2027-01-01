@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EMN", collectorNumber = "48")
 public class ThrabenStandardBearer extends Card {
@@ -20,16 +19,8 @@ public class ThrabenStandardBearer extends Card {
                 "{1}{W}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenEffect(
-                                1,
-                                "Human Soldier",
-                                1,
-                                1,
-                                CardColor.WHITE,
-                                List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER),
-                                Set.of(),
-                                Set.of()
-                        )
+                        CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                                CardSubtype.HUMAN, CardSubtype.SOLDIER)
                 ),
                 "{1}{W}, {T}, Discard a card: Create a 1/1 white Human Soldier creature token."
         ));

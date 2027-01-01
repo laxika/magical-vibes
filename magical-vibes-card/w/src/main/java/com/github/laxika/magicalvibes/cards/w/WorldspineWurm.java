@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleSelfFromGraveyardIntoL
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RTR", collectorNumber = "140")
 @CardRegistration(set = "SLD", collectorNumber = "1305")
@@ -21,11 +19,9 @@ public class WorldspineWurm extends Card {
 
     public WorldspineWurm() {
         // When this creature dies, create three 5/5 green Wurm creature tokens with trample.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                3, "Wurm", 5, 5, CardColor.GREEN,
-                List.of(CardSubtype.WURM),
-                Set.of(Keyword.TRAMPLE),
-                Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Wurm", 5, 5, CardColor.GREEN, CardSubtype.WURM).withAmount(3)
+                        .withKeywords(Keyword.TRAMPLE));
 
         // When Worldspine Wurm is put into a graveyard from anywhere, shuffle it into its owner's library.
         addTrigger(Triggers.putIntoGraveyardFromAnywhere(ObjectRelation.THIS), new ShuffleSelfFromGraveyardIntoLibraryEffect());

@@ -12,6 +12,6 @@ public class GoneMissing extends Card {
     public GoneMissing() {
         target(TargetFilters.permanent())
                 .addSpellEffect(new PutTargetOnTopOfLibraryEffect())
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1));
+                .addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

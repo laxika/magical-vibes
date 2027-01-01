@@ -30,7 +30,7 @@ public class UnshakableTail extends Card {
         addTrigger(new TriggerCondition(Triggers.putIntoGraveyardFrom(Zone.LIBRARY, Triggers.NONTOKEN_CREATURE,
                 ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE,
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

@@ -14,16 +14,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YONE", collectorNumber = "11")
 public class HexgoldSledge extends Card {
 
     public HexgoldSledge() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Rebel", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.REBEL), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.creature("Rebel", 2, 2, CardColor.RED, CardSubtype.REBEL)));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 ConjureCardsEffect.named("SOM", "92", ConjureDestination.ontoBattlefield()));
         addStaticEffect(new StaticBoostEffect(1, 0, Subjects.attachedCreature()));

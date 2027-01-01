@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ISD", collectorNumber = "81")
 @CardRegistration(set = "UMA", collectorNumber = "73")
@@ -23,13 +22,7 @@ public class StitchersApprentice extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true, "{1}{U}",
                 List.of(
-                        new CreateTokenEffect(
-                                "Homunculus", 2, 2,
-                                CardColor.BLUE,
-                                List.of(CardSubtype.HOMUNCULUS),
-                                Set.of(),
-                                Set.of()
-                        ),
+                        CreateTokenEffect.creature("Homunculus", 2, 2, CardColor.BLUE, CardSubtype.HOMUNCULUS),
                         new SacrificePermanentsEffect(
                                 1, new PermanentIsCreaturePredicate(), Subjects.you())
                 ),

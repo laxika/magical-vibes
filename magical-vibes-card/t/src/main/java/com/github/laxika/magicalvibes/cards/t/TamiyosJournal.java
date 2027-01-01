@@ -19,7 +19,7 @@ import java.util.List;
 public class TamiyosJournal extends Card {
 
     public TamiyosJournal() {
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), CreateTokenEffect.investigate(1));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

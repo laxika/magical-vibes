@@ -27,8 +27,7 @@ public class GisasFavoriteShovel extends Card {
         addStaticEffect(new StaticBoostEffect(
                 2, 0, Set.of(Keyword.MENACE), Subjects.attachedCreature()));
 
-        CreateTokenEffect walker = new CreateTokenEffect(
-                1, "Walker", 2, 2, CardColor.BLACK, List.of(CardSubtype.ZOMBIE), Set.of(), Set.of());
+        CreateTokenEffect walker = CreateTokenEffect.creature("Walker", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE);
         SacrificePermanentsEffect sacrificeCreature = new SacrificePermanentsEffect(
                 1,
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate())),

@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "JUD", collectorNumber = "111")
 @CardRegistration(set = "DDD", collectorNumber = "18")
@@ -25,7 +23,6 @@ public class ElephantGuide extends Card {
         target(TargetFilters.creature())
                 .addStaticEffect(new StaticBoostEffect(3, 3, Subjects.attachedCreature()))
                 .addTrigger(Triggers.dies(ObjectRelation.ENCHANTED),
-                        new CreateTokenEffect("Elephant", 3, 3, CardColor.GREEN,
-                                List.of(CardSubtype.ELEPHANT), Set.of(), Set.of()));
+                        CreateTokenEffect.creature("Elephant", 3, 3, CardColor.GREEN, CardSubtype.ELEPHANT));
     }
 }

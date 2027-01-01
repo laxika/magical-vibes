@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "USG", collectorNumber = "192")
 @CardRegistration(set = "ATH", collectorNumber = "37")
@@ -16,7 +14,7 @@ import java.util.Set;
 public class GoblinOffensive extends Card {
 
     public GoblinOffensive() {
-        addSpellEffect(new CreateTokenEffect(new XValue(), "Goblin", 1, 1,
-                CardColor.RED, List.of(CardSubtype.GOBLIN), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                .withAmount(new XValue()));
     }
 }

@@ -17,7 +17,7 @@ public class FlotsamJetsam extends Card {
     public FlotsamJetsam() {
         List<CardEffect> flotsam = List.of(
                 new MillEffect(3, Subjects.you()),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
         List<CardEffect> jetsam = List.of(
                 new MillEffect(3, Subjects.eachOpponent()),
                 new CastSpellFromEachOpponentGraveyardEffect());

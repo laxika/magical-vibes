@@ -53,8 +53,8 @@ public class GarrukApexPredator extends Card {
         // +1: Create a 3/3 black Beast creature token with deathtouch.
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect("Beast", 3, 3, CardColor.BLACK,
-                        List.of(CardSubtype.BEAST), Set.of(Keyword.DEATHTOUCH), Set.of())),
+                List.of(CreateTokenEffect.creature("Beast", 3, 3, CardColor.BLACK, CardSubtype.BEAST)
+                        .withKeywords(Keyword.DEATHTOUCH)),
                 "+1: Create a 3/3 black Beast creature token with deathtouch."
         ));
 

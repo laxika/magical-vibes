@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "23")
 @CardRegistration(set = "UMA", collectorNumber = "22")
@@ -21,8 +20,7 @@ public class IcatianCrier extends Card {
                 "{1}{W}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenEffect(2, "Citizen", 1, 1,
-                                CardColor.WHITE, List.of(CardSubtype.CITIZEN), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Citizen", 1, 1, CardColor.WHITE, CardSubtype.CITIZEN).withAmount(2)
                 ),
                 "{1}{W}, {T}, Discard a card: Create two 1/1 white Citizen creature tokens."
         ));

@@ -14,9 +14,8 @@ import java.util.function.Consumer;
  *
  * @param copyEffect          the instructions as a token-copy effect, copy exceptions removed
  *                            ({@link CreateTokenCopyOfTargetPermanentEffect#instructionsOnly()})
- * @param attackTargetId      what the replaced tapped-and-attacking tokens would have attacked, or {@code null} when
- *                            the creating effect doesn't say (its controller chooses with {@code chooseAttackTargets},
- *                            else they attack what the creating effect's source attacks)
+ * @param attackTargetId      the player the creating effect says its attacking tokens attack, or {@code null} when
+ *                            their controller chooses as they enter (CR 508.4)
  * @param afterEntry          the creating effect's follow-up on its tokens once they entered ("put a +1/+1 counter on
  *                            that token"), given the game and the substitutes, or {@code null}
  * @param tokenRider          the creating effect's set-up of each of its tokens before it enters ("it gains haste",
@@ -24,31 +23,26 @@ import java.util.function.Consumer;
  * @param instructionRider    the creating effect's per-copied-card set-up of its tokens, given {@code null} for the
  *                            copied card as for a token a replacement adds ("it attacks that opponent this turn if
  *                            able": the first opponent), or {@code null}
- * @param chooseAttackTargets whether the creating player chooses what each tapped and attacking substitute attacks
- *                            as it enters (CR 508.4) when no {@code attackTargetId} is named
  */
 public record SubstituteTokenInstructions(CreateTokenCopyOfTargetPermanentEffect copyEffect, UUID attackTargetId,
                                           BiConsumer<GameData, List<Permanent>> afterEntry,
                                           Consumer<Permanent> tokenRider,
-                                          BiConsumer<Card, Permanent> instructionRider,
-                                          boolean chooseAttackTargets) {
+                                          BiConsumer<Card, Permanent> instructionRider) {
 
     /** A creation that says nothing about its tokens: plain copies. */
     public static final SubstituteTokenInstructions NONE =
-            new SubstituteTokenInstructions(new CreateTokenCopyOfTargetPermanentEffect(), null, null);
+            new SubstituteTokenInstructions(CreateTokenCopyOfTargetPermanentEffect.ofTarget(), null, null);
 
     public SubstituteTokenInstructions {
         copyEffect = copyEffect.instructionsOnly();
     }
 
     /**
-     * The instructions of {@code copyEffect}, with the attack target and follow-up given and no set-up of its own;
-     * its controller chooses what its tapped and attacking tokens attack when {@code copyEffect} says so.
+     * The instructions of {@code copyEffect}, with the attack target and follow-up given and no set-up of its own.
      */
     public SubstituteTokenInstructions(CreateTokenCopyOfTargetPermanentEffect copyEffect, UUID attackTargetId,
                                        BiConsumer<GameData, List<Permanent>> afterEntry) {
-        this(copyEffect, attackTargetId, afterEntry, null, null,
-                copyEffect.tappedAndAttacking() && copyEffect.chooseAttackTarget());
+        this(copyEffect, attackTargetId, afterEntry, null, null);
     }
 
     /** The instructions of {@code copyEffect}, with no named attack target or follow-up. */

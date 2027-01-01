@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "52")
 @CardRegistration(set = "FIC", collectorNumber = "119")
@@ -30,8 +29,9 @@ public class Transpose extends Card {
         addSpellEffect(new DrawCardEffect(1));
         addSpellEffect(new DiscardEffect(1, Subjects.you()));
         addSpellEffect(new LoseLifeEffect(1));
-        addSpellEffect(new ConditionalEffect(new CastFromZone(Zone.HAND), new CreateTokenEffect(
-                1, "Wizard", 0, 1, CardColor.BLACK, List.of(CardSubtype.WIZARD), Set.of(), Set.of(), List.of(
+        addSpellEffect(new ConditionalEffect(new CastFromZone(Zone.HAND),
+                CreateTokenEffect.creature("Wizard", 0, 1, CardColor.BLACK, CardSubtype.WIZARD)
+                        .withAbilities(List.of(
                         new TriggeredAbility(Triggers.youCastSpell()
                                         .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                                 DealDamageEffect.to(Subjects.eachOpponent(), 1))))));

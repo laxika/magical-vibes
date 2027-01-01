@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -28,7 +27,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 public class TheArgentEtchings extends Card {
 
@@ -39,11 +37,8 @@ public class TheArgentEtchings extends Card {
                 List.of(new TransformSelfEffect()),
                 "{2}: Transform this token."
         );
-        var incubator = new CreateTokenEffect(
-                CardType.ARTIFACT, 5, "Incubator", 0, 0, null, null,
-                List.of(), Set.of(), Set.of(), false, false, List.of(), List.of(incubatorTransform),
-                false, false, false, 2, Set.of()
-        );
+        var incubator = CreateTokenEffect.artifact("Incubator").withAmount(5)
+                .withActivatedAbilities(List.of(incubatorTransform)).withPlusOnePlusOneCounters(2);
         var incubatorTokens = new PermanentAllOfPredicate(List.of(
                 new PermanentIsTokenPredicate(),
                 new PermanentHasSubtypePredicate(CardSubtype.INCUBATOR),

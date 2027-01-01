@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongControlled;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M13", collectorNumber = "173")
 public class FungalSprouting extends Card {
@@ -16,9 +14,7 @@ public class FungalSprouting extends Card {
     public FungalSprouting() {
         // Create X 1/1 green Saproling creature tokens, where X is the greatest power
         // among creatures you control.
-        addSpellEffect(new CreateTokenEffect(
-                new GreatestPowerAmongControlled(), "Saproling", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING), Set.of(), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                .withAmount(new GreatestPowerAmongControlled()));
     }
 }

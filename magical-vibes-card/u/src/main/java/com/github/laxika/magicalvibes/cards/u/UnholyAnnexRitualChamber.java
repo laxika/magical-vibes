@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "118")
 public class UnholyAnnexRitualChamber extends Card {
@@ -46,9 +45,8 @@ public class UnholyAnnexRitualChamber extends Card {
                                 new GainLifeEffect(2))),
                         new ConditionalEffect(new NotCondition(controlsDemon), new LoseLifeEffect(2))));
 
-        CreateTokenEffect demonToken = new CreateTokenEffect(
-                "Demon", 6, 6, CardColor.BLACK, List.of(CardSubtype.DEMON),
-                Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect demonToken = CreateTokenEffect.creature("Demon", 6, 6, CardColor.BLACK, CardSubtype.DEMON)
+                .withKeywords(Keyword.FLYING);
         addTrigger(Triggers.doorUnlocked(1), demonToken);
     }
 }

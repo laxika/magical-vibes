@@ -117,7 +117,7 @@ public record CreateTokenAttachedToTargetEffect(CreateTokenEffect token,
 
     @Override
     public CardType tokenType() {
-        return token.primaryType();
+        return token.profile().type();
     }
 
     @Override

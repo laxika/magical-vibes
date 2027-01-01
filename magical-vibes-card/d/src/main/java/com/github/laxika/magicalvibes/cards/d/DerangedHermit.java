@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ULG", collectorNumber = "101")
 @CardRegistration(set = "VMA", collectorNumber = "202")
@@ -22,8 +20,8 @@ public class DerangedHermit extends Card {
     public DerangedHermit() {
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.allCreatures(),
                 new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL)));
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                4, "Squirrel", 1, 1, CardColor.GREEN, List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL).withAmount(4));
         addStaticEffect(new EchoEffect("{3}{G}{G}"));
     }
 }

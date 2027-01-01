@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "231")
 public class SelvalaEagerTrailblazer extends Card {
@@ -33,10 +32,8 @@ public class SelvalaEagerTrailblazer extends Card {
     }
 
     private static CreateTokenEffect mercenaryToken() {
-        return new CreateTokenEffect(
-                CardType.CREATURE, 1, "Mercenary", 1, 1, CardColor.RED, null,
-                List.of(CardSubtype.MERCENARY), Set.of(), Set.of(), false, false, List.of(),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.creature("Mercenary", 1, 1, CardColor.RED, CardSubtype.MERCENARY)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         null,
                         List.of(BoostEffect.target(1, 0)),
@@ -45,7 +42,6 @@ public class SelvalaEagerTrailblazer extends Card {
                         null,
                         null,
                         ActivationTimingRestriction.SORCERY_SPEED
-                )),
-                false, false, false, 0, Set.of());
+                )));
     }
 }

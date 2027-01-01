@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ROE", collectorNumber = "214")
 public class SarkhanTheMad extends Card {
@@ -39,9 +38,8 @@ public class SarkhanTheMad extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -2,
                 List.of(new SacrificeSelfEffect(Subjects.target(), Subjects.controllerOf(Subjects.target())),
-                        new CreateTokenEffect("Dragon", 5, 5, CardColor.RED, List.of(CardSubtype.DRAGON),
-                                Set.of(Keyword.FLYING), Set.of())
-                                .forController(Subjects.controllerOf(Subjects.target()))),
+                        CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON)
+                                .withKeywords(Keyword.FLYING).forController(Subjects.controllerOf(Subjects.target()))),
                 "-2: Target creature's controller sacrifices it, then that player creates a 5/5 red Dragon creature token with flying.",
                 TargetFilters.creature()));
 

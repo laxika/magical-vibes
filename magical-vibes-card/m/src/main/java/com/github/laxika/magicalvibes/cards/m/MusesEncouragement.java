@@ -9,15 +9,15 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "61")
 public class MusesEncouragement extends Card {
 
     public MusesEncouragement() {
-        addSpellEffect(new CreateTokenEffect(1, "Elemental", 3, 3,
-                CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
-                List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elemental", 3, 3, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL)
+                        .withKeywords(Keyword.FLYING));
         addSpellEffect(new SurveilEffect(2));
     }
 }

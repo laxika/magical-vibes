@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -15,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "FDN", collectorNumber = "45")
@@ -32,11 +29,8 @@ public class KioraTheRisingTide extends Card {
 
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInGraveyardAtLeast(7)),
-                new MayEffect(new CreateTokenEffect(
-                        CardType.CREATURE, 1, "Scion of the Deep", 8, 8,
-                        CardColor.BLUE, null, List.of(CardSubtype.OCTOPUS),
-                        Set.of(), Set.of(), false, false, List.of(), List.of(),
-                        false, false, true, 0, Set.of()),
+                new MayEffect(CreateTokenEffect.creature("Scion of the Deep", 8, 8, CardColor.BLUE, CardSubtype.OCTOPUS)
+                        .legendary(),
                         "Create Scion of the Deep?"));
     }
 }

@@ -35,14 +35,7 @@ public class WurmweaverCoil extends Card {
                 "{G}{G}{G}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                "Wurm",
-                                6,
-                                6,
-                                CardColor.GREEN,
-                                List.of(CardSubtype.WURM),
-                                Set.of(),
-                                Set.of())),
+                        CreateTokenEffect.creature("Wurm", 6, 6, CardColor.GREEN, CardSubtype.WURM)),
                 "Sacrifice this Aura: Create a 6/6 green Wurm creature token."
         ));
     }

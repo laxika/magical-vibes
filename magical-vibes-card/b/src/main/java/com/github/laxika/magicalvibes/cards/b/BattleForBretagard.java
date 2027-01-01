@@ -17,20 +17,16 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "203")
 public class BattleForBretagard extends Card {
 
     public BattleForBretagard() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                1, "Human Warrior", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.HUMAN, CardSubtype.WARRIOR), Set.of(), Set.of()
-        ));
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                1, "Elf Warrior", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Human Warrior", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.WARRIOR));
+        addTrigger(Triggers.chapter(2),
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR));
         addTrigger(Triggers.chapter(3),
                 ChoosePermanentsEffect.anyNumber(Subjects.controlledBy(Subjects.you(),
                                 new PermanentAllOfPredicate(List.of(
@@ -39,6 +35,6 @@ public class BattleForBretagard extends Card {
                                                 new PermanentIsArtifactPredicate(), new PermanentIsCreaturePredicate()))))),
                         "any number of artifact tokens and/or creature tokens you control")
                         .withDifferent(ChoosePermanentsEffect.Different.NAME),
-                new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE)));
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.thisWay(StepKind.CHOOSE)));
     }
 }

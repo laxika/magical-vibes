@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Each ability pairs a benefit for the controller with a gift for the opponent. Each ability targets
@@ -38,8 +37,8 @@ public class Phelddagrif extends Card {
     public Phelddagrif() {
         addActivatedAbility(new ActivatedAbility(false, "{G}",
                 List.of(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source()),
-                        new CreateTokenEffect("Hippo", 1, 1, CardColor.GREEN, List.of(CardSubtype.HIPPO), Set.of(),
-                                Set.of()).forController(Subjects.targetPlayerDeclaredElsewhere())),
+                        CreateTokenEffect.creature("Hippo", 1, 1, CardColor.GREEN, CardSubtype.HIPPO)
+                                .forController(Subjects.targetPlayerDeclaredElsewhere())),
                 "{G}: Phelddagrif gains trample until end of turn. Target opponent creates a 1/1 green Hippo creature token.",
                 OPPONENT_TARGET));
 

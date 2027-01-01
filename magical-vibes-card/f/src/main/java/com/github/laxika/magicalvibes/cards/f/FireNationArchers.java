@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLE", collectorNumber = "237")
 public class FireNationArchers extends Card {
@@ -19,8 +18,7 @@ public class FireNationArchers extends Card {
         // {5}: This creature deals 2 damage to each opponent. Create a 2/2 red Soldier creature token.
         addActivatedAbility(new ActivatedAbility(false, "{5}", List.of(
                 DealDamageEffect.to(Subjects.eachOpponent(), 2),
-                new CreateTokenEffect("Soldier", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.SOLDIER), Set.of(), Set.of())
+                CreateTokenEffect.creature("Soldier", 2, 2, CardColor.RED, CardSubtype.SOLDIER)
         ), "{5}: Fire Nation Archers deals 2 damage to each opponent. Create a 2/2 red Soldier creature token."));
     }
 }

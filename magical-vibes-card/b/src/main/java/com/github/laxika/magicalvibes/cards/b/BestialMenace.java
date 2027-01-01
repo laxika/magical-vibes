@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WWK", collectorNumber = "97")
 @CardRegistration(set = "MM2", collectorNumber = "141")
@@ -17,11 +16,9 @@ import java.util.Set;
 public class BestialMenace extends Card {
 
     public BestialMenace() {
-        addSpellEffect(new CreateTokenEffect("Snake", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SNAKE), Set.of(), Set.of()).withSimultaneousTokens(List.of(
-                new CreateTokenEffect("Wolf", 2, 2, CardColor.GREEN,
-                        List.of(CardSubtype.WOLF), Set.of(), Set.of()),
-                new CreateTokenEffect("Elephant", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.ELEPHANT), Set.of(), Set.of()))));
+        addSpellEffect(CreateTokenEffect.creature("Snake", 1, 1, CardColor.GREEN, CardSubtype.SNAKE)
+                .withSimultaneousTokens(List.of(
+                CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF),
+                CreateTokenEffect.creature("Elephant", 3, 3, CardColor.GREEN, CardSubtype.ELEPHANT))));
     }
 }

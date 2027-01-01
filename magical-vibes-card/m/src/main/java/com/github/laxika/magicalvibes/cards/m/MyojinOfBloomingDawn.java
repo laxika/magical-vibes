@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEC", collectorNumber = "31")
 @CardRegistration(set = "NEC", collectorNumber = "42")
@@ -40,9 +39,8 @@ public class MyojinOfBloomingDawn extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.INDESTRUCTIBLE),
-                        new CreateTokenEffect(
-                                new PermanentCount(new PermanentTruePredicate(), CountScope.CONTROLLER),
-                                "Spirit", 1, 1, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of())
+                        CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT)
+                                .withAmount(new PermanentCount(new PermanentTruePredicate(), CountScope.CONTROLLER))
                 ),
                 "Remove an indestructible counter from Myojin of Blooming Dawn: Create a 1/1 colorless Spirit creature token for each permanent you control."
         ));

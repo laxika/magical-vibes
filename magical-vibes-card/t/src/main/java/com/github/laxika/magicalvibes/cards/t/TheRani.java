@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -26,7 +25,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "149")
 @CardRegistration(set = "WHO", collectorNumber = "433")
@@ -46,33 +44,16 @@ public class TheRani extends Card {
                         new CreateTokenAttachedToTargetEffect(markOfTheRaniToken(), PlayerRelation.ANY));
 
         addTrigger(Triggers.creatureDealsCombatDamageToOpponent().withFilter(new PermanentIsGoadedPredicate()),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 
     private static CreateTokenEffect markOfTheRaniToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Mark of the Rani",
-                0,
-                0,
-                CardColor.RED,
-                null,
-                List.of(CardSubtype.AURA),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Mark of the Rani", List.of(CardColor.RED),
+                CardSubtype.AURA)
+                .withAbilities(List.of(
                         StaticAbility.of(SequenceEffect.of(
                                 new StaticBoostEffect(2, 2, Subjects.attachedCreature()),
-                                new GoadEquippedCreatureEffect()))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.<Keyword>of())
-                .withTokenTargetFilter(TargetFilters.creature());
+                                new GoadEquippedCreatureEffect()))))
+                .enchanting(TargetFilters.creature());
     }
 }

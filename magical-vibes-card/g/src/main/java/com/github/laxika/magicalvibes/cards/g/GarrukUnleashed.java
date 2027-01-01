@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M21", collectorNumber = "183")
 @CardRegistration(set = "M21", collectorNumber = "284")
@@ -53,8 +52,7 @@ public class GarrukUnleashed extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -2,
                 List.of(
-                        new CreateTokenEffect("Beast", 3, 3,
-                                CardColor.GREEN, List.of(CardSubtype.BEAST), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST),
                         new ConditionalEffect(
                                 Conditions.anOpponentHasMore(PermanentCount.creaturesYouControl()),
                                 PutCountersEffect.onEach(CounterType.LOYALTY, 1, new PermanentIsSourceCardPredicate()))

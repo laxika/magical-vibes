@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -16,8 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "22")
 public class GenestealerPatriarch extends Card {
@@ -32,8 +31,8 @@ public class GenestealerPatriarch extends Card {
                 .addTrigger(Triggers.attacks(),
                         new PutCountersEffect(CounterType.INFECTION));
 
-        CardEffect childrenOfTheCult = new CreateTokenCopyOfTargetPermanentEffect(
-                        List.of(CardSubtype.TYRANID), Set.of(), null, null, Map.of()).ofTriggeringPermanent();
+        CardEffect childrenOfTheCult = CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent()
+                .except(CopyExceptions.withSubtypes(CardSubtype.TYRANID));
         addTrigger(Triggers.creatureDies(new PermanentHasCountersPredicate(CounterType.INFECTION), ObjectRelation.ANY),
                 childrenOfTheCult);
     }

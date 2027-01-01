@@ -26,6 +26,6 @@ public class BlueSunsTwilight extends Card {
                 "Target must be a creature with mana value X or less."
         )).addSpellEffect(new GainControlOfTargetEffect(Duration.PERMANENT))
                 .addSpellEffect(new ConditionalEffect(
-                        Conditions.xAtLeast(5), new CreateTokenCopyOfTargetPermanentEffect()));
+                        Conditions.xAtLeast(5), CreateTokenCopyOfTargetPermanentEffect.ofTarget()));
     }
 }

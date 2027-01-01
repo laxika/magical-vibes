@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BFZ", collectorNumber = "213")
 public class KioraMasterOfTheDepths extends Card {
@@ -67,9 +66,7 @@ public class KioraMasterOfTheDepths extends Card {
                                         new MayEffect(FightEffect.fightsTarget(Subjects.triggeringOrSource()),
                                                 "Have it fight target creature?")),
                                 EMBLEM_TEXT),
-                        new CreateTokenEffect(
-                                3, "Octopus", 8, 8, CardColor.BLUE,
-                                List.of(CardSubtype.OCTOPUS), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Octopus", 8, 8, CardColor.BLUE, CardSubtype.OCTOPUS).withAmount(3)
                 ),
                 "-8: You get an emblem with \"" + EMBLEM_TEXT + "\". Then create three 8/8 blue Octopus "
                         + "creature tokens."

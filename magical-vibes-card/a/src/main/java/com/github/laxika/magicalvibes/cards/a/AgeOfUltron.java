@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "41")
 public class AgeOfUltron extends Card {
@@ -40,9 +39,9 @@ public class AgeOfUltron extends Card {
                 .addTrigger(Triggers.chapter(1), DestroyTargetPermanentEffect.eachTarget());
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
 
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                new Sum(new PlayersInGame(), new Fixed(-1)), "Robot", 2, 2, null,
-                List.of(CardSubtype.ROBOT, CardSubtype.VILLAIN), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.chapter(2),
+                CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT, CardSubtype.VILLAIN)
+                        .withAmount(new Sum(new PlayersInGame(), new Fixed(-1))).withTypes(CardType.ARTIFACT));
 
         PermanentAllOfPredicate artifactCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsArtifactPredicate(), new PermanentIsCreaturePredicate()));

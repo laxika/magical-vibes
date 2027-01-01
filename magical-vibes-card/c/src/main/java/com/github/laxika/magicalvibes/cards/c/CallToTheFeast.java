@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "XLN", collectorNumber = "219")
 @CardRegistration(set = "2X2", collectorNumber = "190")
@@ -16,8 +14,7 @@ public class CallToTheFeast extends Card {
 
     public CallToTheFeast() {
         // Create three 1/1 white Vampire creature tokens with lifelink.
-        addSpellEffect(new CreateTokenEffect(
-                3, "Vampire", 1, 1, CardColor.WHITE, List.of(CardSubtype.VAMPIRE),
-                Set.of(Keyword.LIFELINK), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Vampire", 1, 1, CardColor.WHITE, CardSubtype.VAMPIRE).withAmount(3)
+                .withKeywords(Keyword.LIFELINK));
     }
 }

@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
 import com.github.laxika.magicalvibes.model.condition.CastFromZone;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DKA", collectorNumber = "11")
 @CardRegistration(set = "DDQ", collectorNumber = "14")
@@ -22,9 +20,8 @@ import java.util.Set;
 public class IncreasingDevotion extends Card {
 
     public IncreasingDevotion() {
-        addSpellEffect(new CreateTokenEffect(
-                new FixedIfCondition(new CastFromZone(Zone.GRAVEYARD), 10, 5), "Human", 1, 1,
-                CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN)
+                .withAmount(new FixedIfCondition(new CastFromZone(Zone.GRAVEYARD), 10, 5)));
         addCastingOption(new FlashbackCast("{7}{W}{W}"));
     }
 }

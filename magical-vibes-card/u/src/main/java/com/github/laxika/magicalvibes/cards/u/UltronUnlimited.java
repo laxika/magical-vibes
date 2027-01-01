@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "100")
 @CardRegistration(set = "MSC", collectorNumber = "422")
@@ -18,13 +16,8 @@ public class UltronUnlimited extends Card {
 
     public UltronUnlimited() {
         addTrigger(Triggers.attacks(), new DrawDiscardAndConniveEffect());
-        addTrigger(Triggers.creatureYouControlConnives(), UnlessPaysEffect.youMayPay("{1}", new CreateTokenEffect(
-                        "Robot",
-                        2,
-                        2,
-                        null,
-                        List.of(CardSubtype.ROBOT, CardSubtype.VILLAIN),
-                        Set.of(),
-                        Set.of(CardType.ARTIFACT))).withPrompt("Pay {1} to create a Robot Villain token?"));
+        addTrigger(Triggers.creatureYouControlConnives(), UnlessPaysEffect.youMayPay("{1}",
+                CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT, CardSubtype.VILLAIN)
+                        .withTypes(CardType.ARTIFACT)).withPrompt("Pay {1} to create a Robot Villain token?"));
     }
 }

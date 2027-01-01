@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "FDN", collectorNumber = "44")
@@ -48,20 +47,15 @@ public class KaitoCunningInfiltrator extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        "Ninja", 2, 1, CardColor.BLUE,
-                        List.of(CardSubtype.NINJA), Set.of(), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Ninja", 2, 1, CardColor.BLUE, CardSubtype.NINJA)),
                 "\u22122: Create a 2/1 blue Ninja creature token."
         ));
 
         addActivatedAbility(new ActivatedAbility(
                 -9,
                 List.of(new CreateEmblemEffect(
-                        new TriggeredAbility(Triggers.playerCastsSpell().anySpell(), new CreateTokenEffect(
-                                "Ninja", 2, 1, CardColor.BLUE,
-                                List.of(CardSubtype.NINJA), Set.of(), Set.of()
-                        )),
+                        new TriggeredAbility(Triggers.playerCastsSpell().anySpell(),
+                                CreateTokenEffect.creature("Ninja", 2, 1, CardColor.BLUE, CardSubtype.NINJA)),
                         "Whenever a player casts a spell, you create a 2/1 blue Ninja creature token."
                 )),
                 "\u22129: You get an emblem with \"Whenever a player casts a spell, you create a 2/1 blue Ninja creature token.\""

@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AVR", collectorNumber = "217")
 @CardRegistration(set = "GN3", collectorNumber = "118")
@@ -25,10 +23,8 @@ public class MoonsilverSpear extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.attachedCreature()));
 
         // Whenever equipped creature attacks, create a 4/4 white Angel creature token with flying.
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                "Angel", 4, 4, CardColor.WHITE, List.of(CardSubtype.ANGEL),
-                Set.of(Keyword.FLYING), Set.of()
-        ));
+        addTrigger(Triggers.attacks(), CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                .withKeywords(Keyword.FLYING));
 
         // Equip {4}
         addActivatedAbility(new EquipActivatedAbility("{4}"));

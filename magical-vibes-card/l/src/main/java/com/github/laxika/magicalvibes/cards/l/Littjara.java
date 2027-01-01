@@ -16,14 +16,13 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "56")
 public class Littjara extends Card {
     public Littjara() {
-        CreateTokenEffect shapeshifter = new CreateTokenEffect(
-                "Shapeshifter", 2, 2, CardColor.BLUE,
-                List.of(CardSubtype.SHAPESHIFTER), Set.of(Keyword.CHANGELING), Set.of());
+        CreateTokenEffect shapeshifter =
+                CreateTokenEffect.creature("Shapeshifter", 2, 2, CardColor.BLUE, CardSubtype.SHAPESHIFTER)
+                        .withKeywords(Keyword.CHANGELING);
         addTrigger(Triggers.planeswalkToThis(), shapeshifter);
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), shapeshifter);
         addTrigger(Triggers.chaosEnsues(), ChooseSubtypeAtResolutionEffect.creatureType(),

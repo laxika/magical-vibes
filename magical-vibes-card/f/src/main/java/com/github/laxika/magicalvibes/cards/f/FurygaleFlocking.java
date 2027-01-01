@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "32")
 @CardRegistration(set = "SOC", collectorNumber = "80")
@@ -29,25 +28,8 @@ public class FurygaleFlocking extends Card {
                 CountScope.CONTROLLER)));
 
         addSpellEffect(new CreateTokensForEachOpponentAttackingEffect(
-                new CreateTokenEffect(
-                        CardType.CREATURE,
-                        2,
-                        "Elemental",
-                        3,
-                        3,
-                        CardColor.BLUE,
-                        Set.of(CardColor.BLUE, CardColor.RED),
-                        List.of(CardSubtype.ELEMENTAL),
-                        Set.of(Keyword.FLYING),
-                        Set.of(),
-                        false,
-                        false,
-                        List.of(),
-                        List.of(),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of(Keyword.HASTE))));
+                CreateTokenEffect.creature("Elemental", 3, 3, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL)
+                        .withAmount(2).withKeywords(Keyword.FLYING).gainingUntilEndOfTurn(Keyword.HASTE)));
     }
 }

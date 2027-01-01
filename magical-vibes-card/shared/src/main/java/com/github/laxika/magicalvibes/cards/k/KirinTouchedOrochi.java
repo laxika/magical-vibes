@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceCo
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
@@ -29,8 +28,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 public class KirinTouchedOrochi extends Card {
 
     public KirinTouchedOrochi() {
-        CreateTokenEffect spiritToken = new CreateTokenEffect(
-                "Spirit", 1, 1, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of());
+        CreateTokenEffect spiritToken = CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT);
         var creatureYouControl = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentControlledBySourceControllerPredicate()));

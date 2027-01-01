@@ -7,15 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "JUD", collectorNumber = "110")
 public class CrushOfWurms extends Card {
 
     public CrushOfWurms() {
-        addSpellEffect(new CreateTokenEffect(3, "Wurm", 6, 6,
-                CardColor.GREEN, List.of(CardSubtype.WURM), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Wurm", 6, 6, CardColor.GREEN, CardSubtype.WURM).withAmount(3));
         addCastingOption(new FlashbackCast("{9}{G}{G}{G}"));
     }
 }

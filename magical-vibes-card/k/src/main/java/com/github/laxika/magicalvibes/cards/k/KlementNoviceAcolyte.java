@@ -130,9 +130,7 @@ public class KlementNoviceAcolyte extends Card {
                 face.setPower(4);
                 face.setToughness(4);
                 face.addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                        new CreateTokenEffect(CardType.CREATURE, 1, "Ox", 4, 4, CardColor.GREEN, null,
-                                List.of(CardSubtype.OX), Set.of(), Set.of(), false, false, List.of(),
-                                List.of(), false, false, false, 0, Set.of()));
+                        CreateTokenEffect.creature("Ox", 4, 4, CardColor.GREEN, CardSubtype.OX));
             }
             default -> throw new IllegalStateException("Unsupported Klement specialization color: "
                     + color);

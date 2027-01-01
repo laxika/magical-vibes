@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "146")
 @CardRegistration(set = "KHM", collectorNumber = "359")
@@ -24,9 +22,10 @@ public class RecklessCrew extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.VEHICLE), CountScope.CONTROLLER);
         PermanentCount equipment = new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT), CountScope.CONTROLLER);
-        CreateTokenEffect token = new CreateTokenEffect(
-                new Sum(vehicles, equipment), "Dwarf Berserker", 2, 1, CardColor.RED,
-                List.of(CardSubtype.DWARF, CardSubtype.BERSERKER), Set.of(), Set.of());
+        CreateTokenEffect token =
+                CreateTokenEffect.creature("Dwarf Berserker", 2, 1, CardColor.RED,
+                        CardSubtype.DWARF, CardSubtype.BERSERKER)
+                        .withAmount(new Sum(vehicles, equipment));
         addSpellEffect(token);
         addSpellEffect(AttachSourceEquipmentToTargetCreatureEffect.upToOneEachToCreatedPermanents(
                 Subjects.controlledBy(Subjects.you(), new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)),

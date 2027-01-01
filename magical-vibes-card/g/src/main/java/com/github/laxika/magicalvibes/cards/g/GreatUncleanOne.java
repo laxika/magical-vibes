@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "35")
 public class GreatUncleanOne extends Card {
@@ -23,8 +21,7 @@ public class GreatUncleanOne extends Card {
     public GreatUncleanOne() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
                 new LoseLifeEffect(2, Subjects.eachOpponent()),
-                new CreateTokenEffect(
-                        new PlayersMeeting(Conditions.anOpponentHasLess(new ControllerLifeTotal())), "Plaguebearer of Nurgle", 1, 3,
-                        CardColor.BLACK, List.of(CardSubtype.DEMON), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Plaguebearer of Nurgle", 1, 3, CardColor.BLACK, CardSubtype.DEMON)
+                        .withAmount(new PlayersMeeting(Conditions.anOpponentHasLess(new ControllerLifeTotal())))));
     }
 }

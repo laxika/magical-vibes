@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MBS", collectorNumber = "19")
 @CardRegistration(set = "TD2", collectorNumber = "35")
@@ -23,10 +21,8 @@ import java.util.Set;
 public class WhiteSunsZenith extends Card {
 
     public WhiteSunsZenith() {
-        addSpellEffect(new CreateTokenEffect(
-                new XValue(), "Cat", 2, 2, CardColor.WHITE, List.of(CardSubtype.CAT),
-                Set.of(), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Cat", 2, 2, CardColor.WHITE, CardSubtype.CAT)
+                .withAmount(new XValue()));
         addSpellEffect(new ShuffleIntoLibraryEffect());
     }
 }

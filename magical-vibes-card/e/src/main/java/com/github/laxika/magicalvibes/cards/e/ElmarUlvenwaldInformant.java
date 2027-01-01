@@ -16,6 +16,6 @@ public class ElmarUlvenwaldInformant extends Card {
         // Whenever you cast your second spell each turn, untap target creature, then investigate.
         target(TargetFilters.creature()).addTrigger(Triggers.youCastSpell().nthThisTurn(2),
                 new UntapPermanentsEffect(Subjects.target()),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OGW", collectorNumber = "143")
 @CardRegistration(set = "PIO", collectorNumber = "193")
@@ -22,8 +20,8 @@ public class SeedGuardian extends Card {
     public SeedGuardian() {
         CardsInGraveyard creatureCardsInGraveyard = new CardsInGraveyard(
                 new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER);
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                "Elemental", creatureCardsInGraveyard, creatureCardsInGraveyard,
-                CardColor.GREEN, List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Elemental", creatureCardsInGraveyard, CardColor.GREEN,
+                        CardSubtype.ELEMENTAL));
     }
 }

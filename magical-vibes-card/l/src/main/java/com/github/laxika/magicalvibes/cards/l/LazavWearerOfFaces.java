@@ -26,7 +26,7 @@ public class LazavWearerOfFaces extends Card {
     public LazavWearerOfFaces() {
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 ExileCardsEffect.cardsWithSource(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)),
-                CreateTokenEffect.ofClueToken(1)));
+                CreateTokenEffect.investigate(1)));
         addTrigger(Triggers.sacrificed(new PermanentHasSubtypePredicate(CardSubtype.CLUE), ObjectRelation.YOU_CONTROL),
                 new MayEffect(
                         SequenceEffect.of(

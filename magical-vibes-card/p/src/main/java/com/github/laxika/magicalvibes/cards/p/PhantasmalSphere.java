@@ -22,8 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALL", collectorNumber = "32")
 public class PhantasmalSphere extends Card {
@@ -45,10 +43,9 @@ public class PhantasmalSphere extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new CreateTokenEffect("Orb",
-                        new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE),
-                        new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE),
-                        CardColor.BLUE, List.of(CardSubtype.ORB),
-                        Set.of(Keyword.FLYING), Set.of()).forController(Subjects.targetPlayer()));
+        )).addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Orb", new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE), CardColor.BLUE,
+                        CardSubtype.ORB)
+                        .withKeywords(Keyword.FLYING).forController(Subjects.targetPlayer()));
     }
 }

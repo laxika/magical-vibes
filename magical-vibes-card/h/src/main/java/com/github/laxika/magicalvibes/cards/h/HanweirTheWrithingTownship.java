@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 /**
  * Hanweir, the Writhing Township — meld result of Hanweir Battlements and Hanweir Garrison.
@@ -18,9 +17,8 @@ public class HanweirTheWrithingTownship extends Card {
     public HanweirTheWrithingTownship() {
         // Whenever this creature attacks, create two 3/2 colorless Eldrazi Horror creature tokens
         // that are tapped and attacking.
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                2, "Eldrazi Horror", 3, 2, null,
-                List.of(CardSubtype.ELDRAZI, CardSubtype.HORROR), true
-        ));
+        addTrigger(Triggers.attacks(),
+                CreateTokenEffect.colorlessCreature("Eldrazi Horror", 3, 2, CardSubtype.ELDRAZI, CardSubtype.HORROR)
+                        .withAmount(2).tappedAndAttacking());
     }
 }

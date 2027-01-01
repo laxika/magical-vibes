@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
@@ -51,25 +50,8 @@ public class DesertWarfare extends Card {
         PermanentCount deserts = new PermanentCount(desertPermanent, CountScope.CONTROLLER);
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(5, desertPermanent)),
-                new CreateTokenEffect(
-                        CardType.CREATURE,
-                        deserts,
-                        "Sand Warrior",
-                        1,
-                        1,
-                        CardColor.RED,
-                        Set.of(CardColor.RED, CardColor.GREEN, CardColor.WHITE),
-                        List.of(CardSubtype.WARRIOR),
-                        Set.of(Keyword.HASTE),
-                        Set.of(),
-                        false,
-                        false,
-                        List.of(),
-                        List.of(),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of()));
+                CreateTokenEffect.creature("Sand Warrior", 1, 1, List.of(CardColor.RED, CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.WARRIOR)
+                        .withAmount(deserts).withKeywords(Keyword.HASTE));
     }
 }

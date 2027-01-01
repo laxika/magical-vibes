@@ -20,7 +20,7 @@ public class WeirdingWood extends Card {
 
     public WeirdingWood() {
         target(TargetFilters.land())
-                .addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1))
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(1))
                 .addStaticEffect(new GrantActivatedAbilityEffect(
                         new ActivatedAbility(true, null, List.of(new AwardAnyColorManaEffect(2)),
                                 "{T}: Add two mana of any one color."),

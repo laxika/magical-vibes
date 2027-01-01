@@ -12,11 +12,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPre
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "334")
 @CardRegistration(set = "MOM", collectorNumber = "379")
@@ -57,9 +54,7 @@ public class OrthionHeroOfLavabrink extends Card {
     }
 
     private static CreateTokenCopyOfTargetPermanentEffect tokenCopyEffect(int amount) {
-        return new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(), Set.of(), null, null, Map.of(), true, false, true, false,
-                false, false, null, Set.of(), false, List.of(), List.of(), false, false,
-                new Fixed(amount), false, Set.of(), false);
+        return CreateTokenCopyOfTargetPermanentEffect.ofTarget().withAmount(amount).gainingHaste()
+                .sacrificedAtNextEndStep();
     }
 }

@@ -96,9 +96,8 @@ public class LuluForgetfulHollyphant extends Card {
             case BLACK -> SequenceEffect.of(
                     new LoseLifeEffect(new EventValue(), Subjects.eachOpponent()),
                     new GainLifeEffect(new EventValue()));
-            case RED -> new CreateTokenEffect(CardType.CREATURE, new EventValue(), "Soldier", 1, 1,
-                    CardColor.WHITE, null, List.of(CardSubtype.SOLDIER), Set.of(), Set.of(),
-                    true, false, List.of(), List.of(), false, false, false, 0, Set.of());
+            case RED -> CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                    .withAmount(new EventValue()).tappedAndAttacking();
             default -> throw new IllegalStateException("Unsupported Lulu specialization color: " + color);
         };
         card.addTrigger(Triggers.youAttack().withFilter(otherFlyers),

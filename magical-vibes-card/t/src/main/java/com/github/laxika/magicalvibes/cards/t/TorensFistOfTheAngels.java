@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "250")
 @CardRegistration(set = "VOW", collectorNumber = "249")
@@ -24,9 +23,8 @@ public class TorensFistOfTheAngels extends Card {
         // Whenever you cast a creature spell, create a 1/1 green and white Human Soldier
         // creature token with training.
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.CREATURE)),
-                new CreateTokenEffect(1, "Human Soldier", 1, 1, CardColor.GREEN,
-                        Set.of(CardColor.GREEN, CardColor.WHITE),
-                        List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER),
-                        Set.of(Keyword.TRAINING), Set.of()));
+                CreateTokenEffect.creature("Human Soldier", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER)
+                        .withKeywords(Keyword.TRAINING));
     }
 }

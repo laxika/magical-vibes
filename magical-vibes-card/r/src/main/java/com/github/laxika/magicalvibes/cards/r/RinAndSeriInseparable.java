@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1230")
 @CardRegistration(set = "SLD", collectorNumber = "1508")
@@ -27,9 +26,9 @@ public class RinAndSeriInseparable extends Card {
 
     public RinAndSeriInseparable() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardSubtypePredicate(CardSubtype.DOG)),
-                new CreateTokenEffect("Cat", 1, 1, CardColor.GREEN, List.of(CardSubtype.CAT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Cat", 1, 1, CardColor.GREEN, CardSubtype.CAT));
         addTrigger(Triggers.youCastSpell().withFilter(new CardSubtypePredicate(CardSubtype.CAT)),
-                new CreateTokenEffect("Dog", 1, 1, CardColor.WHITE, List.of(CardSubtype.DOG), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Dog", 1, 1, CardColor.WHITE, CardSubtype.DOG));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

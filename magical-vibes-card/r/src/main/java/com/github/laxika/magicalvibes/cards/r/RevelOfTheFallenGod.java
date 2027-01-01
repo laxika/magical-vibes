@@ -8,15 +8,14 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "JOU", collectorNumber = "155")
 public class RevelOfTheFallenGod extends Card {
 
     public RevelOfTheFallenGod() {
         // Create four 2/2 red and green Satyr creature tokens with haste.
-        addSpellEffect(new CreateTokenEffect(
-                4, "Satyr", 2, 2, CardColor.RED, Set.of(CardColor.RED, CardColor.GREEN),
-                List.of(CardSubtype.SATYR), Set.of(Keyword.HASTE), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Satyr", 2, 2, List.of(CardColor.RED, CardColor.GREEN), CardSubtype.SATYR)
+                        .withAmount(4).withKeywords(Keyword.HASTE));
     }
 }

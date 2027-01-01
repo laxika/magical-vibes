@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "238")
 public class AbzanMonument extends Card {
@@ -44,8 +43,7 @@ public class AbzanMonument extends Card {
                 "{1}{W}{B}{G}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect("Spirit", greatestToughness, greatestToughness,
-                                CardColor.WHITE, List.of(CardSubtype.SPIRIT), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Spirit", greatestToughness, CardColor.WHITE, CardSubtype.SPIRIT)),
                 "{1}{W}{B}{G}, {T}, Sacrifice this artifact: Create an X/X white Spirit creature token, "
                         + "where X is the greatest toughness among creatures you control. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

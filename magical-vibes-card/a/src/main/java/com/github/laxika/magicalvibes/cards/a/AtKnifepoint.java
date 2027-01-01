@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -45,10 +44,8 @@ public class AtKnifepoint extends Card {
     }
 
     private static CreateTokenEffect mercenaryToken() {
-        return new CreateTokenEffect(
-                CardType.CREATURE, 1, "Mercenary", 1, 1, CardColor.RED, null,
-                List.of(CardSubtype.MERCENARY), Set.of(), Set.of(), false, false, List.of(),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.creature("Mercenary", 1, 1, CardColor.RED, CardSubtype.MERCENARY)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         null,
                         List.of(BoostEffect.target(1, 0)),
@@ -57,7 +54,6 @@ public class AtKnifepoint extends Card {
                         null,
                         null,
                         ActivationTimingRestriction.SORCERY_SPEED
-                )),
-                false, false, false, 0, Set.of());
+                )));
     }
 }

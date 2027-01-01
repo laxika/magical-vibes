@@ -8,16 +8,12 @@ import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MMQ", collectorNumber = "274")
 public class SpontaneousGeneration extends Card {
 
     public SpontaneousGeneration() {
-        addSpellEffect(new CreateTokenEffect(
-                new CardsInHand(CountScope.CONTROLLER), "Saproling", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING), Set.of(), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                .withAmount(new CardsInHand(CountScope.CONTROLLER)));
     }
 }

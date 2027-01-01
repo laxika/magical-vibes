@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "156")
 public class AyulasInfluence extends Card {
@@ -22,8 +21,7 @@ public class AyulasInfluence extends Card {
                 null,
                 List.of(
                         new DiscardCardTypeCost(new CardTypePredicate(CardType.LAND), "land"),
-                        new CreateTokenEffect("Bear", 2, 2, CardColor.GREEN,
-                                List.of(CardSubtype.BEAR), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR)
                 ),
                 "Discard a land card: Create a 2/2 green Bear creature token."
         ));

@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformed
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "124")
 public class TributeToHorobi extends Card {
@@ -19,9 +17,8 @@ public class TributeToHorobi extends Card {
     public TributeToHorobi() {
         setBackFaceCard(new EchoOfDeathsWail());
 
-        CreateTokenEffect ratToken = new CreateTokenEffect(
-                "Rat", 1, 1, CardColor.BLACK,
-                List.of(CardSubtype.RAT, CardSubtype.ROGUE), Set.of(), Set.of());
+        CreateTokenEffect ratToken =
+                CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT, CardSubtype.ROGUE);
         addTrigger(Triggers.chapter(1), ratToken.forController(Subjects.eachOpponent()));
         addTrigger(Triggers.chapter(2), ratToken.forController(Subjects.eachOpponent()));
         addTrigger(Triggers.chapter(3), new ExileSelfAndReturnTransformedEffect(true));

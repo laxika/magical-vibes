@@ -21,6 +21,6 @@ public class ProsperousBandit extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 CreateTokenCopyOfTargetPermanentEffect.offspringCopy());
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                CreateTokenEffect.ofTreasureToken(new EventValue(), true));
+                CreateTokenEffect.ofTreasureToken(new EventValue()).tapped());
     }
 }

@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "347")
 @CardRegistration(set = "MKC", collectorNumber = "222")
@@ -32,10 +31,8 @@ public class AncientStoneIdol extends Card {
                 CountScope.ANY_PLAYER)));
 
         // When this creature dies, create a 6/12 colorless Construct artifact creature token with trample.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                CardType.CREATURE, 1, "Construct", 6, 12,
-                null, null, List.of(CardSubtype.CONSTRUCT), Set.of(Keyword.TRAMPLE),
-                Set.of(CardType.ARTIFACT), false, false, List.of(), List.of(),
-                false, false, false, 0, Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Construct", 6, 12, CardSubtype.CONSTRUCT)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.TRAMPLE));
     }
 }

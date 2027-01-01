@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "SOM", collectorNumber = "208")
@@ -32,9 +31,7 @@ public class SwordOfBodyAndMind extends Card {
         // Triggered: whenever equipped creature deals combat damage to a player,
         // you create a 2/2 green Wolf creature token and that player mills ten cards
         addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
-                new CreateTokenEffect(1, "Wolf", 2, 2,
-                        CardColor.GREEN, List.of(CardSubtype.WOLF),
-                        Set.of(), Set.of()),
+                CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF),
                 new MillEffect(10, Subjects.targetPlayer()));
 
         // Equip {2}

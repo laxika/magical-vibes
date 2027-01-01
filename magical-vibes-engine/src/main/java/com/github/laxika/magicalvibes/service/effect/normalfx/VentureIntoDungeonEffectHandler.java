@@ -177,8 +177,8 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
         if (progress.dungeon() == Dungeon.LOST_MINE_OF_PHANDELVER) {
             return switch (progress.roomIndex()) {
                 case 0 -> List.of(new ScryEffect(1));
-                case 1 -> List.of(creatureToken("Goblin", 1, 1, 1,
-                        com.github.laxika.magicalvibes.model.CardColor.RED, List.of(CardSubtype.GOBLIN), java.util.Set.of(), false));
+                case 1 -> List.of(CreateTokenEffect.creature("Goblin", 1, 1,
+                        com.github.laxika.magicalvibes.model.CardColor.RED, CardSubtype.GOBLIN));
                 case 2 -> List.of(CreateTokenEffect.ofTreasureToken(1));
                 case 3 -> List.of(PutCountersEffect.withTargetRestriction(
                         CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()));
@@ -217,9 +217,9 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
                         new com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect(1,
                                 new com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate(),
                                 com.github.laxika.magicalvibes.model.effect.Subjects.you()));
-                case 4 -> List.of(creatureToken("The Atropal", 1, 4, 4,
-                        com.github.laxika.magicalvibes.model.CardColor.BLACK, List.of(CardSubtype.GOD, CardSubtype.HORROR),
-                        java.util.Set.of(Keyword.DEATHTOUCH), true), new CompleteDungeonEffect(progress.dungeon()));
+                case 4 -> List.of(CreateTokenEffect.creature("The Atropal", 4, 4,
+                        com.github.laxika.magicalvibes.model.CardColor.BLACK, CardSubtype.GOD, CardSubtype.HORROR)
+                        .legendary().withKeywords(Keyword.DEATHTOUCH), new CompleteDungeonEffect(progress.dungeon()));
                 default -> throw new IllegalStateException("Room index is outside Tomb of Annihilation");
             };
         }
@@ -237,8 +237,8 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
                         com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect.of(
                                 Subjects.you(), 2),
                         CastCardEffect.play(Subjects.cardsThisWay(StepKind.EXILE)).offeringEach());
-                case 6 -> List.of(creatureToken("Skeleton", 2, 1, 1,
-                        com.github.laxika.magicalvibes.model.CardColor.BLACK, List.of(CardSubtype.SKELETON), java.util.Set.of(), false));
+                case 6 -> List.of(CreateTokenEffect.creature("Skeleton", 1, 1,
+                        com.github.laxika.magicalvibes.model.CardColor.BLACK, CardSubtype.SKELETON).withAmount(2));
                 case 7 -> List.of(new ScryEffect(3));
                 case 8 -> List.of(new DrawCardEffect(3),
                         new com.github.laxika.magicalvibes.model.effect.MayCastAnySpellFromHandWithoutPayingManaCostEffect(
@@ -257,10 +257,10 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
                 case 4 -> List.of(new GoadTargetCreatureUntilNextTurnEffect());
                 case 5 -> List.of(CreateTokenEffect.ofTreasureToken(1));
                 case 6 -> List.of(new DrawCardEffect(1));
-                case 7 -> List.of(new CreateTokenEffect(
-                        CardType.CREATURE, 1, "Skeleton", 4, 1, com.github.laxika.magicalvibes.model.CardColor.BLACK,
-                        null, List.of(CardSubtype.SKELETON), java.util.Set.of(Keyword.MENACE), java.util.Set.of(), false, false,
-                        java.util.List.of(), java.util.List.of(), false, false, false, 0, java.util.Set.of()));
+                case 7 -> List.of(
+                        CreateTokenEffect.creature("Skeleton", 4, 1, com.github.laxika.magicalvibes.model.CardColor.BLACK,
+                                CardSubtype.SKELETON)
+                                .withKeywords(Keyword.MENACE));
                 case 8 -> List.of(throneOfTheDeadThree(), new CompleteDungeonEffect(progress.dungeon()));
                 default -> List.of();
             };
@@ -278,13 +278,5 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
                 .entering(put -> put.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 3))
                 .beforeTheRest(new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.returnedThisResolution(),
                         Duration.UNTIL_YOUR_NEXT_TURN));
-    }
-
-    private CreateTokenEffect creatureToken(String name, int count, int power, int toughness,
-                                             com.github.laxika.magicalvibes.model.CardColor color,
-                                             List<CardSubtype> subtypes, java.util.Set<Keyword> keywords, boolean legendary) {
-        return new CreateTokenEffect(CardType.CREATURE, count, name, power, toughness, color, null,
-                subtypes, keywords, java.util.Set.of(), false, false, List.of(), List.of(),
-                false, false, legendary, 0, java.util.Set.of());
     }
 }

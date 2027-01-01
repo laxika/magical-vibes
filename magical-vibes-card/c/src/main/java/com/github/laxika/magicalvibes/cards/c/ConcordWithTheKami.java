@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEC", collectorNumber = "25")
 @CardRegistration(set = "NEC", collectorNumber = "65")
@@ -39,8 +38,7 @@ public class ConcordWithTheKami extends Card {
         var equippedCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentIsEquippedPredicate()));
-        var spiritToken = new CreateTokenEffect(
-                "Spirit", 1, 1, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of());
+        var spiritToken = CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT);
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new ChooseOneAtTriggerTimeEffect(
                 ChooseOneEffect.oneOrMore(List.of(

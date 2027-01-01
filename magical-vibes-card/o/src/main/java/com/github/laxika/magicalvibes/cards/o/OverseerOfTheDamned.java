@@ -26,6 +26,6 @@ public class OverseerOfTheDamned extends Card {
         addTrigger(Triggers.creatureDies(
                         new PermanentNotPredicate(new PermanentIsTokenPredicate()),
                         ObjectRelation.OPPONENT_CONTROLS),
-                CreateTokenEffect.blackZombie(1).withTapped(true));
+                CreateTokenEffect.blackZombie(1).tapped());
     }
 }

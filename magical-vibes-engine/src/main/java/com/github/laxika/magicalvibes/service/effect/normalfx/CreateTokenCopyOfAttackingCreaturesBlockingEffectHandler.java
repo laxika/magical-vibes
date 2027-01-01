@@ -62,7 +62,7 @@ public class CreateTokenCopyOfAttackingCreaturesBlockingEffectHandler implements
         Map<UUID, UUID> blockedAttackerByToken = new ConcurrentHashMap<>();
         tokenCopySupport.createTokenCopiesThen(gameData, entry,
                 copiedCards, controllerId,
-                CreateTokenCopyOfTargetPermanentEffect.exiledAtEndOfCombat(),
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().exiledAtEndOfCombat(),
                 (copiedCard, token) -> blockedAttackerByToken.put(token.getId(),
                         copiedCard == null ? firstAttackerId : attackerByCard.get(copiedCard)),
                 (game, tokens) -> {

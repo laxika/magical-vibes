@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DTK", collectorNumber = "79")
 @CardRegistration(set = "IMA", collectorNumber = "73")
@@ -22,8 +20,9 @@ public class SkywiseTeachings extends Card {
     public SkywiseTeachings() {
         CardNotPredicate noncreatureSpell = new CardNotPredicate(new CardTypePredicate(CardType.CREATURE));
         addTrigger(Triggers.youCastSpell().withFilter(noncreatureSpell),
-                UnlessPaysEffect.youMayPay("{1}{U}", new CreateTokenEffect("Djinn Monk", 2, 2, CardColor.BLUE,
-                                List.of(CardSubtype.DJINN, CardSubtype.MONK),
-                                Set.of(Keyword.FLYING), Set.of())).withPrompt("Pay {1}{U} to create a 2/2 blue Djinn Monk creature token with flying?"));
+                UnlessPaysEffect.youMayPay("{1}{U}",
+                        CreateTokenEffect.creature("Djinn Monk", 2, 2, CardColor.BLUE,
+                                CardSubtype.DJINN, CardSubtype.MONK)
+                                .withKeywords(Keyword.FLYING)).withPrompt("Pay {1}{U} to create a 2/2 blue Djinn Monk creature token with flying?"));
     }
 }

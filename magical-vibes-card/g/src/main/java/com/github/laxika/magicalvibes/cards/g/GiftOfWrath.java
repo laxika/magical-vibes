@@ -35,8 +35,8 @@ public class GiftOfWrath extends Card {
                         new StaticBoostEffect(2, 2, Set.of(Keyword.MENACE), Subjects.attachedCreature()),
                         null));
 
-        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new CreateTokenEffect(
-                "Spirit", 2, 2, CardColor.RED, List.of(CardSubtype.SPIRIT),
-                Set.of(Keyword.MENACE), Set.of()));
+        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spirit", 2, 2, CardColor.RED, CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.MENACE));
     }
 }

@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C21", collectorNumber = "40")
 @CardRegistration(set = "OTC", collectorNumber = "133")
@@ -52,16 +51,9 @@ public class FainTheBroker extends Card {
                 null,
                 List.of(
                         new SacrificePermanentCost(new PermanentIsArtifactPredicate(), "an artifact", false),
-                        new CreateTokenEffect(
-                                1,
-                                "Inkling",
-                                2,
-                                1,
-                                CardColor.WHITE,
-                                Set.of(CardColor.WHITE, CardColor.BLACK),
-                                List.of(CardSubtype.INKLING),
-                                Set.of(Keyword.FLYING),
-                                Set.of())
+                        CreateTokenEffect.creature("Inkling", 2, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                                CardSubtype.INKLING)
+                                .withKeywords(Keyword.FLYING)
                 ),
                 "{T}, Sacrifice an artifact: Create a 2/1 white and black Inkling creature token with flying."
         ));

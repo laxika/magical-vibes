@@ -80,9 +80,8 @@ class TokenAbilityTargetsTest extends BaseCardTest {
         spell.setName("Token Maker");
         spell.setType(CardType.SORCERY);
         gd.stack.add(new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1.getId(), "Token Maker",
-                List.of(new CreateTokenEffect(CardType.CREATURE, 1, "Giant", 2, 2, CardColor.RED, null,
-                        List.of(CardSubtype.GIANT), Set.of(), Set.of(), false, false, List.of(abilities), List.of(),
-                        false, false, false, 0, Set.of()))));
+                List.of(CreateTokenEffect.creature("Giant", 2, 2, CardColor.RED, CardSubtype.GIANT)
+                        .withAbilities(List.of(abilities)))));
         harness.passBothPriorities();
         return findPermanent(player1, "Giant");
     }

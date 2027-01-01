@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEffect;
@@ -28,7 +27,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "119")
 public class TheWitchsVanity extends Card {
@@ -51,7 +49,8 @@ public class TheWitchsVanity extends Card {
     }
 
     private static CreateTokenEffect foodToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",
@@ -61,27 +60,9 @@ public class TheWitchsVanity extends Card {
     }
 
     private static CreateTokenEffect wickedRoleToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Wicked",
-                0,
-                0,
-                null,
-                null,
-                List.of(CardSubtype.AURA, CardSubtype.ROLE),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Wicked", CardSubtype.AURA, CardSubtype.ROLE)
+                .withAbilities(List.of(
                         StaticAbility.of(new StaticBoostEffect(1, 1, Subjects.attachedCreature())),
-                        new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new LoseLifeEffect(1, Subjects.eachOpponent()))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.<Keyword>of());
+                        new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new LoseLifeEffect(1, Subjects.eachOpponent()))));
     }
 }

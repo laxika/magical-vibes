@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMC", collectorNumber = "103")
 public class SplinterLeoFatherSon extends Card {
@@ -35,8 +34,8 @@ public class SplinterLeoFatherSon extends Card {
         SpellTarget tokenTarget = target(playerTarget);
         SpellTarget counterTarget = target(playerTarget);
 
-        CreateTokenEffect tokenEffect = new CreateTokenEffect(1, "Mutant", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.MUTANT), Set.of(), Set.of()).forController(Subjects.targetPlayer());
+        CreateTokenEffect tokenEffect = CreateTokenEffect.creature("Mutant", 2, 2, CardColor.RED, CardSubtype.MUTANT)
+                .forController(Subjects.targetPlayer());
         PutCountersEffect counterEffect = PutCountersEffect.onEachTargetPlayerControls(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()))));

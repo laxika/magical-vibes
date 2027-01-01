@@ -47,7 +47,7 @@ public class TrystansCommand extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a token that's a copy of target Elf you control",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         elfYouControl),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return one or two target permanent cards from your graveyard to your hand",

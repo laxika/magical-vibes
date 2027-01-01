@@ -11,17 +11,15 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "20")
 public class InvasionOfBelenon extends Card {
 
     public InvasionOfBelenon() {
         setBackFaceCard(new BelenonWarAnthem());
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Knight", 2, 2, null,
-                Set.of(CardColor.WHITE, CardColor.BLUE), List.of(CardSubtype.KNIGHT),
-                Set.of(Keyword.VIGILANCE), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Knight", 2, 2, List.of(CardColor.WHITE, CardColor.BLUE), CardSubtype.KNIGHT)
+                        .withKeywords(Keyword.VIGILANCE));
     }
 
     @Override

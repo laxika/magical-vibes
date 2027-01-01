@@ -22,6 +22,6 @@ public class Wavesifter extends Card {
         // When this creature enters, investigate twice.
         // Each investigation is a separate token creation event (Marneus Calgar triggers once per event).
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                CreateTokenEffect.ofClueToken(1), CreateTokenEffect.ofClueToken(1)));
+                CreateTokenEffect.investigate(1), CreateTokenEffect.investigate(1)));
     }
 }

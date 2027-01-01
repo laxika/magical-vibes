@@ -10,20 +10,17 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WAR", collectorNumber = "12")
 @CardRegistration(set = "ONC", collectorNumber = "67")
 public class FinaleOfGlory extends Card {
 
     public FinaleOfGlory() {
-        addSpellEffect(new CreateTokenEffect(
-                new XValue(), "Soldier", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.SOLDIER), Set.of(Keyword.VIGILANCE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Soldier", 2, 2, CardColor.WHITE, CardSubtype.SOLDIER)
+                .withAmount(new XValue()).withKeywords(Keyword.VIGILANCE));
         addSpellEffect(new ConditionalEffect(
                 Conditions.xAtLeast(10),
-                new CreateTokenEffect(new XValue(), "Angel", 4, 4, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of())));
+                CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL).withAmount(new XValue())
+                        .withKeywords(Keyword.FLYING, Keyword.VIGILANCE)));
     }
 }

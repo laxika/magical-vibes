@@ -30,8 +30,7 @@ public class RangerClass extends Card {
 
     public RangerClass() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Wolf", 2, 2, CardColor.GREEN,
-                        List.of(CardSubtype.WOLF), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF));
 
         target(TargetFilters.attackingCreature()).addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(2)),

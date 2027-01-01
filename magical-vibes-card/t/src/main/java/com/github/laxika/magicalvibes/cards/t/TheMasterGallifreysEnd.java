@@ -50,7 +50,7 @@ public class TheMasterGallifreysEnd extends Card {
                                                 new ChooseOneEffect.ChooseOneOption(CREATE_TOKEN_OPTION,
                                                         CreateTokenCopyOfCardEffect.of(
                                                                 Subjects.cardsThisWay(StepKind.EXILE),
-                                                                new CreateTokenCopyOfTargetPermanentEffect()))))))),
+                                                                CreateTokenCopyOfTargetPermanentEffect.ofTarget()))))))),
                         "Exile that creature and make an opponent face a villainous choice?"));
     }
 }

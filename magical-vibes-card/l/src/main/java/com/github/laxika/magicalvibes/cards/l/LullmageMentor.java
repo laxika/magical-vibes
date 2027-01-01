@@ -13,15 +13,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZEN", collectorNumber = "54")
 public class LullmageMentor extends Card {
 
     public LullmageMentor() {
         addTrigger(Triggers.youCounterSpell(), new MayEffect(
-                new CreateTokenEffect("Merfolk", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.MERFOLK), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Merfolk", 1, 1, CardColor.BLUE, CardSubtype.MERFOLK),
                 "Create a 1/1 blue Merfolk creature token?"));
 
         addActivatedAbility(new ActivatedAbility(

@@ -15,8 +15,9 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SmaugWickedWorm extends Card {
 
     public SmaugWickedWorm() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofTreasureToken(
-                new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.OPPONENTS), true));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.ofTreasureToken(new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.OPPONENTS))
+                        .tapped());
         addTrigger(Triggers.youCastSpell().paidWithTreasureMana(), new DrawCardEffect(), new LoseLifeEffect(1));
     }
 }

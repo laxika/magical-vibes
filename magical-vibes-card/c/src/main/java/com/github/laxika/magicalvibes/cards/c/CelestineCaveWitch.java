@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEffect;
@@ -24,16 +23,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MB1", collectorNumber = "37")
 public class CelestineCaveWitch extends Card {
 
     public CelestineCaveWitch() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                CardType.CREATURE, 2, "Insect", 1, 1, CardColor.BLACK, null,
-                List.of(CardSubtype.INSECT), Set.of(), Set.of(), false, false,
-                List.of(), List.of(), false, false, false, 0, Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.BLACK, CardSubtype.INSECT).withAmount(2));
         addTrigger(Triggers.attacks(), new ConditionalEffect(
                 Conditions.controlsAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.INSECT)),
                 new MayEffect(
@@ -46,11 +42,9 @@ public class CelestineCaveWitch extends Card {
     }
 
     private static CreateTokenEffect curseToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT, 1, "Curse", 0, 0, CardColor.BLACK, null,
-                List.of(CardSubtype.AURA, CardSubtype.CURSE), Set.of(), Set.of(), false, false,
-                List.of(new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
-                        new LoseLifeEffect(1, Subjects.you()))),
-                List.of(), false, false, false, 0, Set.<Keyword>of());
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Curse", List.of(CardColor.BLACK),
+                CardSubtype.AURA, CardSubtype.CURSE)
+                .withAbilities(List.of(new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
+                        new LoseLifeEffect(1, Subjects.you()))));
     }
 }

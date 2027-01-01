@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C15", collectorNumber = "20")
 @CardRegistration(set = "NCC", collectorNumber = "249")
@@ -23,8 +21,8 @@ import java.util.Set;
 public class DreadSummons extends Card {
 
     public DreadSummons() {
-        CreateTokenEffect tappedZombie = new CreateTokenEffect(
-                1, "Zombie", 2, 2, CardColor.BLACK, List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(), true);
+        CreateTokenEffect tappedZombie = CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                .tapped();
         addSpellEffect(new MillEffect(new XValue(), Subjects.eachPlayer()));
         addSpellEffect(tappedZombie.withAmount(
                 AmountThisWay.milledIntoGraveyard(new CardTypePredicate(CardType.CREATURE))));

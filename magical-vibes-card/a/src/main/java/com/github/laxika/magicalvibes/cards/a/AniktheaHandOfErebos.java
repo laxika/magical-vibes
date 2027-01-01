@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -27,8 +28,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "705")
 @CardRegistration(set = "CMM", collectorNumber = "773")
@@ -54,9 +53,9 @@ public class AniktheaHandOfErebos extends Card {
                 ExileCardsEffect.cards(Subjects.targetGraveyardCards(nonAuraEnchantment,
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                        new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.ZOMBIE),
-                                Set.of(CardType.CREATURE), 3, 3, Map.of(), false, false, false, false, false, false,
-                                CardColor.BLACK, Set.of())));
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                .except(CopyExceptions.stillA(CardType.CREATURE).alsoWithSubtypes(CardSubtype.ZOMBIE)
+                                .alsoWithBasePowerToughness(3, 3).alsoOfColor(CardColor.BLACK))));
         graveyardTarget.addTrigger(Triggers.enters(ObjectRelation.THIS), copyEffect);
         graveyardTarget.addTrigger(Triggers.attacks(), copyEffect);
     }

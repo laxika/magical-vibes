@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "8")
 @CardRegistration(set = "40K", collectorNumber = "175")
@@ -27,10 +26,9 @@ public class MarneusCalgar extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{6}",
-                List.of(new CreateTokenEffect(
-                        2, "Astartes Warrior", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.ASTARTES, CardSubtype.WARRIOR),
-                        Set.of(Keyword.VIGILANCE), Set.of())),
+                List.of(CreateTokenEffect.creature("Astartes Warrior", 2, 2, CardColor.WHITE,
+                        CardSubtype.ASTARTES, CardSubtype.WARRIOR)
+                        .withAmount(2).withKeywords(Keyword.VIGILANCE)),
                 "{6}: Create two 2/2 white Astartes Warrior creature tokens with vigilance."
         ));
     }

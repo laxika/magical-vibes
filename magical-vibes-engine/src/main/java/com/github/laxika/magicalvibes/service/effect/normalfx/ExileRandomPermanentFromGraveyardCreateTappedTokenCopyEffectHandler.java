@@ -28,7 +28,7 @@ public class ExileRandomPermanentFromGraveyardCreateTappedTokenCopyEffectHandler
         implements NormalEffectHandlerBean {
 
     private static final CreateTokenCopyOfTargetPermanentEffect TAPPED_COPY =
-            CreateTokenCopyOfTargetPermanentEffect.tappedTokenCopy();
+            CreateTokenCopyOfTargetPermanentEffect.ofTarget().tapped();
 
     private final PermanentRemovalService permanentRemovalService;
     private final ExileService exileService;
@@ -62,6 +62,6 @@ public class ExileRandomPermanentFromGraveyardCreateTappedTokenCopyEffectHandler
         if (exiledCard.hasType(CardType.LAND)) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(effect));
         }
-        tokenCopySupport.createTokenCopies(gameData, entry, List.of(exiledCard), null, TAPPED_COPY);
+        tokenCopySupport.createTokenCopies(gameData, entry, List.of(exiledCard), TAPPED_COPY);
     }
 }

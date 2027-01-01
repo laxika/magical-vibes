@@ -7,16 +7,16 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Retrace;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EVE", collectorNumber = "3")
 @CardRegistration(set = "MMA", collectorNumber = "9")
 public class CennsEnlistment extends Card {
 
     public CennsEnlistment() {
-        addSpellEffect(new CreateTokenEffect(2, "Kithkin Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.KITHKIN, CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Kithkin Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.KITHKIN, CardSubtype.SOLDIER)
+                        .withAmount(2));
         addCastingOption(new Retrace());
     }
 }

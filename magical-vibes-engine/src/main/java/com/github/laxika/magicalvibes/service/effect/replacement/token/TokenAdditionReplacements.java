@@ -100,8 +100,8 @@ public class TokenAdditionReplacements implements ReplacementCandidateSource<Tok
     }
 
     private static boolean sharesSubtype(CreateTokenEffect token, CreateTokenEffect original) {
-        return token.subtypes() != null && original.subtypes() != null
-                && token.subtypes().stream().anyMatch(original.subtypes()::contains);
+        return token.profile().subtypes() != null && original.profile().subtypes() != null
+                && token.profile().subtypes().stream().anyMatch(original.profile().subtypes()::contains);
     }
 
     /** Whether {@code addition} adds a token to {@code event} as it stands (CR 616.1f). */
@@ -145,9 +145,9 @@ public class TokenAdditionReplacements implements ReplacementCandidateSource<Tok
     }
 
     private static String describe(CreateTokenEffect token) {
-        return token.primaryType() == CardType.CREATURE
-                ? token.tokenPower() + "/" + token.tokenToughness() + " " + token.tokenName()
-                : token.tokenName();
+        return token.profile().type() == CardType.CREATURE
+                ? token.tokenPower() + "/" + token.tokenToughness() + " " + token.profile().name()
+                : token.profile().name();
     }
 
     private static String describe(AddTokenCreationEffect.TokenKind kind) {

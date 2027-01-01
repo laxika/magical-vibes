@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRC", collectorNumber = "19")
 @CardRegistration(set = "BRC", collectorNumber = "66")
@@ -35,8 +34,8 @@ public class ThopterShop extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}{W}",
-                List.of(new CreateTokenEffect("Thopter", 1, 1, null,
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)),
                 "{2}{W}, {T}: Create a 1/1 colorless Thopter artifact creature token with flying."));
     }
 }

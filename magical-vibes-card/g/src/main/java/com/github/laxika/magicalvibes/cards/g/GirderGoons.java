@@ -5,14 +5,10 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "80")
 public class GirderGoons extends Card {
@@ -22,8 +18,7 @@ public class GirderGoons extends Card {
 
         // Blitz (CR 702.152a): haste while the blitz cost was paid; the end-step sacrifice is
         // created as the spell resolves.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Rogue", 2, 2, CardColor.BLACK, List.of(CardSubtype.ROGUE),
-                Set.<Keyword>of(), Set.<CardType>of(), true));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Rogue", 2, 2, CardColor.BLACK, CardSubtype.ROGUE).tapped());
     }
 }

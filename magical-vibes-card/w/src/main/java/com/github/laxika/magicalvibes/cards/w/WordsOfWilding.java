@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReplacementEffect;
-import java.util.Set;
 
 import java.util.List;
 
@@ -16,8 +15,8 @@ public class WordsOfWilding extends Card {
 
     public WordsOfWilding() {
         addActivatedAbility(new ActivatedAbility(false, "{1}",
-                List.of(RegisterNextDrawReplacementEffect.of(new CreateTokenEffect(
-                        "Bear", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR), Set.of(), Set.of()))),
+                List.of(RegisterNextDrawReplacementEffect.of(
+                        CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR))),
                 "{1}: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead."));
     }
 }

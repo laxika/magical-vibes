@@ -4,9 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardFromHandOrLibraryThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -14,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "TDC", collectorNumber = "30")
@@ -34,9 +30,7 @@ public class WelcomeTheDead extends Card {
 
     private static CreateTokenEffect tappedBlackZombie(
             CardsPutIntoGraveyardFromHandOrLibraryThisTurn amount) {
-        return new CreateTokenEffect(
-                CardType.CREATURE, amount, "Zombie Druid", 2, 2, CardColor.BLACK, null,
-                List.of(CardSubtype.ZOMBIE, CardSubtype.DRUID), Set.<Keyword>of(), Set.<CardType>of(), false, true,
-                List.of(), List.of(), false, false, false, 0, Set.of());
+        return CreateTokenEffect.creature("Zombie Druid", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE, CardSubtype.DRUID)
+                .withAmount(amount).tapped();
     }
 }

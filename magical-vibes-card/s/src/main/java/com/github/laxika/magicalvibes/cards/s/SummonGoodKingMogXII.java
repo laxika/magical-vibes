@@ -25,16 +25,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "26")
 @CardRegistration(set = "FIC", collectorNumber = "194")
 public class SummonGoodKingMogXII extends Card {
 
     public SummonGoodKingMogXII() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                2, "Moogle", 1, 2, CardColor.WHITE, List.of(CardSubtype.MOOGLE),
-                Set.of(Keyword.LIFELINK), Set.of()));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.creature("Moogle", 1, 2, CardColor.WHITE, CardSubtype.MOOGLE)
+                .withAmount(2).withKeywords(Keyword.LIFELINK));
 
         PermanentPredicate nonSagaToken = new PermanentAllOfPredicate(List.of(
                 new PermanentIsTokenPredicate(),
@@ -44,12 +42,12 @@ public class SummonGoodKingMogXII extends Card {
                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
                 List.of(ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), nonSagaToken),
                                 "a non-Saga token you control to copy"),
-                        new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE)))));
+                        CreateTokenCopyOfTargetPermanentEffect.of(Subjects.thisWay(StepKind.CHOOSE)))));
         addTrigger(Triggers.chapter(3), RegisterDelayedControllerSpellCastTriggerEffect.thisTurn(
                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
                 List.of(ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), nonSagaToken),
                                 "a non-Saga token you control to copy"),
-                        new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE)))));
+                        CreateTokenCopyOfTargetPermanentEffect.of(Subjects.thisWay(StepKind.CHOOSE)))));
 
         PermanentPredicate otherMoogle = new PermanentAllOfPredicate(List.of(
                 new PermanentHasSubtypePredicate(CardSubtype.MOOGLE),

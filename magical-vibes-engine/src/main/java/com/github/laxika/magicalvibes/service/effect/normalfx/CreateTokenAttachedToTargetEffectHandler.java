@@ -167,10 +167,10 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
         if (amount <= 0) {
             return true;
         }
-        int power = amountEvaluationService.evaluate(gameData, e.token().power(), context);
-        int toughness = amountEvaluationService.evaluate(gameData, e.token().toughness(), context);
+        int power = amountEvaluationService.evaluate(gameData, e.token().profile().power(), context);
+        int toughness = amountEvaluationService.evaluate(gameData, e.token().profile().toughness(), context);
 
-        Card preview = TokenCardFactory.create(e.token(), power, toughness, entry.getCard().getSetCode());
+        Card preview = TokenCardFactory.create(e.token().profile(), power, toughness, entry.getCard().getSetCode());
         Permanent previewPermanent = new Permanent(preview);
         if (!auraAttachmentService.canEnchant(gameData, preview, entry.getControllerId(), target)
                 || gameQueryService.protectionRules().hasProtectionFromSource(gameData, target, previewPermanent)) {
@@ -222,9 +222,9 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
         if (amount <= 0) {
             return true;
         }
-        int power = amountEvaluationService.evaluate(gameData, e.token().power(), context);
-        int toughness = amountEvaluationService.evaluate(gameData, e.token().toughness(), context);
-        Card preview = TokenCardFactory.create(e.token(), power, toughness, entry.getCard().getSetCode());
+        int power = amountEvaluationService.evaluate(gameData, e.token().profile().power(), context);
+        int toughness = amountEvaluationService.evaluate(gameData, e.token().profile().toughness(), context);
+        Card preview = TokenCardFactory.create(e.token().profile(), power, toughness, entry.getCard().getSetCode());
         if (!auraAttachmentService.canEnchantPlayer(gameData, preview, entry.getControllerId(), playerId)) {
             return true;
         }

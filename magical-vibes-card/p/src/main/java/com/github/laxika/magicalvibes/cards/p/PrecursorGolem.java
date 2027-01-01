@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 import static com.github.laxika.magicalvibes.model.effect.Subjects.controlledBy;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.eachPlayer;
@@ -31,8 +30,9 @@ public class PrecursorGolem extends Card {
 
     public PrecursorGolem() {
         // When Precursor Golem enters the battlefield, create two 3/3 colorless Golem artifact creature tokens.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Golem", 3, 3, null, List.of(CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Golem", 3, 3, CardSubtype.GOLEM).withAmount(2)
+                        .withTypes(CardType.ARTIFACT));
 
         // Whenever a player casts an instant or sorcery spell that targets only a single Golem,
         // that player copies that spell for each other Golem that spell could target.

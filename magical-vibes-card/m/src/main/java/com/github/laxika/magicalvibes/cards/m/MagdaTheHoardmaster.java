@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "133")
 public class MagdaTheHoardmaster extends Card {
@@ -23,7 +22,7 @@ public class MagdaTheHoardmaster extends Card {
     public MagdaTheHoardmaster() {
         addTrigger(Triggers.youCommitCrime(),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                CreateTokenEffect.ofTappedTreasureToken(1));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
 
         addActivatedAbility(new ActivatedAbility(
                 false,
@@ -31,8 +30,9 @@ public class MagdaTheHoardmaster extends Card {
                 List.of(
                         SacrificePermanentCost.of(3,
                                 new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
-                        new CreateTokenEffect("Scorpion Dragon", 4, 4, CardColor.RED,
-                                List.of(CardSubtype.SCORPION, CardSubtype.DRAGON), Set.of(Keyword.FLYING, Keyword.HASTE), Set.of())
+                        CreateTokenEffect.creature("Scorpion Dragon", 4, 4, CardColor.RED,
+                                CardSubtype.SCORPION, CardSubtype.DRAGON)
+                                .withKeywords(Keyword.FLYING, Keyword.HASTE)
                 ),
                 "Sacrifice three Treasures: Create a 4/4 red Scorpion Dragon creature token with flying and haste. "
                         + "Activate only as a sorcery.",

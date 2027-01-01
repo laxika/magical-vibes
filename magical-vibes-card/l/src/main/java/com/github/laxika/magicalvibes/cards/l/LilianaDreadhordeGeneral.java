@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "176")
 @CardRegistration(set = "FDN", collectorNumber = "359")
@@ -34,8 +33,7 @@ public class LilianaDreadhordeGeneral extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect("Zombie", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)),
                 "+1: Create a 2/2 black Zombie creature token."
         ));
 

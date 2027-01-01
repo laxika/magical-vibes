@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
+import com.github.laxika.magicalvibes.cards.j.JinnieFayJetmirsSecond;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -177,5 +180,47 @@ class GeminiEngineTest extends BaseCardTest {
         });
 
         assertThat(findPermanents(player2, "Twin")).containsExactly(twin);
+    }
+
+    @Test
+    @CardUsed({JinnieFayJetmirsSecond.class})
+    @DisplayName("The Cats Jinnie Fay creates instead of the Twin enter attacking and untapped as the Twin would")
+    void catsInsteadOfTheTwinAttackUntapped() {
+        addCreatureReady(player1, new GeminiEngine());
+        harness.addToBattlefield(player1, new JinnieFayJetmirsSecond());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.passBothPriorities();
+            harness.handleListChoice(player1, "Cat");
+        });
+
+        assertThat(findPermanents(player1, "Twin")).isEmpty();
+        assertThat(findPermanents(player1, "Cat")).singleElement().satisfies(cat -> {
+            assertThat(cat.isAttacking()).isTrue();
+            assertThat(cat.isTapped()).isFalse();
+            assertThat(cat.getAttackTarget()).isEqualTo(player2.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({EsixFractalBloom.class, GrizzlyBears.class})
+    @DisplayName("The copy Esix creates instead of the Twin enters attacking and untapped as the Twin would")
+    void esixCopyInsteadOfTheTwinAttacksUntapped() {
+        addCreatureReady(player1, new GeminiEngine());
+        harness.addToBattlefield(player1, new EsixFractalBloom());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handlePermanentChosen(player1, bears.getId());
+        });
+
+        assertThat(findPermanents(player1, "Grizzly Bears")).singleElement().satisfies(copy -> {
+            assertThat(copy.isAttacking()).isTrue();
+            assertThat(copy.isTapped()).isFalse();
+        });
     }
 }

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "ZEN", collectorNumber = "71")
@@ -22,8 +21,6 @@ public class SummonersBane extends Card {
                 new StackEntryTypeInPredicate(Set.of(StackEntryType.CREATURE_SPELL)),
                 "Target must be a creature spell."
         )).addSpellEffect(new CounterSpellEffect())
-          .addSpellEffect(new CreateTokenEffect(
-                  "Illusion", 2, 2, CardColor.BLUE,
-                  List.of(CardSubtype.ILLUSION), Set.of(), Set.of()));
+          .addSpellEffect(CreateTokenEffect.creature("Illusion", 2, 2, CardColor.BLUE, CardSubtype.ILLUSION));
     }
 }

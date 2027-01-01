@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M15", collectorNumber = "178")
 @CardRegistration(set = "AKR", collectorNumber = "196")
@@ -29,15 +27,8 @@ import java.util.Set;
 public class HornetQueen extends Card {
 
     public HornetQueen() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                4,
-                "Insect",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.INSECT),
-                Set.of(Keyword.FLYING, Keyword.DEATHTOUCH),
-                Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT).withAmount(4)
+                        .withKeywords(Keyword.FLYING, Keyword.DEATHTOUCH));
     }
 }

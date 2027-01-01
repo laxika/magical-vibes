@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "6")
 @CardRegistration(set = "INR", collectorNumber = "331")
@@ -25,7 +24,7 @@ public class ItOfTheHorridSwarm extends Card {
         ), true));
 
         // When you cast this spell, create two 1/1 green Insect creature tokens.
-        addTrigger(Triggers.youCastThisSpell(), new CreateTokenEffect(2, "Insect", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.INSECT), Set.of(), Set.of()));
+        addTrigger(Triggers.youCastThisSpell(),
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT).withAmount(2));
     }
 }

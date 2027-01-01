@@ -29,6 +29,6 @@ public class JetsBrainwashing extends Card {
                         new UntapPermanentsEffect(Subjects.target())))
                 .addSpellEffect(new ConditionalEffect(new Kicked(),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.target())));
-        addSpellEffect(CreateTokenEffect.ofClueToken(1).withInvestigate(false));
+        addSpellEffect(CreateTokenEffect.ofClueToken(1));
     }
 }

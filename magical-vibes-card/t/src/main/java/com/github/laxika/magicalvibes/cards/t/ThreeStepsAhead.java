@@ -28,7 +28,7 @@ public class ThreeStepsAhead extends Card {
                         new CounterSpellEffect()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a token that's a copy of target artifact or creature you control",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         new ControlledPermanentPredicateTargetFilter(
                                 new PermanentAnyOfPredicate(List.of(
                                         new PermanentIsArtifactPredicate(),

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WWK", collectorNumber = "118")
 @CardRegistration(set = "MM2", collectorNumber = "169")
@@ -21,8 +20,8 @@ public class WolfbriarElemental extends Card {
 
     public WolfbriarElemental() {
         addCastingCost(RepeatableAdditionalManaCost.multikicker(List.of("{G}")));
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new RepeatedAdditionalCostCount("{G}"),
-                "Wolf", 2, 2, CardColor.GREEN, List.of(CardSubtype.WOLF), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF)
+                        .withAmount(new RepeatedAdditionalCostCount("{G}")));
     }
 }

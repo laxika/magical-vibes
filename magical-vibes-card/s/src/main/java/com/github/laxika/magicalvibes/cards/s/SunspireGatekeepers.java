@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DGM", collectorNumber = "9")
 public class SunspireGatekeepers extends Card {
@@ -25,7 +23,7 @@ public class SunspireGatekeepers extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.GATE))),
-                new CreateTokenEffect("Knight", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.KNIGHT), Set.of(Keyword.VIGILANCE), Set.of()));
+                CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                        .withKeywords(Keyword.VIGILANCE));
     }
 }

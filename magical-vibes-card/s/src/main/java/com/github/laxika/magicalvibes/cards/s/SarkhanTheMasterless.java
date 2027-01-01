@@ -41,8 +41,8 @@ public class SarkhanTheMasterless extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new CreateTokenEffect("Dragon", 4, 4, CardColor.RED,
-                        List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Dragon", 4, 4, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING)),
                 "−3: Create a 4/4 red Dragon creature token with flying."
         ));
     }

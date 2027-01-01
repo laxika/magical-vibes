@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "548")
 @CardRegistration(set = "MSC", collectorNumber = "851")
@@ -25,8 +23,7 @@ public class IronManTonyStark extends Card {
                         new PermanentIsAttackingPredicate()));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardColorPredicate(CardColor.RED)),
-                new CreateTokenEffect("Robot", 2, 1, null,
-                        List.of(CardSubtype.ROBOT, CardSubtype.HERO), Set.of(Keyword.FLYING),
-                        Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Robot", 2, 1, CardSubtype.ROBOT, CardSubtype.HERO)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING));
     }
 }

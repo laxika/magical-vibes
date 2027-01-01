@@ -12,17 +12,16 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMC", collectorNumber = "9")
 @CardRegistration(set = "DMC", collectorNumber = "85")
 public class BladewingDeathlessTyrant extends Card {
 
     public BladewingDeathlessTyrant() {
-        addTrigger(Triggers.dealsCombatDamageToPlayerOrPlaneswalker(), new CreateTokenEffect(
-                new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER),
-                "Zombie Knight", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE, CardSubtype.KNIGHT), Set.of(Keyword.MENACE), Set.of()));
+        addTrigger(Triggers.dealsCombatDamageToPlayerOrPlaneswalker(),
+                CreateTokenEffect.creature("Zombie Knight", 2, 2, CardColor.BLACK,
+                        CardSubtype.ZOMBIE, CardSubtype.KNIGHT)
+                        .withAmount(new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER))
+                        .withKeywords(Keyword.MENACE));
     }
 }

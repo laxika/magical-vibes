@@ -7,14 +7,15 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "158")
 public class RalsReinforcements extends Card {
 
     public RalsReinforcements() {
         // Create two 1/1 blue and red Elemental creature tokens.
-        addSpellEffect(new CreateTokenEffect(2, "Elemental", 1, 1, null,
-                Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.ELEMENTAL)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elemental", 1, 1, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL)
+                        .withAmount(2));
     }
 }

@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BFZ", collectorNumber = "6")
 @CardRegistration(set = "C21", collectorNumber = "82")
@@ -15,7 +13,7 @@ import java.util.Set;
 public class DesolationTwin extends Card {
 
     public DesolationTwin() {
-        addTrigger(Triggers.youCastThisSpell(), new CreateTokenEffect(
-                "Eldrazi", 10, 10, null, List.of(CardSubtype.ELDRAZI), Set.of(), Set.of()));
+        addTrigger(Triggers.youCastThisSpell(),
+                CreateTokenEffect.colorlessCreature("Eldrazi", 10, 10, CardSubtype.ELDRAZI));
     }
 }

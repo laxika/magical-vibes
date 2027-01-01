@@ -14,8 +14,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
@@ -36,7 +36,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @CardRegistration(set = "HBG", collectorNumber = "13")
@@ -98,20 +97,20 @@ public class GutFanaticalPriestess extends Card {
 
     private static CreateTokenCopyOfTargetPermanentEffect tokenCopyEffect(CardColor color) {
         return switch (color) {
-            case WHITE -> tokenCopyEffect(2, 2, 2, Set.of(Keyword.HASTE));
-            case BLUE -> tokenCopyEffect(1, 3, 3, Set.of(Keyword.FLYING, Keyword.HASTE));
-            case BLACK -> tokenCopyEffect(1, 4, 4, Set.of(Keyword.MENACE, Keyword.HASTE));
-            case RED -> tokenCopyEffect(1, null, null, Set.of(Keyword.DOUBLE_STRIKE, Keyword.HASTE));
-            case GREEN -> tokenCopyEffect(1, 5, 5, Set.of(Keyword.TRAMPLE, Keyword.HASTE));
+            case WHITE -> tokenCopyEffect(2, 2, 2, Keyword.HASTE);
+            case BLUE -> tokenCopyEffect(1, 3, 3, Keyword.FLYING, Keyword.HASTE);
+            case BLACK -> tokenCopyEffect(1, 4, 4, Keyword.MENACE, Keyword.HASTE);
+            case RED -> tokenCopyEffect(1, null, null, Keyword.DOUBLE_STRIKE, Keyword.HASTE);
+            case GREEN -> tokenCopyEffect(1, 5, 5, Keyword.TRAMPLE, Keyword.HASTE);
         };
     }
 
     private static CreateTokenCopyOfTargetPermanentEffect tokenCopyEffect(
-            int amount, Integer power, Integer toughness, Set<Keyword> keywords) {
-        return new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(), Set.of(), power, toughness, Map.of(), true, false, true, false,
-                false, false, null, keywords, false, List.of(), List.of(), false, false,
-                new Fixed(amount), false, Set.of(), false);
+            int amount, Integer power, Integer toughness, Keyword... keywords) {
+        CopyExceptions exceptions = CopyExceptions.withKeywords(keywords);
+        return CreateTokenCopyOfTargetPermanentEffect.ofTarget().withAmount(amount)
+                .except(power == null ? exceptions : exceptions.alsoWithBasePowerToughness(power, toughness))
+                .gainingHaste().sacrificedAtNextEndStep();
     }
 
     private static void setBaseFaceCharacteristics(Card card) {

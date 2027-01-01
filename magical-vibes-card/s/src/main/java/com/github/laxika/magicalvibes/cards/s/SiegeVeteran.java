@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "25")
 public class SiegeVeteran extends Card {
@@ -39,7 +38,6 @@ public class SiegeVeteran extends Card {
                                 new PermanentHasSubtypePredicate(CardSubtype.SOLDIER),
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
-                new CreateTokenEffect(1, "Soldier", 1, 1, null,
-                        List.of(CardSubtype.SOLDIER), Set.of(), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Soldier", 1, 1, CardSubtype.SOLDIER).withTypes(CardType.ARTIFACT));
     }
 }

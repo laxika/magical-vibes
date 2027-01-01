@@ -12,16 +12,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "218")
 public class EnchantedCarriage extends Card {
 
     public EnchantedCarriage() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Mouse", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.MOUSE), Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Mouse", 1, 1, CardColor.WHITE, CardSubtype.MOUSE).withAmount(2));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

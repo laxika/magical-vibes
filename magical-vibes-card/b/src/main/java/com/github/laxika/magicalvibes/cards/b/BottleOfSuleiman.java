@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "6ED", collectorNumber = "275")
 @CardRegistration(set = "5ED", collectorNumber = "354")
@@ -33,8 +32,8 @@ public class BottleOfSuleiman extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         new FlipCoinWinEffect(
-                                new CreateTokenEffect("Djinn", 5, 5, null,
-                                        List.of(CardSubtype.DJINN), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)),
+                                CreateTokenEffect.colorlessCreature("Djinn", 5, 5, CardSubtype.DJINN)
+                                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING),
                                 DealDamageEffect.to(Subjects.you(), 5))
                 ),
                 "{1}, Sacrifice Bottle of Suleiman: Flip a coin. If you win the flip, create a 5/5 colorless "

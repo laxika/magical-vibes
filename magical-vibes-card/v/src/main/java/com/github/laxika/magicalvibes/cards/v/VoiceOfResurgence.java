@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -16,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DGM", collectorNumber = "114")
 @CardRegistration(set = "MM3", collectorNumber = "200")
@@ -31,14 +29,10 @@ public class VoiceOfResurgence extends Card {
         // toughness are each equal to the number of creatures you control."
         DynamicAmount creaturesYouControl =
                 new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER);
-        CreateTokenEffect token = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Elemental", 0, 0,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.WHITE),
-                List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of(),
-                false, false,
-                List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(creaturesYouControl, creaturesYouControl))),
-                List.of(), false, false, false, 0, Set.of()
-        );
+        CreateTokenEffect token =
+                CreateTokenEffect.creature("Elemental", 0, 0, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.ELEMENTAL)
+                        .withAbilities(List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(creaturesYouControl, creaturesYouControl))));
 
         addTrigger(Triggers.opponentCastsSpell().duringYourTurn(), token);
         addTrigger(Triggers.dies(ObjectRelation.THIS), token);

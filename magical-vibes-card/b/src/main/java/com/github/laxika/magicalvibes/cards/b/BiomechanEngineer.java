@@ -15,16 +15,12 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "213")
 public class BiomechanEngineer extends Card {
 
-    private static final CreateTokenEffect LANDER = CreateTokenEffect.ofArtifactToken(
-            1,
-            "Lander",
-            List.of(CardSubtype.LANDER),
-            List.of(new ActivatedAbility(
+    private static final CreateTokenEffect LANDER = CreateTokenEffect.artifact("Lander", CardSubtype.LANDER)
+            .withActivatedAbilities(List.of(new ActivatedAbility(
                     true,
                     "{2}",
                     List.of(
@@ -33,8 +29,7 @@ public class BiomechanEngineer extends Card {
                                     LibrarySearchDestination.BATTLEFIELD_TAPPED)
                     ),
                     "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
-            ))
-    );
+            )));
 
     public BiomechanEngineer() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), LANDER);
@@ -44,9 +39,8 @@ public class BiomechanEngineer extends Card {
                 "{8}",
                 List.of(
                         new DrawCardEffect(2),
-                        new CreateTokenEffect(
-                                "Robot", 2, 2, null,
-                                List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT)
+                                .withTypes(CardType.ARTIFACT)
                 ),
                 "{8}: Draw two cards and create a 2/2 colorless Robot artifact creature token."
         ));

@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFC", collectorNumber = "16")
 public class MinnWilyIllusionist extends Card {
@@ -34,9 +33,8 @@ public class MinnWilyIllusionist extends Card {
                 new Fixed(0), Subjects.source());
 
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new CreateTokenEffect(1, "Illusion", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.ILLUSION), Set.of(), Set.of(),
-                        List.of(StaticAbility.of(illusionBoost))));
+                CreateTokenEffect.creature("Illusion", 1, 1, CardColor.BLUE, CardSubtype.ILLUSION)
+                        .withAbilities(List.of(StaticAbility.of(illusionBoost))));
 
         CardEffect illusionDies = PutCardsOntoBattlefieldEffect.fromYourHand(new CardAllOfPredicate(List.of(
                         new CardIsPermanentPredicate(),

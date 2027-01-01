@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOR", collectorNumber = "84")
 public class WeirdingShaman extends Card {
@@ -24,10 +23,9 @@ public class WeirdingShaman extends Card {
                         new SacrificePermanentCost(
                                 new PermanentHasSubtypePredicate(CardSubtype.GOBLIN),
                                 "Sacrifice a Goblin", false),
-                        new CreateTokenEffect(
-                                2, "Goblin Rogue", 1, 1, CardColor.BLACK,
-                                List.of(CardSubtype.GOBLIN, CardSubtype.ROGUE),
-                                Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Goblin Rogue", 1, 1, CardColor.BLACK,
+                                CardSubtype.GOBLIN, CardSubtype.ROGUE)
+                                .withAmount(2)),
                 "{3}{B}, Sacrifice a Goblin: Create two 1/1 black Goblin Rogue creature tokens."
         ));
     }

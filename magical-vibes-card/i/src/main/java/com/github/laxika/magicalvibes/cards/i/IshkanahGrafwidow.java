@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EMN", collectorNumber = "162")
 @CardRegistration(set = "SIR", collectorNumber = "204")
@@ -32,8 +31,8 @@ public class IshkanahGrafwidow extends Card {
     public IshkanahGrafwidow() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.delirium()),
-                new CreateTokenEffect(3, "Spider", 1, 2, CardColor.GREEN,
-                        List.of(CardSubtype.SPIDER), Set.of(Keyword.REACH), Set.of()));
+                CreateTokenEffect.creature("Spider", 1, 2, CardColor.GREEN, CardSubtype.SPIDER).withAmount(3)
+                        .withKeywords(Keyword.REACH));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

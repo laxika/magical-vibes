@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "13")
 public class HaazdaMarshal extends Card {
@@ -19,7 +17,7 @@ public class HaazdaMarshal extends Card {
     public HaazdaMarshal() {
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(3)),
-                new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER), Set.of(Keyword.LIFELINK), Set.of()));
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                        .withKeywords(Keyword.LIFELINK));
     }
 }

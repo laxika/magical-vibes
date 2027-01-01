@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DGM", collectorNumber = "51")
 @CardRegistration(set = "MM3", collectorNumber = "147")
@@ -17,7 +15,7 @@ public class AdventOfTheWurm extends Card {
 
     public AdventOfTheWurm() {
         // Create a 5/5 green Wurm creature token with trample.
-        addSpellEffect(new CreateTokenEffect("Wurm Token", 5, 5, CardColor.GREEN,
-                        List.of(CardSubtype.WURM), Set.of(Keyword.TRAMPLE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Wurm Token", 5, 5, CardColor.GREEN, CardSubtype.WURM)
+                .withKeywords(Keyword.TRAMPLE));
     }
 }

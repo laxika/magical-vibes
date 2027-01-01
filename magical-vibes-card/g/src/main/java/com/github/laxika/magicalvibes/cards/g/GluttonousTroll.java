@@ -39,8 +39,9 @@ public class GluttonousTroll extends Card {
     }
 
     private static CreateTokenEffect foodTokens() {
-        return CreateTokenEffect.ofArtifactToken(
-                new Sum(new PlayersInGame(), new Fixed(-1)), "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withAmount(new Sum(new PlayersInGame(), new Fixed(-1)))
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

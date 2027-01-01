@@ -28,6 +28,6 @@ public class ImpetuousLootmonger extends Card {
 
         // Whenever you cast a spell you don't own, create a tapped Treasure token.
         addTrigger(Triggers.youCastSpell().withFilter(new CardControllerDoesNotOwnPredicate()),
-                CreateTokenEffect.ofTappedTreasureToken(1));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
     }
 }

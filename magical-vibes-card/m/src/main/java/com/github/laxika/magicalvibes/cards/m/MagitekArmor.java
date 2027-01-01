@@ -11,15 +11,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "24")
 public class MagitekArmor extends Card {
 
     public MagitekArmor() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Hero", 1, 1, null,
-                        List.of(CardSubtype.HERO), Set.of(), Set.of()));
+                CreateTokenEffect.colorlessCreature("Hero", 1, 1, CardSubtype.HERO));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

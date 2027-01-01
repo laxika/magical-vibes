@@ -5,20 +5,20 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "167")
 public class WildHypothesis extends Card {
 
     public WildHypothesis() {
         addSpellEffect(new CreateXTokenWithXCountersEffect(
-                "Fractal", 0, 0,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                List.of(CardSubtype.FRACTAL), CounterType.PLUS_ONE_PLUS_ONE));
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE), CardSubtype.FRACTAL)
+                , new XValue(), CounterType.PLUS_ONE_PLUS_ONE));
         addSpellEffect(new SurveilEffect(2));
     }
 }

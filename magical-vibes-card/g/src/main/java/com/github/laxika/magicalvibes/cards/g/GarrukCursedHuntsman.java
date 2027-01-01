@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -23,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "191")
 @CardRegistration(set = "ELD", collectorNumber = "270")
@@ -37,14 +35,11 @@ public class GarrukCursedHuntsman extends Card {
         // a loyalty counter on each Garruk you control."
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new CreateTokenEffect(
-                        CardType.CREATURE, 2, "Wolf", 2, 2, CardColor.BLACK,
-                        Set.of(CardColor.BLACK, CardColor.GREEN), List.of(CardSubtype.WOLF), Set.of(), Set.of(),
-                        false, false,
-                        List.of(
-                                new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), PutCountersEffect.onEachYouControl(CounterType.LOYALTY, 1, new PermanentHasSubtypePredicate(CardSubtype.GARRUK)))),
-                        List.of(), false, false, false, 0, Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Wolf", 2, 2, List.of(CardColor.BLACK, CardColor.GREEN),
+                        CardSubtype.WOLF)
+                        .withAmount(2)
+                        .withAbilities(List.of(
+                                new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), PutCountersEffect.onEachYouControl(CounterType.LOYALTY, 1, new PermanentHasSubtypePredicate(CardSubtype.GARRUK)))))),
                 "0: Create two 2/2 black and green Wolf creature tokens with \"When this token dies, "
                         + "put a loyalty counter on each Garruk you control.\""
         ));

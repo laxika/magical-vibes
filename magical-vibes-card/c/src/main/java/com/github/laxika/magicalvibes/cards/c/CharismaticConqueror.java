@@ -21,16 +21,15 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCC", collectorNumber = "38")
 @CardRegistration(set = "LCC", collectorNumber = "70")
 public class CharismaticConqueror extends Card {
 
     public CharismaticConqueror() {
-        CreateTokenEffect vampireToken = new CreateTokenEffect(
-                "Vampire", 1, 1, CardColor.WHITE, List.of(CardSubtype.VAMPIRE),
-                Set.of(Keyword.LIFELINK), Set.of());
+        CreateTokenEffect vampireToken =
+                CreateTokenEffect.creature("Vampire", 1, 1, CardColor.WHITE, CardSubtype.VAMPIRE)
+                        .withKeywords(Keyword.LIFELINK);
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentAnyOfPredicate(List.of(

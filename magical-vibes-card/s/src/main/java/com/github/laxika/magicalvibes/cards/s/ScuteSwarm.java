@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "203")
 @CardRegistration(set = "NCC", collectorNumber = "310")
@@ -29,8 +27,7 @@ public class ScuteSwarm extends Card {
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
                 new ConditionalReplacementEffect(
                         Conditions.controlsAtLeast(6, new PermanentIsLandPredicate()),
-                        new CreateTokenEffect("Insect", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.INSECT), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT),
                         CreateTokenCopyOfTargetPermanentEffect.sourceCopy()));
     }
 }

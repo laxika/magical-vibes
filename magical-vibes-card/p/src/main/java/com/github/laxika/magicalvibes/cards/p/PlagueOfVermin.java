@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SHM", collectorNumber = "73")
 @CardRegistration(set = "PZA", collectorNumber = "7")
@@ -20,8 +18,7 @@ public class PlagueOfVermin extends Card {
     public PlagueOfVermin() {
         addSpellEffect(RepeatEffect.untilNoOne(StepKind.PAY_LIFE, new EachPlayerPaysAnyManaEffect(true,
                 Subjects.eachPlayer(), EachPlayerPaysAnyManaEffect.Resource.LIFE)));
-        addSpellEffect(new CreateTokenEffect("Rat", 1, 1, CardColor.BLACK, List.of(CardSubtype.RAT), Set.of(), Set.of())
-                .withAmount(AmountThisWay.lifePaid().controlledByYou())
-                .forController(Subjects.eachPlayer()));
+        addSpellEffect(CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                .withAmount(AmountThisWay.lifePaid().controlledByYou()).forController(Subjects.eachPlayer()));
     }
 }

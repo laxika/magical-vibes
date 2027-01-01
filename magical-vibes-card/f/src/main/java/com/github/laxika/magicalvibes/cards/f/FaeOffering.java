@@ -31,13 +31,14 @@ public class FaeOffering extends Card {
                                                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)))
                                 ))),
                 SequenceEffect.of(
-                        CreateTokenEffect.ofClueToken(1).withInvestigate(false),
+                        CreateTokenEffect.ofClueToken(1),
                         foodToken(),
                         CreateTokenEffect.ofTreasureToken(1)));
     }
 
     private static CreateTokenEffect foodToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

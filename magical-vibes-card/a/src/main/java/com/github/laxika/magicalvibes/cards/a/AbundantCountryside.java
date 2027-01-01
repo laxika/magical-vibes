@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECC", collectorNumber = "22")
 @CardRegistration(set = "ECC", collectorNumber = "42")
@@ -34,16 +33,8 @@ public class AbundantCountryside extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{6}",
-                List.of(new CreateTokenEffect(
-                        1,
-                        "Shapeshifter",
-                        1,
-                        1,
-                        null,
-                        List.of(CardSubtype.SHAPESHIFTER),
-                        Set.of(Keyword.CHANGELING),
-                        Set.of()
-                )),
+                List.of(CreateTokenEffect.colorlessCreature("Shapeshifter", 1, 1, CardSubtype.SHAPESHIFTER)
+                        .withKeywords(Keyword.CHANGELING)),
                 "{6}, {T}: Create a 1/1 colorless Shapeshifter creature token with changeling."
         ));
     }

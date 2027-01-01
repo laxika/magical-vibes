@@ -12,7 +12,7 @@ public class SelfReflection extends Card {
 
     public SelfReflection() {
         target(TargetFilters.creatureYouControl())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
         addCastingOption(new FlashbackCast("{3}{U}"));
     }
 }

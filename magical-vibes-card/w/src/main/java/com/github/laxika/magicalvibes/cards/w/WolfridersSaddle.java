@@ -13,16 +13,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M20", collectorNumber = "204")
 public class WolfridersSaddle extends Card {
 
     public WolfridersSaddle() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Wolf", 2, 2, CardColor.GREEN,
-                        List.of(CardSubtype.WOLF), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF)));
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.attachedCreature()));
         addStaticEffect(BlockerCountRestrictionEffect.atMost(1));
         addActivatedAbility(new EquipActivatedAbility("{3}"));

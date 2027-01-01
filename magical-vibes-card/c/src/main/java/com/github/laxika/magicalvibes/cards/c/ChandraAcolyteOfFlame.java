@@ -39,16 +39,8 @@ public class ChandraAcolyteOfFlame extends Card {
         addActivatedAbility(new ActivatedAbility(
                 0,
                 List.of(
-                        new CreateTokenEffect(
-                                2,
-                                "Elemental",
-                                1,
-                                1,
-                                CardColor.RED,
-                                Set.of(CardColor.RED),
-                                List.of(CardSubtype.ELEMENTAL),
-                                Set.of(),
-                                Set.of(Keyword.HASTE)),
+                        CreateTokenEffect.creature("Elemental", 1, 1, CardColor.RED, CardSubtype.ELEMENTAL)
+                                .withAmount(2).gainingUntilEndOfTurn(Keyword.HASTE),
                         new SacrificeCreatedPermanentsAtEndStepEffect()),
                 "0: Create two 1/1 red Elemental creature tokens. They gain haste. Sacrifice them at the beginning of the next end step."));
 

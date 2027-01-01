@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 
 
@@ -28,10 +27,9 @@ public class SequenceEngine extends Card {
         CardAllOfPredicate creatureWithManaValueX = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE),
                 new CardManaValueEqualsXPredicate()));
-        CreateTokenEffect fractal = new CreateTokenEffect(
-                "Fractal", 0, 0,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                List.of(CardSubtype.FRACTAL));
+        CreateTokenEffect fractal =
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL);
 
         addActivatedAbility(new ActivatedAbility(
                 true,

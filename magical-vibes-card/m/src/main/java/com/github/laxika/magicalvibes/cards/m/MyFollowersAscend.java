@@ -19,8 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "343")
 public class MyFollowersAscend extends Card {
@@ -40,9 +38,7 @@ public class MyFollowersAscend extends Card {
                                 new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.thisWay(StepKind.CHOOSE),
                                         Duration.UNTIL_END_OF_TURN))));
         addSpellEffect(new ConditionalEffect(new NotCondition(controlsCreature),
-                        new CreateTokenEffect(
-                                "Scarecrow", 4, 4, null,
-                                List.of(CardSubtype.SCARECROW), Set.of(Keyword.VIGILANCE),
-                                Set.of(CardType.ARTIFACT))));
+                        CreateTokenEffect.colorlessCreature("Scarecrow", 4, 4, CardSubtype.SCARECROW)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.VIGILANCE)));
     }
 }

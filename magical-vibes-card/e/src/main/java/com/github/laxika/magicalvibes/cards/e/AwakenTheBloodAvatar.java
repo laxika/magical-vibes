@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -15,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 public class AwakenTheBloodAvatar extends Card {
 
@@ -23,13 +21,10 @@ public class AwakenTheBloodAvatar extends Card {
         addStaticEffect(new SacrificeCreaturesForCostReductionEffect(2));
         addSpellEffect(new SacrificePermanentsEffect(
                 1, new PermanentIsCreaturePredicate(), Subjects.eachOpponent()));
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE, 1, "Avatar", 3, 6,
-                CardColor.BLACK, Set.of(CardColor.BLACK, CardColor.RED),
-                List.of(CardSubtype.AVATAR), Set.of(Keyword.HASTE), Set.of(),
-                false, false,
-                List.of(new TriggeredAbility(Triggers.attacks(),
-                        DealDamageEffect.to(Subjects.eachOpponent(), 3))),
-                List.of(), false, false, false, 0, Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Avatar", 3, 6, List.of(CardColor.BLACK, CardColor.RED), CardSubtype.AVATAR)
+                        .withKeywords(Keyword.HASTE)
+                        .withAbilities(List.of(new TriggeredAbility(Triggers.attacks(),
+                        DealDamageEffect.to(Subjects.eachOpponent(), 3)))));
     }
 }

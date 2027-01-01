@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.TributeNotPaidEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BNG", collectorNumber = "23")
 public class Ornitharch extends Card {
@@ -20,7 +18,7 @@ public class Ornitharch extends Card {
     public Ornitharch() {
         addStaticEffect(new TributeEffect(2));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new TributeNotPaidEffect(
-                new CreateTokenEffect(2, "Bird", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())));
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD).withAmount(2)
+                        .withKeywords(Keyword.FLYING)));
     }
 }

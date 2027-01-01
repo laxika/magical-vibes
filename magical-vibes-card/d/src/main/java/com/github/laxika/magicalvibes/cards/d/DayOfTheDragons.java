@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SCG", collectorNumber = "31")
 @CardRegistration(set = "IMA", collectorNumber = "49")
@@ -38,8 +37,8 @@ public class DayOfTheDragons extends Card {
                 new PermanentIsCreaturePredicate()));
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 ExileTargetPermanentEffect.all(creaturesYouControl).withSource(),
-                new CreateTokenEffect(new AmountThisWay(StepKind.EXILE), "Dragon", 5, 5, CardColor.RED,
-                        List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of())));
+                CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON)
+                        .withAmount(new AmountThisWay(StepKind.EXILE)).withKeywords(Keyword.FLYING)));
 
         PermanentPredicate dragonsYouControl = new PermanentAllOfPredicate(List.of(
                 new PermanentControlledBySourceControllerPredicate(),

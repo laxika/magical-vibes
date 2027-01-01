@@ -8,20 +8,13 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.CreatureDeathsThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C14", collectorNumber = "30")
 public class SpoilsOfBlood extends Card {
 
     public SpoilsOfBlood() {
-        addSpellEffect(new CreateTokenEffect(
-                "Horror",
-                new CreatureDeathsThisTurn(CountScope.ANY_PLAYER),
-                new CreatureDeathsThisTurn(CountScope.ANY_PLAYER),
-                CardColor.BLACK,
-                List.of(CardSubtype.HORROR),
-                Set.of(),
-                Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Horror", new CreatureDeathsThisTurn(CountScope.ANY_PLAYER), CardColor.BLACK,
+                        CardSubtype.HORROR));
     }
 }

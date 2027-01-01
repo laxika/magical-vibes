@@ -37,10 +37,10 @@ public class VenserCorpsePuppet extends Card {
             new PermanentIsCreaturePredicate()));
 
     public VenserCorpsePuppet() {
-        CreateTokenEffect hollowSentinel = new CreateTokenEffect(
-                CardType.CREATURE, 1, HOLLOW_SENTINEL_NAME, 3, 3, null, null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT),
-                false, false, List.of(), List.of(), false, false, true, 0, Set.of());
+        CreateTokenEffect hollowSentinel =
+                CreateTokenEffect.colorlessCreature(HOLLOW_SENTINEL_NAME, 3, 3,
+                        CardSubtype.PHYREXIAN, CardSubtype.GOLEM)
+                        .withTypes(CardType.ARTIFACT).legendary();
 
         addTrigger(Triggers.youProliferate(), new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

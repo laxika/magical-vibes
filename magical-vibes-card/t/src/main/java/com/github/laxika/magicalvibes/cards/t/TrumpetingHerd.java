@@ -6,16 +6,12 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "187")
 public class TrumpetingHerd extends Card {
 
     public TrumpetingHerd() {
         // Create a 3/3 green Elephant creature token.
-        addSpellEffect(new CreateTokenEffect(
-                "Elephant", 3, 3, CardColor.GREEN,
-                List.of(CardSubtype.ELEPHANT), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Elephant", 3, 3, CardColor.GREEN, CardSubtype.ELEPHANT));
     }
 }

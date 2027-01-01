@@ -33,6 +33,6 @@ public class AltaRIbnLaAhad extends Card {
                 CreateTokenCopyOfCardEffect.of(
                         Subjects.exiledCards(Subjects.you(), new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE), new CardHasCounterInExilePredicate(CounterType.MEMORY)))),
-                        CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoiceExiledAtEndOfCombat())));
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget().tappedAndAttacking().exiledAtEndOfCombat())));
     }
 }

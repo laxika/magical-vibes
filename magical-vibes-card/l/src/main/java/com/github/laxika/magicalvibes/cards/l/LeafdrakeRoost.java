@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DIS", collectorNumber = "116")
 @CardRegistration(set = "C13", collectorNumber = "196")
@@ -24,17 +23,9 @@ public class LeafdrakeRoost extends Card {
                 new ActivatedAbility(
                         true,
                         "{G}{U}",
-                        List.of(new CreateTokenEffect(
-                                1,
-                                "Drake",
-                                2,
-                                2,
-                                CardColor.GREEN,
-                                Set.of(CardColor.GREEN, CardColor.BLUE),
-                                List.of(CardSubtype.DRAKE),
-                                Set.of(Keyword.FLYING),
-                                Set.of()
-                        )),
+                        List.of(CreateTokenEffect.creature("Drake", 2, 2, List.of(CardColor.GREEN, CardColor.BLUE),
+                                CardSubtype.DRAKE)
+                                .withKeywords(Keyword.FLYING)),
                         "{G}{U}, {T}: Create a 2/2 green and blue Drake creature token with flying."
                 ),
                 Subjects.attached()

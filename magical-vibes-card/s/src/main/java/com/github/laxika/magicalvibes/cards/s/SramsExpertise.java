@@ -8,16 +8,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastAnySpellFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AER", collectorNumber = "24")
 @CardRegistration(set = "KLR", collectorNumber = "33")
 public class SramsExpertise extends Card {
 
     public SramsExpertise() {
-        addSpellEffect(new CreateTokenEffect(3, "Servo", 1, 1, null,
-                List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT)));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO).withAmount(3)
+                .withTypes(CardType.ARTIFACT));
         addSpellEffect(new MayCastAnySpellFromHandWithoutPayingManaCostEffect(
                 new CardMaxManaValuePredicate(3)));
     }

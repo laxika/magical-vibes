@@ -16,15 +16,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "69")
 public class AdornedCrocodile extends Card {
 
     public AdornedCrocodile() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                "Zombie Druid", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE, CardSubtype.DRUID), Set.of(), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Zombie Druid", 2, 2, CardColor.BLACK,
+                        CardSubtype.ZOMBIE, CardSubtype.DRUID));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

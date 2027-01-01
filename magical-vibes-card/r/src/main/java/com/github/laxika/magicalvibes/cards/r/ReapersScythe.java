@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "48")
 @CardRegistration(set = "FIC", collectorNumber = "117")
@@ -26,8 +24,7 @@ public class ReapersScythe extends Card {
 
     public ReapersScythe() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Hero", 1, 1, null,
-                        List.of(CardSubtype.HERO), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.colorlessCreature("Hero", 1, 1, CardSubtype.HERO)));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 PutCountersEffect.onSelf(CounterType.SOUL, new PlayersWhoLostLifeThisTurn()));
         addStaticEffect(new AttachedBoostEffect(

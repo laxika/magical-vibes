@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "SOI", collectorNumber = "212")
 public class InexorableBlob extends Card {
@@ -17,6 +16,6 @@ public class InexorableBlob extends Card {
     public InexorableBlob() {
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.delirium()),
-                new CreateTokenEffect(1, "Ooze", 3, 3, CardColor.GREEN, List.of(CardSubtype.OOZE), true));
+                CreateTokenEffect.creature("Ooze", 3, 3, CardColor.GREEN, CardSubtype.OOZE).tappedAndAttacking());
     }
 }

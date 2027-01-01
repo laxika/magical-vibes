@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "7")
 public class BridledBighorn extends Card {
@@ -23,7 +22,7 @@ public class BridledBighorn extends Card {
     public BridledBighorn() {
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceIsSaddled()),
-                new CreateTokenEffect("Sheep", 1, 1, CardColor.WHITE, List.of(CardSubtype.SHEEP), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Sheep", 1, 1, CardColor.WHITE, CardSubtype.SHEEP));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

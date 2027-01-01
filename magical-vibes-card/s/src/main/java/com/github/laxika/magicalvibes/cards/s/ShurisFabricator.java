@@ -17,39 +17,21 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "114")
 @CardRegistration(set = "MSC", collectorNumber = "450")
 public class ShurisFabricator extends Card {
 
-    private static final CreateTokenEffect VIBRANIUM = new CreateTokenEffect(
-            CardType.ARTIFACT,
-            2,
-            "Vibranium",
-            0,
-            0,
-            null,
-            null,
-            List.of(),
-            Set.of(Keyword.INDESTRUCTIBLE),
-            Set.of(),
-            false,
-            true,
-            List.of(),
-            List.of(new ActivatedAbility(
+    private static final CreateTokenEffect VIBRANIUM = CreateTokenEffect.artifact("Vibranium").withAmount(2)
+            .withKeywords(Keyword.INDESTRUCTIBLE)
+            .withActivatedAbilities(List.of(new ActivatedAbility(
                     true,
                     null,
                     List.of(new AwardRestrictedManaEffect(
                             ManaColor.COLORLESS, 1, new ManaRestriction.Powerstone())),
                     "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
-            )),
-            false,
-            false,
-            false,
-            0,
-            Set.of()
-    );
+            )))
+            .tapped();
 
     public ShurisFabricator() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), VIBRANIUM);

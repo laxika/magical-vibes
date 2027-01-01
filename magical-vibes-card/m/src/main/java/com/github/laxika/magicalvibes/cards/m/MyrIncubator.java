@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MRD", collectorNumber = "212")
 public class MyrIncubator extends Card {
@@ -30,8 +29,8 @@ public class MyrIncubator extends Card {
                         new SacrificeSelfCost(),
                         new SearchLibraryEffect(new CardsInLibrary(CountScope.CONTROLLER),
                                 new CardTypePredicate(CardType.ARTIFACT), LibrarySearchDestination.EXILE).withoutShuffle(),
-                        new CreateTokenEffect(new AmountThisWay(StepKind.EXILE), "Myr", 1, 1, null,
-                                List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT)),
+                        CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.MYR)
+                                .withAmount(new AmountThisWay(StepKind.EXILE)).withTypes(CardType.ARTIFACT),
                         new ShuffleLibraryEffect(false)
                 ),
                 "{6}, {T}, Sacrifice this artifact: Search your library for any number of artifact cards, exile them, then create that many 1/1 colorless Myr artifact creature tokens. Then shuffle."

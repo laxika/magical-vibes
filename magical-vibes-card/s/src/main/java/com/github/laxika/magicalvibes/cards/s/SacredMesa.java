@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MIR", collectorNumber = "37")
 @CardRegistration(set = "ATH", collectorNumber = "13")
@@ -32,8 +31,8 @@ public class SacredMesa extends Card {
 
         // {1}{W}: Create a 1/1 white Pegasus creature token with flying.
         addActivatedAbility(new ActivatedAbility(false, "{1}{W}",
-                List.of(new CreateTokenEffect("Pegasus", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.PEGASUS), Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Pegasus", 1, 1, CardColor.WHITE, CardSubtype.PEGASUS)
+                        .withKeywords(Keyword.FLYING)),
                 "{1}{W}: Create a 1/1 white Pegasus creature token with flying."));
     }
 }

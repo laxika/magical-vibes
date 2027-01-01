@@ -13,22 +13,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "223")
 public class PinnacleEmissary extends Card {
 
     public PinnacleEmissary() {
-        CreateTokenEffect drone = new CreateTokenEffect(
-                1,
-                "Drone",
-                1,
-                1,
-                null,
-                List.of(),
-                Set.of(Keyword.FLYING),
-                Set.of(CardType.ARTIFACT),
-                List.of(
+        CreateTokenEffect drone = CreateTokenEffect.colorlessCreature("Drone", 1, 1).withTypes(CardType.ARTIFACT)
+                .withKeywords(Keyword.FLYING)
+                .withAbilities(List.of(
                         StaticAbility.of(new CanBlockOnlyIfAttackerMatchesPredicateEffect(
                         new PermanentHasKeywordPredicate(Keyword.FLYING),
                         "creatures with flying"))));

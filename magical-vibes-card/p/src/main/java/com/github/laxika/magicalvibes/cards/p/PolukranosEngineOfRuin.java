@@ -13,30 +13,17 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 public class PolukranosEngineOfRuin extends Card {
 
-    private static final CreateTokenEffect REACH_HYDRA = new CreateTokenEffect(
-            1,
-            "Phyrexian Hydra",
-            3,
-            3,
-            CardColor.GREEN,
-            Set.of(CardColor.GREEN, CardColor.WHITE),
-            List.of(CardSubtype.PHYREXIAN, CardSubtype.HYDRA),
-            Set.of(Keyword.REACH),
-            Set.of());
-    private static final CreateTokenEffect LIFELINK_HYDRA = new CreateTokenEffect(
-            1,
-            "Phyrexian Hydra",
-            3,
-            3,
-            CardColor.GREEN,
-            Set.of(CardColor.GREEN, CardColor.WHITE),
-            List.of(CardSubtype.PHYREXIAN, CardSubtype.HYDRA),
-            Set.of(Keyword.LIFELINK),
-            Set.of());
+    private static final CreateTokenEffect REACH_HYDRA =
+            CreateTokenEffect.creature("Phyrexian Hydra", 3, 3, List.of(CardColor.GREEN, CardColor.WHITE),
+                    CardSubtype.PHYREXIAN, CardSubtype.HYDRA)
+                    .withKeywords(Keyword.REACH);
+    private static final CreateTokenEffect LIFELINK_HYDRA =
+            CreateTokenEffect.creature("Phyrexian Hydra", 3, 3, List.of(CardColor.GREEN, CardColor.WHITE),
+                    CardSubtype.PHYREXIAN, CardSubtype.HYDRA)
+                    .withKeywords(Keyword.LIFELINK);
     private static final CreateTokenEffect CREATE_HYDRAS =
             REACH_HYDRA.withSimultaneousTokens(List.of(LIFELINK_HYDRA));
 

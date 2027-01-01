@@ -24,7 +24,8 @@ public class GaladhrimBrigade extends Card {
 
         // Create a token copy of Galadhrim Brigade for each time its squad cost was paid.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().withAmount(new RepeatedAdditionalCostCount("{1}{G}")));
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                        .withAmount(new RepeatedAdditionalCostCount("{1}{G}")));
 
         // Other Elves you control get +1/+1.
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),

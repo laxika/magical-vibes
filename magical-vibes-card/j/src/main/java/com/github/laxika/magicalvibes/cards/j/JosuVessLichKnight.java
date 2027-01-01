@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DOM", collectorNumber = "95")
 @CardRegistration(set = "MOC", collectorNumber = "253")
@@ -26,8 +24,8 @@ public class JosuVessLichKnight extends Card {
         addStaticEffect(new KickerEffect("{5}{B}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
-                new CreateTokenEffect(8, "Zombie Knight", 2, 2,
-                        CardColor.BLACK, List.of(CardSubtype.ZOMBIE, CardSubtype.KNIGHT),
-                        Set.of(Keyword.MENACE), Set.of()));
+                CreateTokenEffect.creature("Zombie Knight", 2, 2, CardColor.BLACK,
+                        CardSubtype.ZOMBIE, CardSubtype.KNIGHT)
+                        .withAmount(8).withKeywords(Keyword.MENACE));
     }
 }

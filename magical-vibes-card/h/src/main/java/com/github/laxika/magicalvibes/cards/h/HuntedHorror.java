@@ -24,8 +24,9 @@ public class HuntedHorror extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(2, "Centaur", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.CENTAUR), Set.of(), Set.of(),
-                        List.of(StaticAbility.of(new ProtectionFromColorsEffect(Set.of(CardColor.BLACK))))).forController(Subjects.targetPlayer()));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Centaur", 3, 3, CardColor.GREEN, CardSubtype.CENTAUR).withAmount(2)
+                        .withAbilities(List.of(StaticAbility.of(new ProtectionFromColorsEffect(Set.of(CardColor.BLACK)))))
+                        .forController(Subjects.targetPlayer()));
     }
 }

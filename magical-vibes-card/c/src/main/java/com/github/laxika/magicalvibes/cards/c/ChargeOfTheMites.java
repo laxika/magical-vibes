@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredic
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "6")
 public class ChargeOfTheMites extends Card {
@@ -38,27 +37,9 @@ public class ChargeOfTheMites extends Card {
                         )),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create two 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and this token can't block",
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                2,
-                                "Mite",
-                                1,
-                                1,
-                                null,
-                                null,
-                                List.of(CardSubtype.PHYREXIAN, CardSubtype.MITE),
-                                Set.of(Keyword.TOXIC),
-                                Set.of(CardType.ARTIFACT),
-                                false,
-                                false,
-                                List.of(StaticAbility.of(SequenceEffect.of(new CantBlockEffect(), new ToxicEffect(1)))),
-                                List.of(),
-                                false,
-                                false,
-                                false,
-                                0,
-                                Set.of()
-                        ))
+                        CreateTokenEffect.colorlessCreature("Mite", 1, 1, CardSubtype.PHYREXIAN, CardSubtype.MITE)
+                                .withAmount(2).withTypes(CardType.ARTIFACT).withKeywords(Keyword.TOXIC)
+                                .withAbilities(List.of(StaticAbility.of(SequenceEffect.of(new CantBlockEffect(), new ToxicEffect(1))))))
         )));
     }
 }

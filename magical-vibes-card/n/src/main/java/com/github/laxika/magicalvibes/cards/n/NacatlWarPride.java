@@ -19,7 +19,7 @@ public class NacatlWarPride extends Card {
         PermanentCount defendingPlayerCreatures =
                 new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.DEFENDING_PLAYER);
         addTrigger(Triggers.attacks(),
-                CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoice()
-                        .withAmount(defendingPlayerCreatures).exiledAtNextEndStep().ofSource());
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().withAmount(defendingPlayerCreatures)
+                        .tappedAndAttacking().exiledAtNextEndStep());
     }
 }

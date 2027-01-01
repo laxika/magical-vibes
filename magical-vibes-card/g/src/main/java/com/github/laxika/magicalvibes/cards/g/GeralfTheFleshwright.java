@@ -17,16 +17,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "50")
 public class GeralfTheFleshwright extends Card {
 
     public GeralfTheFleshwright() {
         addTrigger(Triggers.youCastSpell().duringYourTurn().nthOrLaterThisTurn(2),
-                new CreateTokenEffect("Zombie Rogue", 2, 2, CardColor.BLUE,
-                        Set.of(CardColor.BLUE, CardColor.BLACK),
-                        List.of(CardSubtype.ZOMBIE, CardSubtype.ROGUE)));
+                CreateTokenEffect.creature("Zombie Rogue", 2, 2, List.of(CardColor.BLUE, CardColor.BLACK),
+                        CardSubtype.ZOMBIE, CardSubtype.ROGUE));
 
         var otherZombiesEnteredThisTurn = new Sum(
                 new PermanentsEnteredBattlefieldThisTurn(

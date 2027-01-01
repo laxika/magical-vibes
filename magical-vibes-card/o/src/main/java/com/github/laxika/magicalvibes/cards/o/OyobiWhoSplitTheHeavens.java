@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BOK", collectorNumber = "18")
 @CardRegistration(set = "VOC", collectorNumber = "95")
@@ -24,7 +23,7 @@ public class OyobiWhoSplitTheHeavens extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardSubtypePredicate(CardSubtype.SPIRIT),
                                 new CardSubtypePredicate(CardSubtype.ARCANE)))),
-                new CreateTokenEffect(1, "Spirit", 3, 3, CardColor.WHITE,
-                        List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Spirit", 3, 3, CardColor.WHITE, CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING));
     }
 }

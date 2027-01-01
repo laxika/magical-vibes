@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "207")
 public class CamelliaTheSeedmiser extends Card {
@@ -38,8 +37,7 @@ public class CamelliaTheSeedmiser extends Card {
                                 new PermanentHasSubtypePredicate(CardSubtype.FOOD),
                                 ObjectRelation.YOU_CONTROL)),
                 TriggerOptions.ONE_OR_MORE,
-                new CreateTokenEffect("Squirrel", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL));
 
         PermanentPredicate otherSquirrels = new PermanentAllOfPredicate(List.of(
                 new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL),

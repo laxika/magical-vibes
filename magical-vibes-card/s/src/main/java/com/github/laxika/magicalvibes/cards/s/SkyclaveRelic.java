@@ -21,7 +21,7 @@ public class SkyclaveRelic extends Card {
         addStaticEffect(new KickerEffect("{3}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
-                CreateTokenCopyOfTargetPermanentEffect.tappedTokenCopy().withAmount(2).ofSource());
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().withAmount(2).tapped());
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,

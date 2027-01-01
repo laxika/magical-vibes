@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M3C", collectorNumber = "77")
 @CardRegistration(set = "M3C", collectorNumber = "129")
@@ -28,8 +27,8 @@ public class StoneIdolGenerator extends Card {
                 null,
                 List.of(
                         new PayEnergyCost(6),
-                        new CreateTokenEffect("Construct", 6, 12, null,
-                                List.of(CardSubtype.CONSTRUCT), Set.of(Keyword.TRAMPLE), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Construct", 6, 12, CardSubtype.CONSTRUCT)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.TRAMPLE)
                 ),
                 "Pay six {E}: Create a 6/12 colorless Construct artifact creature token with trample.",
                 ActivationTimingRestriction.SORCERY_SPEED

@@ -112,7 +112,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -1273,8 +1272,8 @@ class SpellTriggersTest {
             Permanent perm = createPermanent("Kykar, Zephyr Awakener");
             var modal = new ChooseOneEffect(List.of(
                     new ChooseOneEffect.ChooseOneOption("First mode", PutCountersEffect.onSelf(CounterType.PLUS_ZERO_PLUS_ONE)),
-                    new ChooseOneEffect.ChooseOneOption("Second mode", new CreateTokenEffect("Spirit", 1, 1,
-                            CardColor.WHITE, List.of(CardSubtype.SPIRIT), Set.of(), Set.of()))
+                    new ChooseOneEffect.ChooseOneOption("Second mode",
+                            CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT))
             ));
             var effect = authored(SpellFilter.ANY, List.of(modal));
             Card spellCard = createInstant("Opt");
@@ -1303,8 +1302,8 @@ class SpellTriggersTest {
             Permanent perm = createPermanent("The Vision");
             var modal = ChooseOneEffect.notYetChosenThisTurn(List.of(
                     new ChooseOneEffect.ChooseOneOption("First mode", PutCountersEffect.onSelf(CounterType.PLUS_ZERO_PLUS_ONE)),
-                    new ChooseOneEffect.ChooseOneOption("Second mode", new CreateTokenEffect("Spirit", 1, 1,
-                            CardColor.WHITE, List.of(CardSubtype.SPIRIT), Set.of(), Set.of()))));
+                    new ChooseOneEffect.ChooseOneOption("Second mode",
+                            CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT))));
             var effect = authored(SpellFilter.ANY, List.of(modal));
             Card spellCard = createInstant("Opt");
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
@@ -1334,8 +1333,9 @@ class SpellTriggersTest {
             var modal = new ChooseOneEffect(List.of(
                     new ChooseOneEffect.ChooseOneOption("First mode", PutCountersEffect.onSelf(CounterType.PLUS_ZERO_PLUS_ONE)),
                     new ChooseOneEffect.ChooseOneOption("Second mode", PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)),
-                    new ChooseOneEffect.ChooseOneOption("Third mode", new CreateTokenEffect("Spirit", 1, 1,
-                            CardColor.WHITE, List.of(CardSubtype.SPIRIT), Set.of(), Set.of()))), true, 0, 3);
+                    new ChooseOneEffect.ChooseOneOption("Third mode",
+                            CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE,
+                                    CardSubtype.SPIRIT))), true, 0, 3);
             var effect = authored(SpellFilter.ANY,
                     List.of(new ChooseOneAtTriggerTimeEffect(modal, new TriggeringSpellModeCount())));
             Card spellCard = createInstant("Opt");

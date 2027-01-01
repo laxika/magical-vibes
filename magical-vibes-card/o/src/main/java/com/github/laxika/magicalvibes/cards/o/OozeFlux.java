@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromCo
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GTC", collectorNumber = "128")
 public class OozeFlux extends Card {
@@ -26,8 +25,7 @@ public class OozeFlux extends Card {
                 List.of(
                         new RemoveOneOrMoreCountersFromControlledPermanentsCost(CounterType.PLUS_ONE_PLUS_ONE,
                                 new PermanentIsCreaturePredicate()),
-                        new CreateTokenEffect("Ooze", new XValue(), new XValue(),
-                                CardColor.GREEN, List.of(CardSubtype.OOZE), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Ooze", new XValue(), CardColor.GREEN, CardSubtype.OOZE)),
                 "{1}{G}, Remove one or more +1/+1 counters from among creatures you control: "
                         + "Create an X/X green Ooze creature token, where X is the number of +1/+1 counters removed this way.")
                 .withXValueFromControlledCreatureCounters());

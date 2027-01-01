@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "660")
 public class HYDRADisintegrator extends Card {
@@ -23,8 +21,8 @@ public class HYDRADisintegrator extends Card {
     public HYDRADisintegrator() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
-                        new CreateTokenEffect(1, "Villain", 2, 1, CardColor.BLACK,
-                                List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of()),
+                        CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                                .withKeywords(Keyword.MENACE),
                         AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source())));
         addStaticEffect(new StaticBoostEffect(3, 3, Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{4}"));

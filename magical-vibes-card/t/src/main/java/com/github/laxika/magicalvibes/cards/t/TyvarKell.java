@@ -59,10 +59,8 @@ public class TyvarKell extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new CreateTokenEffect(
-                        "Elf Warrior", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN,
+                        CardSubtype.ELF, CardSubtype.WARRIOR)),
                 "0: Create a 1/1 green Elf Warrior creature token."
         ));
 

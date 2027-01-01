@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "45")
 @CardRegistration(set = "GN3", collectorNumber = "32")
@@ -30,10 +29,8 @@ public class MurmuringMystic extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)))),
-                new CreateTokenEffect("Bird Illusion", 1, 1,
-                        CardColor.BLUE,
-                        List.of(CardSubtype.BIRD, CardSubtype.ILLUSION),
-                        Set.of(Keyword.FLYING),
-                        Set.of()));
+                CreateTokenEffect.creature("Bird Illusion", 1, 1, CardColor.BLUE,
+                        CardSubtype.BIRD, CardSubtype.ILLUSION)
+                        .withKeywords(Keyword.FLYING));
     }
 }

@@ -12,14 +12,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "62")
 public class SkystrikeOfficer extends Card {
 
     public SkystrikeOfficer() {
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(1, "Soldier", 1, 1, null,
-                List.of(CardSubtype.SOLDIER), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.attacks(), CreateTokenEffect.colorlessCreature("Soldier", 1, 1, CardSubtype.SOLDIER)
+                .withTypes(CardType.ARTIFACT));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

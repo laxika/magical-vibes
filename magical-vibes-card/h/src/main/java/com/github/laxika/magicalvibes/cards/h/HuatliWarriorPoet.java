@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongControlled;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "XLN", collectorNumber = "224")
 public class HuatliWarriorPoet extends Card {
@@ -28,13 +27,8 @@ public class HuatliWarriorPoet extends Card {
         // 0: Create a 3/3 green Dinosaur creature token with trample.
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new CreateTokenEffect(
-                        "Dinosaur", 3, 3,
-                        CardColor.GREEN,
-                        List.of(CardSubtype.DINOSAUR),
-                        Set.of(Keyword.TRAMPLE),
-                        Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Dinosaur", 3, 3, CardColor.GREEN, CardSubtype.DINOSAUR)
+                        .withKeywords(Keyword.TRAMPLE)),
                 "0: Create a 3/3 green Dinosaur creature token with trample."
         ));
 

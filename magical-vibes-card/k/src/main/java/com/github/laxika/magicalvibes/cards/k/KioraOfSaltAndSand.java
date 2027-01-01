@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "273")
 public class KioraOfSaltAndSand extends Card {
@@ -36,8 +35,8 @@ public class KioraOfSaltAndSand extends Card {
         addStaticEffect(new GrantActivatedAbilityEffect(
                 new ActivatedAbility(
                         -8,
-                        List.of(new CreateTokenEffect("Leviathan", 8, 8, CardColor.BLUE,
-                                List.of(CardSubtype.LEVIATHAN), Set.of(Keyword.HEXPROOF), Set.of())),
+                        List.of(CreateTokenEffect.creature("Leviathan", 8, 8, CardColor.BLUE, CardSubtype.LEVIATHAN)
+                                .withKeywords(Keyword.HEXPROOF)),
                         "−8: Create an 8/8 blue Leviathan creature token with hexproof."),
                 Subjects.permanentsYouControl(),
                 new PermanentIsPlaneswalkerPredicate()));

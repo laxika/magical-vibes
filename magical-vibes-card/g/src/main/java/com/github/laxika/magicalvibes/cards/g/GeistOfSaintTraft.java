@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ISD", collectorNumber = "213")
 @CardRegistration(set = "DDQ", collectorNumber = "1")
@@ -19,9 +17,7 @@ import java.util.Set;
 public class GeistOfSaintTraft extends Card {
 
     public GeistOfSaintTraft() {
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                1, "Angel", 4, 4, CardColor.WHITE, List.of(CardSubtype.ANGEL),
-                Set.of(Keyword.FLYING), true, true
-        ));
+        addTrigger(Triggers.attacks(), CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                .withKeywords(Keyword.FLYING).tappedAndAttacking().exiledAtEndOfCombat());
     }
 }

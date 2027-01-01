@@ -105,7 +105,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -1563,7 +1562,7 @@ class StepResultsTest extends BaseCardTest {
             Permanent ranger = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
             StackEntry entry = resolve(player1, null, ranger.getId(),
-                    new CreateTokenEffect("Wolf", 2, 2, CardColor.GREEN, List.of(CardSubtype.WOLF), Set.of(), Set.of()),
+                    CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF),
                     ifDone(StepKind.CREATE_TOKEN, PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)));
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CREATE_TOKEN).amount()).isEqualTo(1);
@@ -1574,8 +1573,8 @@ class StepResultsTest extends BaseCardTest {
         @DisplayName("Excise the Imperfect: \"its controller incubates X\" creates the token with X counters for the exiled permanent's controller")
         void xCounterTokenIsCreatedForThePlayerItsControllerNames() {
             Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
-            CreateTokenEffect incubator = new CreateTokenEffect("Incubator", 0, 0, null, List.of(), Set.of(),
-                    Set.of(CardType.ARTIFACT));
+            CreateTokenEffect incubator = CreateTokenEffect.colorlessCreature("Incubator", 0, 0)
+                    .withTypes(CardType.ARTIFACT);
 
             resolve(player1, giant.getId(), null, new ExileTargetPermanentEffect(),
                     new CreateXTokenWithXCountersEffect(incubator.forController(Subjects.controllerOf(Subjects.target())),
@@ -1590,8 +1589,8 @@ class StepResultsTest extends BaseCardTest {
         @DisplayName("X counters put on after creation also go on the token of the player the token controller names")
         void xCountersPutAfterCreationFollowTheTokenController() {
             Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-            CreateTokenEffect construct = new CreateTokenEffect("Construct", 0, 0, null, List.of(), Set.of(),
-                    Set.of(CardType.ARTIFACT));
+            CreateTokenEffect construct = CreateTokenEffect.colorlessCreature("Construct", 0, 0)
+                    .withTypes(CardType.ARTIFACT);
 
             resolve(player1, bears.getId(), null,
                     new CreateXTokenWithXCountersEffect(construct.forController(Subjects.controllerOf(Subjects.target())),

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BIG", collectorNumber = "3")
 public class OltecMatterweaver extends Card {
@@ -25,12 +24,11 @@ public class OltecMatterweaver extends Card {
                 new ChooseOneEffect(List.of(
                         new ChooseOneEffect.ChooseOneOption(
                                 "Create a 1/1 colorless Gnome artifact creature token",
-                                new CreateTokenEffect(
-                                        "Gnome", 1, 1, null,
-                                        List.of(CardSubtype.GNOME), Set.of(), Set.of(CardType.ARTIFACT))),
+                                CreateTokenEffect.colorlessCreature("Gnome", 1, 1, CardSubtype.GNOME)
+                                        .withTypes(CardType.ARTIFACT)),
                         new ChooseOneEffect.ChooseOneOption(
                                 "Create a token that's a copy of target artifact token you control",
-                                new CreateTokenCopyOfTargetPermanentEffect(),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                                 new ControlledPermanentPredicateTargetFilter(
                                         new PermanentAllOfPredicate(List.of(
                                                 new PermanentIsArtifactPredicate(),

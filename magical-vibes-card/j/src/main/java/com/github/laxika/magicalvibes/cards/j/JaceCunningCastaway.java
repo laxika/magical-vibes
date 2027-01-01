@@ -6,13 +6,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -36,19 +36,16 @@ public class JaceCunningCastaway extends Card {
         //     "When this creature becomes the target of a spell, sacrifice it."
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        1, "Illusion", 2, 2,
-                        CardColor.BLUE, List.of(CardSubtype.ILLUSION),
-                        Set.of(), Set.of(),
-                        List.of(new TriggeredAbility(Triggers.becomesTargetOfSpell(), new SacrificeSelfEffect()))
-                )),
+                List.of(CreateTokenEffect.creature("Illusion", 2, 2, CardColor.BLUE, CardSubtype.ILLUSION)
+                        .withAbilities(List.of(new TriggeredAbility(Triggers.becomesTargetOfSpell(), new SacrificeSelfEffect())))),
                 "\u22122: Create a 2/2 blue Illusion creature token with \"When this creature becomes the target of a spell, sacrifice it.\""
         ));
 
         // −5: Create two tokens that are copies of Jace, Cunning Castaway, except they're not legendary.
         addActivatedAbility(new ActivatedAbility(
                 -5,
-                List.of(CreateTokenCopyOfTargetPermanentEffect.sourceCopy().notLegendary().withAmount(2)),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.sourceCopy().withAmount(2)
+                        .except(CopyExceptions.notLegendary())),
                 "\u22125: Create two tokens that are copies of Jace, Cunning Castaway, except they're not legendary."
         ));
     }

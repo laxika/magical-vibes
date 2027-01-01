@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -23,8 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "119")
 @CardRegistration(set = "PIP", collectorNumber = "429")
@@ -40,11 +38,9 @@ public class ShaunFatherOfSynths extends Card {
                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())
         ));
 
-        CreateTokenCopyOfTargetPermanentEffect synthCopy = new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(CardSubtype.SYNTH), Set.of(CardType.ARTIFACT), null, null, Map.of(),
-                false, false, false, true, false, false, null, Set.of(),
-                false, List.of(), List.of(), false, true, new Fixed(1), false, Set.of(), true
-        );
+        CreateTokenCopyOfTargetPermanentEffect synthCopy = CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                .except(CopyExceptions.stillA(CardType.ARTIFACT).alsoWithSubtypes(CardSubtype.SYNTH).alsoNotLegendary())
+                .tappedAndAttacking();
 
         target(new ControlledPermanentPredicateTargetFilter(
                 anotherAttackingLegendaryCreature,

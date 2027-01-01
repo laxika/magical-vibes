@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "WAR", collectorNumber = "56")
@@ -31,8 +30,7 @@ public class KasminaEnigmaticMentor extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -2,
                 List.of(
-                        new CreateTokenEffect("Wizard", 2, 2, CardColor.BLUE,
-                                List.of(CardSubtype.WIZARD), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Wizard", 2, 2, CardColor.BLUE, CardSubtype.WIZARD),
                         new DrawCardEffect(1),
                         new DiscardEffect(1, Subjects.you())
                 ),

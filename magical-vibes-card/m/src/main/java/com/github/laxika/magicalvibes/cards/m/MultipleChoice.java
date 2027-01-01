@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "48")
 public class MultipleChoice extends Card {
@@ -38,9 +37,9 @@ public class MultipleChoice extends Card {
                                         new PermanentIsCreaturePredicate(), "a creature you control")),
                         "Choose a player to return a creature?")));
         addSpellEffect(new ConditionalEffect(
-                exactXOrAtLeastFour(3), new CreateTokenEffect(
-                        "Elemental", 4, 4, CardColor.BLUE,
-                        Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.ELEMENTAL))));
+                exactXOrAtLeastFour(3),
+                        CreateTokenEffect.creature("Elemental", 4, 4, List.of(CardColor.BLUE, CardColor.RED),
+                                CardSubtype.ELEMENTAL)));
     }
 
     private static Condition exactXOrAtLeastFour(int value) {

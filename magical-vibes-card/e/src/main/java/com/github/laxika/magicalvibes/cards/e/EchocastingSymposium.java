@@ -21,6 +21,7 @@ public class EchocastingSymposium extends Card {
         )).addSpellEffect(new TargetGroupMarkerEffect());
 
         target(TargetFilters.creatureYouControl())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect().forController(Subjects.targetPlayer(0)));
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                        .forController(Subjects.targetPlayer(0)));
     }
 }

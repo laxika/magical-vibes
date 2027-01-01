@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "145")
 @CardRegistration(set = "SPM", collectorNumber = "215")
@@ -35,10 +34,8 @@ public class SilkWebWeaver extends Card {
                 ReturnPermanentToHandCost.youControl(tappedCreature, "tapped creature you control"))));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.CREATURE)),
-                new CreateTokenEffect(
-                        1, "Human Citizen", 1, 1, CardColor.GREEN,
-                        Set.of(CardColor.GREEN, CardColor.WHITE),
-                        List.of(CardSubtype.HUMAN, CardSubtype.CITIZEN)));
+                CreateTokenEffect.creature("Human Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.HUMAN, CardSubtype.CITIZEN));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

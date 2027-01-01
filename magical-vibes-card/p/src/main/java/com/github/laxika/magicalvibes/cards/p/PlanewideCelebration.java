@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WAR", collectorNumber = "172")
 public class PlanewideCelebration extends Card {
@@ -30,10 +29,9 @@ public class PlanewideCelebration extends Card {
     };
 
     public PlanewideCelebration() {
-        CardEffect createCitizen = new CreateTokenEffect(
-                "Citizen", 2, 2, null,
-                Set.of(CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN),
-                List.of(CardSubtype.CITIZEN));
+        CardEffect createCitizen =
+                CreateTokenEffect.creature("Citizen", 2, 2, List.of(CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN),
+                        CardSubtype.CITIZEN);
         CardEffect proliferate = new ProliferateEffect();
         CardEffect gainLife = new GainLifeEffect(4);
 

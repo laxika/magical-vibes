@@ -7,9 +7,9 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @CardRegistration(set = "WOC", collectorNumber = "27")
@@ -49,38 +48,16 @@ public class BrenardGingerSculptor extends Card {
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.ANOTHER_YOU_CONTROL), new MayEffect(
                 SequenceEffect.of(
                         ExileCardsEffect.cards(Subjects.triggeringCards()),
-                        new ConditionalEffect(HappenedThisWay.exiled(), foodGolemCopy().ofTriggeringPermanent())),
+                        new ConditionalEffect(HappenedThisWay.exiled(), foodGolemCopy())),
                 "Exile that creature to create a Food Golem token copy?"
         ));
     }
 
     private static CreateTokenCopyOfTargetPermanentEffect foodGolemCopy() {
-        return new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(CardSubtype.FOOD, CardSubtype.GOLEM),
-                Set.of(CardType.ARTIFACT),
-                1,
-                1,
-                Map.of(),
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                null,
-                Set.of(),
-                false,
-                List.of(
-                        StaticAbility.of(List.of(
+        return CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent().except(CopyExceptions.stillA(CardType.ARTIFACT)
+                .alsoWithSubtypes(CardSubtype.FOOD, CardSubtype.GOLEM).alsoWithBasePowerToughness(1, 1)
+                .alsoWithAbilities(StaticAbility.of(List.of(
                         new GrantActivatedAbilityEffect(FOOD_GOLEM_ABILITY, Subjects.source())
-                ))),
-                List.of(),
-                false,
-                false,
-                new Fixed(1),
-                false,
-                Set.of(),
-                false
-        );
+                ))));
     }
 }

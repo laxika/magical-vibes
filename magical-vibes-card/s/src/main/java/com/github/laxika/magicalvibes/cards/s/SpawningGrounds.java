@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C13", collectorNumber = "171")
 @CardRegistration(set = "C18", collectorNumber = "163")
@@ -24,15 +23,8 @@ public class SpawningGrounds extends Card {
                         new ActivatedAbility(
                                 true,
                                 null,
-                                List.of(new CreateTokenEffect(
-                                        "Beast",
-                                        5,
-                                        5,
-                                        CardColor.GREEN,
-                                        List.of(CardSubtype.BEAST),
-                                        Set.of(Keyword.TRAMPLE),
-                                        Set.of()
-                                )),
+                                List.of(CreateTokenEffect.creature("Beast", 5, 5, CardColor.GREEN, CardSubtype.BEAST)
+                                        .withKeywords(Keyword.TRAMPLE)),
                                 "{T}: Create a 5/5 green Beast creature token with trample."
                         ),
                         Subjects.attached()

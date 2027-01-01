@@ -56,8 +56,8 @@ public class CreateTokenThenEffectHandler implements NormalEffectHandlerBean {
             long writtenTokens = entry.getCreatedPermanentIds().subList(createdBefore,
                     entry.getCreatedPermanentIds().size()).stream()
                     .map(id -> gameQueryService.findPermanentById(gameData, id))
-                    .filter(token -> token != null && createThen.tokenEffect().tokenName() != null
-                            && createThen.tokenEffect().tokenName().equals(token.getCard().getName()))
+                    .filter(token -> token != null && createThen.tokenEffect().profile().name() != null
+                            && createThen.tokenEffect().profile().name().equals(token.getCard().getName()))
                     .count();
             int writtenQuantity = createThen.tokenEffect().amount() instanceof Fixed fixed ? fixed.value() : 0;
             long count = writtenQuantity > 0 ? writtenTokens / writtenQuantity : Math.min(1, writtenTokens);

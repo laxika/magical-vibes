@@ -20,11 +20,8 @@ import java.util.List;
 @CardRegistration(set = "EOE", collectorNumber = "172")
 public class BioengineeredFuture extends Card {
 
-    private static final CreateTokenEffect LANDER = CreateTokenEffect.ofArtifactToken(
-            1,
-            "Lander",
-            List.of(CardSubtype.LANDER),
-            List.of(new ActivatedAbility(
+    private static final CreateTokenEffect LANDER = CreateTokenEffect.artifact("Lander", CardSubtype.LANDER)
+            .withActivatedAbilities(List.of(new ActivatedAbility(
                     true,
                     "{2}",
                     List.of(
@@ -33,8 +30,7 @@ public class BioengineeredFuture extends Card {
                                     LibrarySearchDestination.BATTLEFIELD_TAPPED)
                     ),
                     "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
-            ))
-    );
+            )));
 
     public BioengineeredFuture() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), LANDER);

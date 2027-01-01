@@ -27,6 +27,6 @@ public class OglorDevotedAssistant extends Card {
                         ObjectRelation.YOU_OWN),
                 new PerpetuallyGrantAbilitiesEffect(Subjects.triggeringCards(), List.of(new TriggeredAbility(
                         new TriggerCondition(Triggers.leavesGraveyard(null, ObjectRelation.THIS), AbilityZones.GRAVEYARD),
-                        CreateTokenEffect.blackZombie(1).withTapped(true)))));
+                        CreateTokenEffect.blackZombie(1).tapped()))));
     }
 }

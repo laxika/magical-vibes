@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "109")
 @CardRegistration(set = "RVR", collectorNumber = "116")
@@ -38,16 +37,9 @@ public class LegionWarboss extends Card {
                 .addTrigger(Triggers.attacks(),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE));
 
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new CreateTokenEffect(
-                1,
-                "Goblin",
-                1,
-                1,
-                CardColor.RED,
-                null,
-                List.of(CardSubtype.GOBLIN),
-                Set.of(),
-                Set.of(Keyword.HASTE)),
+        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                        .gainingUntilEndOfTurn(Keyword.HASTE),
                 ApplyRuleToPermanentEffect.untilEndOfCombat(
                         new MustAttackEffect(), Subjects.createdThisResolution()));
     }

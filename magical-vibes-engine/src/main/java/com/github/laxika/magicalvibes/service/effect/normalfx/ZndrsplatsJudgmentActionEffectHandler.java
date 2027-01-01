@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 public class ZndrsplatsJudgmentActionEffectHandler implements NormalEffectHandlerBean {
 
     private static final CreateTokenCopyOfTargetPermanentEffect TOKEN_COPY =
-            new CreateTokenCopyOfTargetPermanentEffect();
+            CreateTokenCopyOfTargetPermanentEffect.ofTarget();
 
     private final CreateTokenCopyOfTargetPermanentEffectHandler tokenCopyHandler;
     private final GameLogService gameLogService;

@@ -7,14 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "152")
 public class RazorkinHordecaller extends Card {
 
     public RazorkinHordecaller() {
-        addTrigger(Triggers.youAttack(), new CreateTokenEffect(
-                "Gremlin", 1, 1, CardColor.RED, List.of(CardSubtype.GREMLIN), Set.of(), Set.of()));
+        addTrigger(Triggers.youAttack(),
+                CreateTokenEffect.creature("Gremlin", 1, 1, CardColor.RED, CardSubtype.GREMLIN));
     }
 }

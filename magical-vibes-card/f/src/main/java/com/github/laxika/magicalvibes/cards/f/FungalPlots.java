@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DOM", collectorNumber = "160")
 @CardRegistration(set = "CMM", collectorNumber = "291")
@@ -27,12 +26,7 @@ public class FungalPlots extends Card {
                 "{1}{G}",
                 List.of(
                         ExileCardsFromGraveyardCost.one(CardType.CREATURE),
-                        new CreateTokenEffect(
-                                "Saproling", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING),
-                                Set.of(),
-                                Set.of()
-                        )
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                 ),
                 "{1}{G}, Exile a creature card from your graveyard: Create a 1/1 green Saproling creature token."
         ));

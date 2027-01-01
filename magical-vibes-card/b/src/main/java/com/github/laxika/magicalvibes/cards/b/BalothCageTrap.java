@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZEN", collectorNumber = "156")
 @CardRegistration(set = "MM3", collectorNumber = "120")
@@ -24,13 +22,6 @@ public class BalothCageTrap extends Card {
                         Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.ARTIFACT))),
                 false));
 
-        addSpellEffect(new CreateTokenEffect(
-                "Beast",
-                4,
-                4,
-                CardColor.GREEN,
-                List.of(CardSubtype.BEAST),
-                Set.of(),
-                Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN, CardSubtype.BEAST));
     }
 }

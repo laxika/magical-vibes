@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -8,15 +9,13 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfImprintedCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.List;
 import java.util.UUID;
-import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -76,7 +75,7 @@ public class CreateTokenCopyOfImprintedCardEffectHandler implements NormalEffect
             return;
         }
 
-        tokenCopySupport.createTokenCopies(gameData, entry, List.of(imprintedCard), null,
+        tokenCopySupport.createTokenCopies(gameData, entry, List.of(imprintedCard),
                 entry.getControllerId(), toTokenCopyEffect(e));
     }
 
@@ -105,12 +104,22 @@ public class CreateTokenCopyOfImprintedCardEffectHandler implements NormalEffect
      * exception (CR 707.9b).
      */
     private static CreateTokenCopyOfTargetPermanentEffect toTokenCopyEffect(CreateTokenCopyOfImprintedCardEffect e) {
-        return new CreateTokenCopyOfTargetPermanentEffect(e.additionalSubtypes(), e.additionalTypes(),
-                e.powerOverride(), e.toughnessOverride(), Map.of(), e.grantHasteUntilEndOfTurn(),
-                e.exileAtEndStep(), false, false, false, false, null,
-                e.grantHaste() ? Set.of(Keyword.HASTE) : Set.of(), false,
-                e.additionalEffects().isEmpty() ? List.of() : List.of(StaticAbility.of(e.additionalEffects())),
-                List.of(), false, false, new Fixed(1), false, Set.of(), false, List.of(), null, false,
-                e.grantHasteUntilEndOfTurn(), null);
+        CopyExceptions exceptions = CopyExceptions.withSubtypes(e.additionalSubtypes().toArray(CardSubtype[]::new))
+                .alsoStillA(e.additionalTypes().toArray(CardType[]::new));
+        if (e.powerOverride() != null) {
+            exceptions = exceptions.alsoWithBasePowerToughness(e.powerOverride(), e.toughnessOverride());
+        }
+        if (e.grantHaste()) {
+            exceptions = exceptions.alsoWithKeywords(Keyword.HASTE);
+        }
+        if (!e.additionalEffects().isEmpty()) {
+            exceptions = exceptions.alsoWithAbilities(StaticAbility.of(e.additionalEffects()));
+        }
+        CreateTokenCopyOfTargetPermanentEffect copy =
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().except(exceptions);
+        if (e.grantHasteUntilEndOfTurn()) {
+            copy = copy.gainingHasteUntilEndOfTurn();
+        }
+        return e.exileAtEndStep() ? copy.exiledAtNextEndStep() : copy;
     }
 }

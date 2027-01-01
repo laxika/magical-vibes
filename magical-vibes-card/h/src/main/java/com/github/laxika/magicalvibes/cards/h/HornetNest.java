@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M15", collectorNumber = "177")
 @CardRegistration(set = "PIO", collectorNumber = "180")
@@ -22,9 +20,8 @@ public class HornetNest extends Card {
     public HornetNest() {
         // Whenever this creature is dealt damage, create that many 1/1 green Insect
         // creature tokens with flying and deathtouch.
-        addTrigger(Triggers.dealtDamage(), new CreateTokenEffect(
-                new EventValue(), "Insect", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.INSECT),
-                Set.of(Keyword.FLYING, Keyword.DEATHTOUCH), Set.of()));
+        addTrigger(Triggers.dealtDamage(),
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT)
+                        .withAmount(new EventValue()).withKeywords(Keyword.FLYING, Keyword.DEATHTOUCH));
     }
 }

@@ -16,16 +16,14 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "332")
 public class DarkWingsBringYourDownfall extends Card {
 
     public DarkWingsBringYourDownfall() {
         addTrigger(new TriggerCondition(Triggers.youAttack(), AbilityZones.COMMAND), TriggerOptions.DEFAULT,
-                new CreateTokenEffect(1, "Demon", 5, 5, CardColor.BLACK,
-                        List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), true, false));
+                CreateTokenEffect.creature("Demon", 5, 5, CardColor.BLACK, CardSubtype.DEMON)
+                        .withKeywords(Keyword.FLYING).tappedAndAttacking());
 
         addTrigger(new TriggerCondition(Triggers.endStep(ActivePlayer.ANY), AbilityZones.COMMAND),
                 TriggerOptions.DEFAULT.withInterveningIf(

@@ -10,16 +10,15 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HBG", collectorNumber = "82")
 public class AncientGoldDragon extends Card {
 
     public AncientGoldDragon() {
-        CreateTokenEffect faerieDragon = new CreateTokenEffect(
-                new EventValue(), "Faerie Dragon", 1, 1, CardColor.BLUE,
-                List.of(CardSubtype.FAERIE, CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect faerieDragon =
+                CreateTokenEffect.creature("Faerie Dragon", 1, 1, CardColor.BLUE,
+                        CardSubtype.FAERIE, CardSubtype.DRAGON)
+                        .withAmount(new EventValue()).withKeywords(Keyword.FLYING);
         addTrigger(Triggers.dealsCombatDamageToPlayer(), new RollD20Effect(faerieDragon, faerieDragon));
     }
 }

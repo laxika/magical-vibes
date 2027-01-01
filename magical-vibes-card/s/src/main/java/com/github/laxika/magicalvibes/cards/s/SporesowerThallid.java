@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "220")
 @CardRegistration(set = "MMA", collectorNumber = "162")
@@ -29,15 +28,7 @@ public class SporesowerThallid extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(3, CounterType.SPORE),
-                        new CreateTokenEffect(
-                                "Saproling",
-                                1,
-                                1,
-                                CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING),
-                                Set.of(),
-                                Set.of()
-                        )
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                 ),
                 "Remove three spore counters from this creature: Create a 1/1 green Saproling creature token."
         ));

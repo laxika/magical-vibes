@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "164")
 public class Biomathematician extends Card {
@@ -21,10 +20,9 @@ public class Biomathematician extends Card {
         // When this creature enters, create a 0/0 green and blue Fractal creature token.
 
         // Put a +1/+1 counter on each Fractal you control.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Fractal", 0, 0,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                List.of(CardSubtype.FRACTAL)),
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL),
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentHasSubtypePredicate(CardSubtype.FRACTAL)));
     }
 }

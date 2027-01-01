@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "259")
 public class GarrukCurseBreaker extends Card {
@@ -46,9 +45,8 @@ public class GarrukCurseBreaker extends Card {
         // −3: Create a 4/4 green Beast creature token with trample.
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new CreateTokenEffect("Beast", 4, 4,
-                        CardColor.GREEN, List.of(CardSubtype.BEAST),
-                        Set.of(Keyword.TRAMPLE), Set.of())),
+                List.of(CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN, CardSubtype.BEAST)
+                        .withKeywords(Keyword.TRAMPLE)),
                 "−3: Create a 4/4 green Beast creature token with trample."
         ));
 

@@ -15,23 +15,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "117")
 public class WarehouseTabby extends Card {
 
     public WarehouseTabby() {
         addTrigger(Triggers.dies(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect(
-                        1,
-                        "Rat",
-                        1,
-                        1,
-                        CardColor.BLACK,
-                        List.of(CardSubtype.RAT),
-                        Set.of(),
-                        Set.of(),
-                        List.of(StaticAbility.of(new CantBlockEffect()))));
+                CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                        .withAbilities(List.of(StaticAbility.of(new CantBlockEffect()))));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

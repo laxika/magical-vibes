@@ -21,7 +21,7 @@ public class InnocuousResearcher extends Card {
 
     public InnocuousResearcher() {
         addTrigger(Triggers.attacks(),
-                new ParleyEffect(CreateTokenEffect.ofClueToken(1)));
+                new ParleyEffect(CreateTokenEffect.investigate(1)));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 new MayEffect(

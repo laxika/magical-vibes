@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1825")
 @CardRegistration(set = "SLD", collectorNumber = "1853")
@@ -48,7 +47,6 @@ public class GoShintaiOfLifesOrigin extends Card {
     }
 
     private static CreateTokenEffect shrineToken() {
-        return new CreateTokenEffect("Shrine", 1, 1, null,
-                List.of(CardSubtype.SHRINE), Set.of(), Set.of(CardType.ENCHANTMENT));
+        return CreateTokenEffect.colorlessCreature("Shrine", 1, 1, CardSubtype.SHRINE).withTypes(CardType.ENCHANTMENT);
     }
 }

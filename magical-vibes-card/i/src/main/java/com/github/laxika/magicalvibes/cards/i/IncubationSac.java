@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "171")
 public class IncubationSac extends Card {
@@ -26,9 +25,9 @@ public class IncubationSac extends Card {
                 "{4}",
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.OIL),
-                        new CreateTokenEffect("Phyrexian Golem", 3, 3, null,
-                                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOLEM), Set.of(),
-                                Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Phyrexian Golem", 3, 3,
+                                CardSubtype.PHYREXIAN, CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT)
                 ),
                 "{4}, {T}, Remove an oil counter from Incubation Sac: Create a 3/3 colorless "
                         + "Phyrexian Golem artifact creature token. Activate only as a sorcery.",

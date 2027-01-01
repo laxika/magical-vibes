@@ -1212,7 +1212,7 @@ public non-sealed class ActivatedAbility implements Ability {
     /**
      * Whether this is an embalm or eternalize ability. Both keywords are modelled as a
      * graveyard-activated ability that creates a token copy of its source with no mana cost
-     * ({@link CreateTokenCopyOfTargetPermanentEffect.CopyExceptions#noManaCost()}). A token-copy ability granted by
+     * ({@link com.github.laxika.magicalvibes.model.effect.CopyExceptions#noManaCost()}). A token-copy ability granted by
      * another card (Assemble from Parts) keeps its mana cost and is not embalm or eternalize.
      * Read by "creature card with eternalize or embalm" searches
      * ({@code CardHasEmbalmOrEternalizePredicate}) and by the "whenever you activate an eternalize

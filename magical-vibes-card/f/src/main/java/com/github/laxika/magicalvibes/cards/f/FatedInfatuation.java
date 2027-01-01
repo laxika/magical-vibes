@@ -13,7 +13,7 @@ public class FatedInfatuation extends Card {
 
     public FatedInfatuation() {
         target(TargetFilters.creatureYouControl())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
         addSpellEffect(new ConditionalEffect(new ControllerTurn(), new ScryEffect(2)));
     }
 }

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "102")
 public class RictusRobber extends Card {
@@ -20,9 +19,8 @@ public class RictusRobber extends Card {
     public RictusRobber() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Morbid()),
-                new CreateTokenEffect("Zombie Rogue", 2, 2, CardColor.BLUE,
-                        Set.of(CardColor.BLUE, CardColor.BLACK),
-                        List.of(CardSubtype.ZOMBIE, CardSubtype.ROGUE)));
+                CreateTokenEffect.creature("Zombie Rogue", 2, 2, List.of(CardColor.BLUE, CardColor.BLACK),
+                        CardSubtype.ZOMBIE, CardSubtype.ROGUE));
 
         // Plot {2}{B}
         addCastingOption(new AlternateHandCast("{2}{B}"));

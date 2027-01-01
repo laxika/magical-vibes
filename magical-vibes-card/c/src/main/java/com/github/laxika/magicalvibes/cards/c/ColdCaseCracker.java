@@ -10,6 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ColdCaseCracker extends Card {
 
     public ColdCaseCracker() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenEffect.investigate(1));
     }
 }

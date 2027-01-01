@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "26")
 public class IntermediateChirography extends Card {
@@ -62,15 +61,8 @@ public class IntermediateChirography extends Card {
     }
 
     private CreateTokenEffect inklingToken() {
-        return new CreateTokenEffect(
-                1,
-                "Inkling",
-                2,
-                1,
-                CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK),
-                List.of(CardSubtype.INKLING),
-                Set.of(Keyword.FLYING),
-                Set.of());
+        return CreateTokenEffect.creature("Inkling", 2, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                CardSubtype.INKLING)
+                .withKeywords(Keyword.FLYING);
     }
 }

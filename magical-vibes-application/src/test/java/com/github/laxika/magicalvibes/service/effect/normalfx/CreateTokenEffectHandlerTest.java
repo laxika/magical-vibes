@@ -81,8 +81,7 @@ class CreateTokenEffectHandlerTest {
     @Test
     @DisplayName("Passes the source card's set code into token creation")
     void passesSourceSetCode() {
-        CreateTokenEffect effect = new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SOLDIER), Set.of(), Set.of());
+        CreateTokenEffect effect = CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER);
         Card source = new Card();
         source.setName("Raise the Alarm");
         source.setSetCode("M10");
@@ -102,7 +101,7 @@ class CreateTokenEffectHandlerTest {
     @Test
     @DisplayName("Checks investigate triggers when creating Clue tokens")
     void checksInvestigateTriggersForClues() {
-        CreateTokenEffect effect = CreateTokenEffect.ofClueToken(1);
+        CreateTokenEffect effect = CreateTokenEffect.investigate(1);
         Card source = new Card();
         source.setName("Investigate");
         source.setSetCode("SOI");
@@ -111,7 +110,7 @@ class CreateTokenEffectHandlerTest {
 
         when(amountEvaluationService.evaluate(eq(gd), eq(effect.amount()),
                 org.mockito.ArgumentMatchers.any())).thenReturn(1);
-        when(amountEvaluationService.evaluate(eq(gd), eq(effect.power()),
+        when(amountEvaluationService.evaluate(eq(gd), eq(effect.profile().power()),
                 org.mockito.ArgumentMatchers.any())).thenReturn(0);
         when(permanentControlSupport.applyCreateToken(eq(gd), eq(playerId), eq(effect), eq(1), eq("SOI"), eq(0), eq(0)))
                 .thenReturn(List.of());
@@ -128,7 +127,7 @@ class CreateTokenEffectHandlerTest {
         gd.orderedPlayerIds.add(opponentId);
         gd.playerIds.add(opponentId);
         gd.playerBattlefields.put(opponentId, Collections.synchronizedList(new ArrayList<>()));
-        CreateTokenEffect effect = CreateTokenEffect.ofClueToken(1).forController(Subjects.targetPlayer());
+        CreateTokenEffect effect = CreateTokenEffect.investigate(1).forController(Subjects.targetPlayer());
         Card source = new Card();
         source.setName("Panther Pounce");
         source.setSetCode("MSH");
@@ -138,7 +137,7 @@ class CreateTokenEffectHandlerTest {
         when(subjectResolutionService.players(gd, entry, effect, Subjects.targetPlayer()))
                 .thenReturn(List.of(opponentId));
         when(amountEvaluationService.evaluate(eq(gd), eq(effect.amount()), any())).thenReturn(1);
-        when(amountEvaluationService.evaluate(eq(gd), eq(effect.power()), any())).thenReturn(0);
+        when(amountEvaluationService.evaluate(eq(gd), eq(effect.profile().power()), any())).thenReturn(0);
         when(permanentControlSupport.applyCreateToken(eq(gd), eq(opponentId), eq(effect), eq(1), eq("MSH"), eq(0),
                 eq(0))).thenReturn(List.of());
 
@@ -159,8 +158,7 @@ class CreateTokenEffectHandlerTest {
         gd.playerBattlefields.get(playerId).add(enchanted);
         gd.playerBattlefields.get(playerId).add(moonlit);
 
-        CreateTokenEffect effect = new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SOLDIER), Set.of(), Set.of());
+        CreateTokenEffect effect = CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER);
         Card source = new Card();
         source.setName("Raise the Alarm");
         source.setSetCode("M10");
@@ -188,8 +186,8 @@ class CreateTokenEffectHandlerTest {
         gd.orderedPlayerIds.add(opponentId);
         gd.playerIds.add(opponentId);
         gd.playerBattlefields.put(opponentId, Collections.synchronizedList(new ArrayList<>()));
-        CreateTokenEffect effect = new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SOLDIER), Set.of(), Set.of()).forController(Subjects.eachPlayer());
+        CreateTokenEffect effect = CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                .forController(Subjects.eachPlayer());
         Card source = new Card();
         source.setName("Each Player Soldiers");
         source.setSetCode("M10");
@@ -241,7 +239,7 @@ class CreateTokenEffectHandlerTest {
     @Test
     @DisplayName("A creation resolved again after its creator ordered the replacements neither investigates nor offers a first-token replacement again")
     void orderedCreationDoesNotInvestigateOrOfferAgain() {
-        CreateTokenEffect effect = CreateTokenEffect.ofClueToken(1);
+        CreateTokenEffect effect = CreateTokenEffect.investigate(1);
         Card source = new Card();
         source.setName("Investigate");
         source.setSetCode("SOI");
@@ -252,7 +250,7 @@ class CreateTokenEffectHandlerTest {
         gd.rerunCurrentEffectAfterInteraction = true;
 
         when(amountEvaluationService.evaluate(eq(gd), eq(effect.amount()), any())).thenReturn(1);
-        when(amountEvaluationService.evaluate(eq(gd), eq(effect.power()), any())).thenReturn(0);
+        when(amountEvaluationService.evaluate(eq(gd), eq(effect.profile().power()), any())).thenReturn(0);
         when(permanentControlSupport.applyCreateToken(eq(gd), eq(playerId), eq(effect), eq(1), eq("SOI"), eq(0),
                 eq(0))).thenReturn(List.of());
 

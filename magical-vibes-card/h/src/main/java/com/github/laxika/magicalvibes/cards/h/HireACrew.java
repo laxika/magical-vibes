@@ -8,16 +8,13 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "134")
 public class HireACrew extends Card {
 
     public HireACrew() {
-        addSpellEffect(new CreateTokenEffect(
-                1, "Villain", 2, 1, CardColor.BLACK,
-                List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                .withKeywords(Keyword.MENACE));
         addSpellEffect(BoostEffect.creaturesYouControl(1, 0));
     }
 }

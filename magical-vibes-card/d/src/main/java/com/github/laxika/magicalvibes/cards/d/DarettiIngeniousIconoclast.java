@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1422")
 public class DarettiIngeniousIconoclast extends Card {
@@ -29,10 +28,8 @@ public class DarettiIngeniousIconoclast extends Card {
     public DarettiIngeniousIconoclast() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect(
-                        1, "Construct", 1, 1, null,
-                        List.of(CardSubtype.CONSTRUCT), Set.of(Keyword.DEFENDER),
-                        Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Construct", 1, 1, CardSubtype.CONSTRUCT)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.DEFENDER)),
                 "+1: Create a 1/1 colorless Construct artifact creature token with defender."
         ));
 

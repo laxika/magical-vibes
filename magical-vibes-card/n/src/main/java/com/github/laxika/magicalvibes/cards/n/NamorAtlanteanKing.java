@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "88")
 @CardRegistration(set = "MSC", collectorNumber = "409")
@@ -26,8 +25,7 @@ public class NamorAtlanteanKing extends Card {
     public NamorAtlanteanKing() {
         // Whenever you cast a noncreature spell, create a 1/1 blue Merfolk creature token.
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                new CreateTokenEffect("Merfolk", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.MERFOLK), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Merfolk", 1, 1, CardColor.BLUE, CardSubtype.MERFOLK));
 
         // Whenever Namor attacks a player who has more life than you, other creatures you control
         // attacking that player get +2/+0 until end of turn.

@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AER", collectorNumber = "130")
 @CardRegistration(set = "DDU", collectorNumber = "50")
@@ -21,8 +19,7 @@ public class MaverickThopterist extends Card {
     public MaverickThopterist() {
         // When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Thopter", 1, 1, null,
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING),
-                        Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withAmount(2)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING));
     }
 }

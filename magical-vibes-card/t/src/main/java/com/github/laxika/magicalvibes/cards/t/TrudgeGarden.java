@@ -9,16 +9,14 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "290")
 @CardRegistration(set = "C21", collectorNumber = "69")
 public class TrudgeGarden extends Card {
 
     public TrudgeGarden() {
-        addTrigger(Triggers.youGainLife(), UnlessPaysEffect.youMayPay("{2}", new CreateTokenEffect(
-                        "Fungus Beast", 4, 4, CardColor.GREEN,
-                        List.of(CardSubtype.FUNGUS, CardSubtype.BEAST), Set.of(Keyword.TRAMPLE), Set.of())).withPrompt("Pay {2} to create a 4/4 green Fungus Beast creature token with trample?"));
+        addTrigger(Triggers.youGainLife(), UnlessPaysEffect.youMayPay("{2}",
+                CreateTokenEffect.creature("Fungus Beast", 4, 4, CardColor.GREEN, CardSubtype.FUNGUS, CardSubtype.BEAST)
+                        .withKeywords(Keyword.TRAMPLE)).withPrompt("Pay {2} to create a 4/4 green Fungus Beast creature token with trample?"));
     }
 }

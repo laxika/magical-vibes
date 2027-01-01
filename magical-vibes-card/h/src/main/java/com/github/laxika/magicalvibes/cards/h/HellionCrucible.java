@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M13", collectorNumber = "226")
 public class HellionCrucible extends Card {
@@ -40,8 +39,8 @@ public class HellionCrucible extends Card {
                 List.of(
                         new RemoveCounterFromSourceCost(2, CounterType.PRESSURE),
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect("Hellion", 4, 4, CardColor.RED,
-                                List.of(CardSubtype.HELLION), Set.of(Keyword.HASTE), Set.of())
+                        CreateTokenEffect.creature("Hellion", 4, 4, CardColor.RED, CardSubtype.HELLION)
+                                .withKeywords(Keyword.HASTE)
                 ),
                 "{1}{R}, {T}, Remove two pressure counters from Hellion Crucible and sacrifice it: Create a 4/4 red Hellion creature token with haste."
         ));

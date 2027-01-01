@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -21,32 +20,14 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "99")
 public class OldHobAlleycatBlues extends Card {
 
     public OldHobAlleycatBlues() {
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Mutant",
-                2,
-                2,
-                CardColor.RED,
-                null,
-                List.of(CardSubtype.MUTANT),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of(Keyword.HASTE)),
+        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Mutant", 2, 2, CardColor.RED, CardSubtype.MUTANT)
+                        .gainingUntilEndOfTurn(Keyword.HASTE),
                 new ScheduleCreatedPermanentsEffect(DelayedPermanentActionKind.DESTROY_AT_END_STEP));
 
         addActivatedAbility(new ActivatedAbility(

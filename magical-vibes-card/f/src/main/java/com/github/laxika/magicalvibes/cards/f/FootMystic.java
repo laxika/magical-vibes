@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "63")
 public class FootMystic extends Card {
@@ -19,6 +17,6 @@ public class FootMystic extends Card {
     public FootMystic() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new PermanentLeftBattlefieldUnderYourControlThisTurn()),
-                new CreateTokenEffect("Ninja", 1, 1, CardColor.BLACK, List.of(CardSubtype.NINJA), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Ninja", 1, 1, CardColor.BLACK, CardSubtype.NINJA));
     }
 }

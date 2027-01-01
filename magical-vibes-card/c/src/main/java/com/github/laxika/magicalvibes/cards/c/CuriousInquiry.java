@@ -18,6 +18,6 @@ public class CuriousInquiry extends Card {
                 .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.attachedCreature()))
                 .addStaticEffect(new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                        CreateTokenEffect.ofClueToken(1)), Subjects.attachedCreature()));
+                        CreateTokenEffect.investigate(1)), Subjects.attachedCreature()));
     }
 }

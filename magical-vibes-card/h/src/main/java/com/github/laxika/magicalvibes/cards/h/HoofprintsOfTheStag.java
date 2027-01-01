@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "21")
 @CardRegistration(set = "ECC", collectorNumber = "64")
@@ -38,8 +37,8 @@ public class HoofprintsOfTheStag extends Card {
                 false, "{2}{W}",
                 List.of(
                         new RemoveCounterFromSourceCost(4, CounterType.HOOFPRINT),
-                        new CreateTokenEffect("Elemental", 4, 4, CardColor.WHITE,
-                                List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.FLYING), Set.of())
+                        CreateTokenEffect.creature("Elemental", 4, 4, CardColor.WHITE, CardSubtype.ELEMENTAL)
+                                .withKeywords(Keyword.FLYING)
                 ),
                 "{2}{W}, Remove four hoofprint counters from this enchantment: Create a 4/4 white Elemental creature token with flying. Activate only during your turn.",
                 ActivationTimingRestriction.ONLY_DURING_YOUR_TURN

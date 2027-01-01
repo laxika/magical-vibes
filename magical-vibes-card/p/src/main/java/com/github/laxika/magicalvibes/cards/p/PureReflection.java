@@ -13,16 +13,14 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INV", collectorNumber = "27")
 public class PureReflection extends Card {
 
     public PureReflection() {
-        CreateTokenEffect reflectionToken = new CreateTokenEffect(
-                "Reflection", new TargetSpellManaValue(), new TargetSpellManaValue(), CardColor.WHITE,
-                List.of(CardSubtype.REFLECTION), Set.of(), Set.of());
+        CreateTokenEffect reflectionToken =
+                CreateTokenEffect.creature("Reflection", new TargetSpellManaValue(), CardColor.WHITE,
+                        CardSubtype.REFLECTION);
 
         addTrigger(Triggers.playerCastsSpell().withFilter(new CardTypePredicate(CardType.CREATURE)),
                 DestroyTargetPermanentEffect.all(new PermanentHasSubtypePredicate(CardSubtype.REFLECTION)),

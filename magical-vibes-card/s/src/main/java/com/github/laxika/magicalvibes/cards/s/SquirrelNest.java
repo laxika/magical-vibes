@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ODY", collectorNumber = "274")
 @CardRegistration(set = "MH1", collectorNumber = "182")
@@ -28,8 +27,7 @@ public class SquirrelNest extends Card {
                 new ActivatedAbility(
                         true,
                         null,
-                        List.of(new CreateTokenEffect("Squirrel", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SQUIRREL), Set.of(), Set.of())),
+                        List.of(CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)),
                         "{T}: Create a 1/1 green Squirrel creature token."
                 ),
                 Subjects.attached()

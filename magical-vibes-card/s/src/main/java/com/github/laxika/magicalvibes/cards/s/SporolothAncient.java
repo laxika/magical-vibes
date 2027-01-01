@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FUT", collectorNumber = "152")
 @CardRegistration(set = "MMA", collectorNumber = "163")
@@ -31,15 +30,7 @@ public class SporolothAncient extends Card {
                         null,
                         List.of(
                                 new RemoveCounterFromSourceCost(2, CounterType.SPORE),
-                                new CreateTokenEffect(
-                                        "Saproling",
-                                        1,
-                                        1,
-                                        CardColor.GREEN,
-                                        List.of(CardSubtype.SAPROLING),
-                                        Set.of(),
-                                        Set.of()
-                                )
+                                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                         ),
                         "Remove two spore counters from this creature: Create a 1/1 green Saproling creature token."
                 ),

@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingSourceControllerPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MAR", collectorNumber = "31")
 @CardRegistration(set = "OMB", collectorNumber = "31")
@@ -27,11 +25,9 @@ public class Arachnogenesis extends Card {
 
     public Arachnogenesis() {
         // Create one 1/2 green Spider creature token with reach for each creature attacking you.
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentIsAttackingSourceControllerPredicate(), CountScope.ANY_PLAYER),
-                "Spider", 1, 2, CardColor.GREEN, List.of(CardSubtype.SPIDER),
-                Set.of(Keyword.REACH), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Spider", 1, 2, CardColor.GREEN, CardSubtype.SPIDER)
+                .withAmount(new PermanentCount(new PermanentIsAttackingSourceControllerPredicate(), CountScope.ANY_PLAYER))
+                .withKeywords(Keyword.REACH));
 
         // Prevent all combat damage that would be dealt this turn by non-Spider creatures.
         addSpellEffect(PreventDamageEffect.allCombatExcept(

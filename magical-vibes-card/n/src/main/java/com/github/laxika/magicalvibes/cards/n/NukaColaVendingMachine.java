@@ -26,6 +26,6 @@ public class NukaColaVendingMachine extends Card {
                 "{1}, {T}: Create a Food token."
         ));
         addTrigger(Triggers.sacrificed(new PermanentHasSubtypePredicate(CardSubtype.FOOD), ObjectRelation.YOU_CONTROL),
-                CreateTokenEffect.ofTappedTreasureToken(1));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
     }
 }

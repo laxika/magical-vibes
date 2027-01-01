@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTC", collectorNumber = "11")
 @CardRegistration(set = "OTC", collectorNumber = "47")
@@ -34,8 +33,7 @@ public class SandScout extends Card {
         // red, green, and white Sand Warrior creature token. This ability triggers only once each turn.
         addTrigger(Triggers.putIntoGraveyardFromAnywhere(Triggers.LAND_CARD, ObjectRelation.YOU_OWN),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                new CreateTokenEffect("Sand Warrior", 1, 1,
-                        CardColor.RED, Set.of(CardColor.RED, CardColor.GREEN, CardColor.WHITE),
-                        List.of(CardSubtype.WARRIOR)));
+                CreateTokenEffect.creature("Sand Warrior", 1, 1, List.of(CardColor.RED, CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.WARRIOR));
     }
 }

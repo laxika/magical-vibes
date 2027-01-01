@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "113")
 public class CompanyCommander extends Card {
@@ -23,10 +21,9 @@ public class CompanyCommander extends Card {
     public CompanyCommander() {
         // Command Section — When this creature enters, create a number of 1/1 white Soldier
         // creature tokens equal to the number of opponents you have.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new Sum(new PlayersInGame(), new Fixed(-1)),
-                "Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                        .withAmount(new Sum(new PlayersInGame(), new Fixed(-1))));
 
         // Bring it Down! — Whenever this creature attacks, creatures you control gain deathtouch
         // until end of turn.

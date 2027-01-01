@@ -15,6 +15,6 @@ public class FollowedFootsteps extends Card {
         target(new PermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(),
                 "Target must be a creature"
-        )).addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenCopyOfTargetPermanentEffect().ofAttached());
+        )).addTrigger(Triggers.upkeep(ActivePlayer.YOU), CreateTokenCopyOfTargetPermanentEffect.ofAttached());
     }
 }

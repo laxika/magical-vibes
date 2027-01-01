@@ -13,14 +13,14 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtE
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "YTDM", collectorNumber = "20")
 public class DalkovanOutrider extends Card {
 
     public DalkovanOutrider() {
         addTrigger(Triggers.attacks(),
-                new CreateTokenEffect(2, "Warrior", 1, 1, CardColor.RED, List.of(CardSubtype.WARRIOR), true),
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR).withAmount(2)
+                        .tappedAndAttacking(),
                 new SacrificeCreatedPermanentsAtEndStepEffect());
         addTrigger(Triggers.sacrificed(null, ObjectRelation.YOU_CONTROL),
                 PerpetuallyBoostCardEffect.toCards(

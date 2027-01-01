@@ -3951,8 +3951,9 @@ class MediumAiDecisionEngineTest {
         Permanent target = harness.addToBattlefieldAndReturn(human, new GrizzlyBears()); // MV=2
         MarchOfBurgeoningLife march = new MarchOfBurgeoningLife();
         // The AI gives the search no value of its own, so the tokens make the spell worth casting.
-        march.addSpellEffect(new CreateTokenEffect(2, "Elf Warrior", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()));
+        march.addSpellEffect(
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR)
+                        .withAmount(2));
         harness.setHand(aiPlayer, List.of(march));
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);

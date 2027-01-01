@@ -21,15 +21,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "205")
 public class TheBearsOfLittjara extends Card {
 
     public TheBearsOfLittjara() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                "Shapeshifter", 2, 2, CardColor.BLUE,
-                List.of(CardSubtype.SHAPESHIFTER), Set.of(Keyword.CHANGELING), Set.of()));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Shapeshifter", 2, 2, CardColor.BLUE, CardSubtype.SHAPESHIFTER)
+                        .withKeywords(Keyword.CHANGELING));
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(

@@ -56,12 +56,6 @@ public record CopyControllerCastSpellEffect(
         CardColor color
 ) implements CardEffect {
 
-    public CopyControllerCastSpellEffect(StackEntry spellSnapshot, UUID castingPlayerId,
-            DynamicAmount dynamicCopies) {
-        this(spellSnapshot, castingPlayerId, Set.of(), Set.of(), Set.of(), false, true, false, false, false,
-                false, List.of(), null, null, 1, dynamicCopies, null);
-    }
-
     public CopyControllerCastSpellEffect(StackEntry spellSnapshot, UUID castingPlayerId) {
         this(spellSnapshot, castingPlayerId, 1);
     }
@@ -69,16 +63,6 @@ public record CopyControllerCastSpellEffect(
     public CopyControllerCastSpellEffect(StackEntry spellSnapshot, UUID castingPlayerId, int copies) {
         this(spellSnapshot, castingPlayerId, Set.of(), Set.of(), Set.of(), false, true, false, false, false,
                 false, List.of(), null, null, copies, null, null);
-    }
-
-    public CopyControllerCastSpellEffect(StackEntry spellSnapshot, UUID castingPlayerId,
-            Set<Keyword> grantedKeywords) {
-        this(spellSnapshot, castingPlayerId, grantedKeywords, Set.of(), Set.of(), false, true);
-    }
-
-    public CopyControllerCastSpellEffect(StackEntry spellSnapshot, UUID castingPlayerId,
-            Set<Keyword> grantedKeywords, Set<CardType> additionalTypes, boolean tokenCopy) {
-        this(spellSnapshot, castingPlayerId, grantedKeywords, additionalTypes, Set.of(), tokenCopy, true);
     }
 
     public CopyControllerCastSpellEffect(StackEntry spellSnapshot, UUID castingPlayerId,

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "234")
 @CardRegistration(set = "DBL", collectorNumber = "501")
@@ -21,8 +20,7 @@ public class ChildOfThePack extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{R}{G}",
-                List.of(new CreateTokenEffect(
-                        "Wolf", 2, 2, CardColor.GREEN, List.of(CardSubtype.WOLF), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF)),
                 "{2}{R}{G}: Create a 2/2 green Wolf creature token."
         ));
     }

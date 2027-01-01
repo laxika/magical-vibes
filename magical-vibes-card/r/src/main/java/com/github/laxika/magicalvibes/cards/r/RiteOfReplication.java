@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -24,8 +23,8 @@ public class RiteOfReplication extends Card {
         addStaticEffect(new KickerEffect("{5}"));
         target(TargetFilters.creature()).addSpellEffect(new ConditionalReplacementEffect(
                 new Kicked(),
-                new CreateTokenCopyOfTargetPermanentEffect(),
-                new CreateTokenCopyOfTargetPermanentEffect(new Fixed(5))
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().withAmount(5)
         ));
     }
 }

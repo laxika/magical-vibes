@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONC", collectorNumber = "28")
 @CardRegistration(set = "ONC", collectorNumber = "42")
@@ -29,9 +28,7 @@ public class UrtetRemnantOfMemnarch extends Card {
     public UrtetRemnantOfMemnarch() {
         // Whenever you cast a Myr spell, create a 1/1 colorless Myr artifact creature token.
         addTrigger(Triggers.youCastSpell().withFilter(new CardSubtypePredicate(CardSubtype.MYR)),
-                new CreateTokenEffect(
-                        1, "Myr", 1, 1, null,
-                        List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.MYR).withTypes(CardType.ARTIFACT));
 
         // At the beginning of combat on your turn, untap each Myr you control.
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),

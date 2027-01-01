@@ -11,17 +11,14 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "EMN", collectorNumber = "21")
 public class DesperateSentry extends Card {
 
     public DesperateSentry() {
         // When this creature dies, create a 3/2 colorless Eldrazi Horror creature token.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Eldrazi Horror", 3, 2, null,
-                List.of(CardSubtype.ELDRAZI, CardSubtype.HORROR), false
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Eldrazi Horror", 3, 2, CardSubtype.ELDRAZI, CardSubtype.HORROR));
 
         // Delirium — This creature gets +3/+0 as long as there are four or more card types among
         // cards in your graveyard.

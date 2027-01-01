@@ -28,6 +28,7 @@ public class DreadfeastDemon extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.DEMON))
                 )), Subjects.you()),
-                new ConditionalEffect(HappenedThisWay.sacrificed(), CreateTokenCopyOfTargetPermanentEffect.sourceCopy())));
+                new ConditionalEffect(HappenedThisWay.sacrificed(),
+                        CreateTokenCopyOfTargetPermanentEffect.sourceCopy())));
     }
 }

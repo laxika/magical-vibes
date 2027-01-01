@@ -38,6 +38,6 @@ public class TataruTaru extends Card {
         addTrigger(Triggers.opponentDrawsCard(),
                 TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new TargetPlayerTurn()))
                         .withLimit(TriggerLimit.ONCE_EACH_TURN),
-                CreateTokenEffect.ofTreasureToken(1, true));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
     }
 }

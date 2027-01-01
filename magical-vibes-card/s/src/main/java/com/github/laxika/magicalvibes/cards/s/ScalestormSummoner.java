@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastPredicat
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "144")
 public class ScalestormSummoner extends Card {
@@ -23,8 +22,6 @@ public class ScalestormSummoner extends Card {
                 new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentPowerAtLeastPredicate(4)))),
-                new CreateTokenEffect(
-                        "Dinosaur", 3, 1, CardColor.RED,
-                        List.of(CardSubtype.DINOSAUR), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Dinosaur", 3, 1, CardColor.RED, CardSubtype.DINOSAUR)));
     }
 }

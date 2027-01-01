@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OGW", collectorNumber = "53")
 @CardRegistration(set = "PIO", collectorNumber = "52")
@@ -29,7 +27,6 @@ public class CrushOfTentacles extends Card {
                 new PermanentNotPredicate(new PermanentIsLandPredicate())));
         addSpellEffect(new ConditionalEffect(
                 new CastForAlternateCost(),
-                new CreateTokenEffect("Octopus", 8, 8, CardColor.BLUE,
-                        List.of(CardSubtype.OCTOPUS), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Octopus", 8, 8, CardColor.BLUE, CardSubtype.OCTOPUS)));
     }
 }

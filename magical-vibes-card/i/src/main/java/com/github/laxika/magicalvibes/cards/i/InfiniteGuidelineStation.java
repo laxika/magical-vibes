@@ -38,8 +38,8 @@ public class InfiniteGuidelineStation extends Card {
                 new PermanentIsMulticoloredPredicate(), CountScope.CONTROLLER);
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(multicoloredPermanents, "Robot", 2, 2, null,
-                        List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT)).withTapped(true));
+                CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT).withAmount(multicoloredPermanents)
+                        .withTypes(CardType.ARTIFACT).tapped());
 
         addActivatedAbility(new ActivatedAbility(
                 false,

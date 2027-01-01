@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredic
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "173")
 public class CabarettiCharm extends Card {
@@ -42,8 +41,9 @@ public class CabarettiCharm extends Card {
                                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl()))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create two 1/1 green and white Citizen creature tokens",
-                        new CreateTokenEffect(2, "Citizen", 1, 1, CardColor.GREEN,
-                                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN)))
+                        CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                                CardSubtype.CITIZEN)
+                                .withAmount(2))
         )));
     }
 }

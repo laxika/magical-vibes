@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "14")
 public class GlimmerSeeker extends Card {
@@ -29,9 +28,9 @@ public class GlimmerSeeker extends Card {
         PermanentAllOfPredicate glimmerCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentHasSubtypePredicate(CardSubtype.GLIMMER)));
-        CreateTokenEffect glimmerToken = new CreateTokenEffect(
-                "Glimmer", 1, 1, CardColor.WHITE, List.of(CardSubtype.GLIMMER),
-                Set.of(), Set.of(CardType.ENCHANTMENT));
+        CreateTokenEffect glimmerToken =
+                CreateTokenEffect.creature("Glimmer", 1, 1, CardColor.WHITE, CardSubtype.GLIMMER)
+                        .withTypes(CardType.ENCHANTMENT);
 
         addTrigger(Triggers.secondMainPhase(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceIsTapped()),

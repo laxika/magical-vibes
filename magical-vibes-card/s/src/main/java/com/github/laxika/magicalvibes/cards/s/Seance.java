@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -16,9 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "DKA", collectorNumber = "20")
 @CardRegistration(set = "MM3", collectorNumber = "22")
@@ -35,9 +33,9 @@ public class Seance extends Card {
                                 ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
                                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                                        new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.SPIRIT),
-                                                Set.of(), null, null, Map.of(), false, true, false, false, false,
-                                                false, null, Set.of()))),
+                                        CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                                .except(CopyExceptions.withSubtypes(CardSubtype.SPIRIT))
+                                                .exiledAtNextEndStep())),
                         "You may exile target creature card from your graveyard."
                 ));
     }

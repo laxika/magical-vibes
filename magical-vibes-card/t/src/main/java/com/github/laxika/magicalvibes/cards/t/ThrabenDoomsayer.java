@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DKA", collectorNumber = "25")
 @CardRegistration(set = "C20", collectorNumber = "104")
@@ -22,8 +21,7 @@ public class ThrabenDoomsayer extends Card {
         // {T}: Create a 1/1 white Human creature token.
         addActivatedAbility(new ActivatedAbility(
                 true, null,
-                List.of(new CreateTokenEffect("Human", 1, 1,
-                        CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN)),
                 "{T}: Create a 1/1 white Human creature token."));
 
         // Fateful hour — As long as you have 5 or less life, other creatures you control get +2/+2.

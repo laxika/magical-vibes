@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SPG", collectorNumber = "25")
 @CardRegistration(set = "MH1", collectorNumber = "160")
@@ -27,7 +26,7 @@ public class CrashingFootfalls extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withSuspendsSourceFromHand(4));
 
-        addSpellEffect(new CreateTokenEffect(2, "Rhino", 4, 4, CardColor.GREEN,
-                List.of(CardSubtype.RHINO), Set.of(Keyword.TRAMPLE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Rhino", 4, 4, CardColor.GREEN, CardSubtype.RHINO).withAmount(2)
+                .withKeywords(Keyword.TRAMPLE));
     }
 }

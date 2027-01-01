@@ -37,7 +37,8 @@ public class TreebeardGraciousHost extends Card {
     }
 
     private static CreateTokenEffect foodTokens() {
-        return CreateTokenEffect.ofArtifactToken(2, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD).withAmount(2)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

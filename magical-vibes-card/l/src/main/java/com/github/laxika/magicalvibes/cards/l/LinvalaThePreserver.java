@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OGW", collectorNumber = "25")
 @CardRegistration(set = "PIO", collectorNumber = "25")
@@ -28,7 +26,7 @@ public class LinvalaThePreserver extends Card {
                 new GainLifeEffect(5));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.anOpponentHasMore(PermanentCount.creaturesYouControl())),
-                new CreateTokenEffect(1, "Angel", 3, 3, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Angel", 3, 3, CardColor.WHITE, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING));
     }
 }

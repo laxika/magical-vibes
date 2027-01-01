@@ -44,7 +44,8 @@ public class TheOoze extends Card {
     }
 
     private static CreateTokenEffect mutagenToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Mutagen", List.of(CardSubtype.MUTAGEN), List.of(
+        return CreateTokenEffect.artifact("Mutagen", CardSubtype.MUTAGEN)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{1}",

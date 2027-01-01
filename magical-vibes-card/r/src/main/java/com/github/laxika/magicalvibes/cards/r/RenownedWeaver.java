@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "JOU", collectorNumber = "137")
 public class RenownedWeaver extends Card {
@@ -23,11 +22,8 @@ public class RenownedWeaver extends Card {
                 "{1}{G}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                "Spider", 1, 3, CardColor.GREEN,
-                                List.of(CardSubtype.SPIDER), Set.of(Keyword.REACH),
-                                Set.of(CardType.ENCHANTMENT)
-                        )
+                        CreateTokenEffect.creature("Spider", 1, 3, CardColor.GREEN, CardSubtype.SPIDER)
+                                .withTypes(CardType.ENCHANTMENT).withKeywords(Keyword.REACH)
                 ),
                 "{1}{G}, Sacrifice Renowned Weaver: Create a 1/3 green Spider enchantment creature token with reach."
         ));

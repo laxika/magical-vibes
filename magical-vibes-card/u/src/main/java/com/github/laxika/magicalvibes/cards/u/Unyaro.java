@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "68")
 public class Unyaro extends Card {
@@ -29,9 +28,8 @@ public class Unyaro extends Card {
                         new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
                                 new PermanentIsCreaturePredicate())),
                         new PhaseOutCreaturesUntilPlaneswalkEffect()));
-        addTrigger(Triggers.chaosEnsues(), new CreateTokenEffect(
-                2, "Knight", 2, 2, null,
-                Set.of(CardColor.WHITE, CardColor.BLUE), List.of(CardSubtype.KNIGHT),
-                Set.of(Keyword.VIGILANCE), Set.of()));
+        addTrigger(Triggers.chaosEnsues(),
+                CreateTokenEffect.creature("Knight", 2, 2, List.of(CardColor.WHITE, CardColor.BLUE), CardSubtype.KNIGHT)
+                        .withAmount(2).withKeywords(Keyword.VIGILANCE));
     }
 }

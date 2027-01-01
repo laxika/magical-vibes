@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "97")
 @CardRegistration(set = "WOE", collectorNumber = "339")
@@ -32,8 +31,7 @@ public class LordSkitterSewerKing extends Card {
                 ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
                         GraveyardSearchScope.OPPONENT_GRAVEYARD, 1)));
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                new CreateTokenEffect(1, "Rat", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.RAT), Set.of(), Set.of(),
-                        List.of(StaticAbility.of(new CantBlockEffect()))));
+                CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                        .withAbilities(List.of(StaticAbility.of(new CantBlockEffect()))));
     }
 }

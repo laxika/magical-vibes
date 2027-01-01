@@ -41,8 +41,7 @@ public class OkoShadowmoorScion extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new CreateTokenEffect(2, "Elk", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.ELK), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Elk", 3, 3, CardColor.GREEN, CardSubtype.ELK).withAmount(2)),
                 "−3: Create two 3/3 green Elk creature tokens."));
 
         addActivatedAbility(new ActivatedAbility(

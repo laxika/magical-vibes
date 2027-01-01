@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "96")
 public class CanonizedInBlood extends Card {
@@ -32,11 +31,9 @@ public class CanonizedInBlood extends Card {
                 "{5}{B}{B}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                1, "Vampire Demon", 4, 3, CardColor.WHITE,
-                                Set.of(CardColor.WHITE, CardColor.BLACK),
-                                List.of(CardSubtype.VAMPIRE, CardSubtype.DEMON),
-                                Set.of(Keyword.FLYING), Set.of())
+                        CreateTokenEffect.creature("Vampire Demon", 4, 3, List.of(CardColor.WHITE, CardColor.BLACK),
+                                CardSubtype.VAMPIRE, CardSubtype.DEMON)
+                                .withKeywords(Keyword.FLYING)
                 ),
                 "{5}{B}{B}, Sacrifice this enchantment: Create a 4/3 white and black Vampire Demon creature token with flying."
         ));

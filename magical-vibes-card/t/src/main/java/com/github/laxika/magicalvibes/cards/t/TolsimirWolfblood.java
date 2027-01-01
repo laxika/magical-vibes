@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -31,11 +30,9 @@ public class TolsimirWolfblood extends Card {
         // {T}: Create Voja, a legendary 2/2 green and white Wolf creature token.
         addActivatedAbility(new ActivatedAbility(
                 true, null,
-                List.of(new CreateTokenEffect(
-                        CardType.CREATURE, 1, "Voja", 2, 2,
-                        CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.WHITE),
-                        List.of(CardSubtype.WOLF), Set.of(), Set.of(),
-                        false, false, List.of(), List.of(), false, false, true, 0, Set.of())),
+                List.of(CreateTokenEffect.creature("Voja", 2, 2, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.WOLF)
+                        .legendary()),
                 "{T}: Create Voja, a legendary 2/2 green and white Wolf creature token."));
     }
 }

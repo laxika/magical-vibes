@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredica
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "11")
 @CardRegistration(set = "DSC", collectorNumber = "42")
@@ -28,10 +27,9 @@ public class SoaringLightbringer extends Card {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.FLYING, Subjects.otherCreaturesYouControl(), enchantmentCreature));
 
-        CreateTokenEffect glimmerToken = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Glimmer", 1, 1, CardColor.WHITE, null,
-                List.of(CardSubtype.GLIMMER), Set.of(), Set.of(CardType.ENCHANTMENT),
-                true, false, List.of(), List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect glimmerToken =
+                CreateTokenEffect.creature("Glimmer", 1, 1, CardColor.WHITE, CardSubtype.GLIMMER)
+                        .withTypes(CardType.ENCHANTMENT).tappedAndAttacking();
         addTrigger(Triggers.youAttackPlayer(),
                 glimmerToken.attacking(Subjects.defendingPlayer()));
     }

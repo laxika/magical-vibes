@@ -13,15 +13,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "203")
 public class NurturingBristleback extends Card {
 
     public NurturingBristleback() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Dinosaur", 3, 3, CardColor.GREEN,
-                List.of(CardSubtype.DINOSAUR), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Dinosaur", 3, 3, CardColor.GREEN, CardSubtype.DINOSAUR));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{2}",
                 List.of(new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.FOREST))),

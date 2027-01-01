@@ -35,7 +35,7 @@ import java.util.Set;
 public class CaseOfTheFilchedFalcon extends Card {
 
     public CaseOfTheFilchedFalcon() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(1));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(

@@ -8,22 +8,19 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "5")
 public class MascotExhibition extends Card {
 
     public MascotExhibition() {
         // The three tokens are created by one instruction, so they are one creation event.
-        addSpellEffect(new CreateTokenEffect(
-                1, "Inkling", 2, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.INKLING),
-                Set.of(Keyword.FLYING), Set.of()).withSimultaneousTokens(List.of(
-                new CreateTokenEffect(
-                        "Spirit", 3, 2, CardColor.RED,
-                        Set.of(CardColor.RED, CardColor.WHITE), List.of(CardSubtype.SPIRIT)),
-                new CreateTokenEffect(
-                        "Elemental", 4, 4, CardColor.BLUE,
-                        Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.ELEMENTAL)))));
+        addSpellEffect(
+                CreateTokenEffect.creature("Inkling", 2, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.INKLING)
+                        .withKeywords(Keyword.FLYING)
+                        .withSimultaneousTokens(List.of(
+                CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE), CardSubtype.SPIRIT),
+                CreateTokenEffect.creature("Elemental", 4, 4, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL))));
     }
 }

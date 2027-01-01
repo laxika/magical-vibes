@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 public class BlightsowerThallid extends Card {
 
@@ -18,14 +16,7 @@ public class BlightsowerThallid extends Card {
     }
 
     private static CreateTokenEffect phyrexianSaproling() {
-        return new CreateTokenEffect(
-                "Phyrexian Saproling",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.SAPROLING),
-                Set.of(),
-                Set.of()
-        );
+        return CreateTokenEffect.creature("Phyrexian Saproling", 1, 1, CardColor.GREEN,
+                CardSubtype.PHYREXIAN, CardSubtype.SAPROLING);
     }
 }

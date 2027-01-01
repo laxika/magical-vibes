@@ -16,7 +16,7 @@ public class FleetingMemories extends Card {
 
     public FleetingMemories() {
         // When this enchantment enters, investigate.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(1));
 
         // Whenever you sacrifice a Clue, target player mills three cards.
         addTrigger(Triggers.sacrificed(new PermanentHasSubtypePredicate(CardSubtype.CLUE), ObjectRelation.YOU_CONTROL),

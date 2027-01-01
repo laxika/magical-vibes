@@ -8,21 +8,12 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "156")
 public class TreetopFreedomFighters extends Card {
 
     public TreetopFreedomFighters() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Ally",
-                1,
-                1,
-                CardColor.WHITE,
-                List.of(CardSubtype.ALLY),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY));
     }
 }

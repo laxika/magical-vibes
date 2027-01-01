@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "185")
 @CardRegistration(set = "KHM", collectorNumber = "365")
@@ -44,9 +43,9 @@ public class OldGrowthTroll extends Card {
                 new ActivatedAbility(true, "{1}",
                         List.of(
                                 new SacrificeSelfCost(),
-                                new CreateTokenEffect(1, "Troll Warrior", 4, 4, CardColor.GREEN,
-                                        List.of(CardSubtype.TROLL, CardSubtype.WARRIOR),
-                                        Set.of(Keyword.TRAMPLE), Set.of(), true)),
+                                CreateTokenEffect.creature("Troll Warrior", 4, 4, CardColor.GREEN,
+                                        CardSubtype.TROLL, CardSubtype.WARRIOR)
+                                        .withKeywords(Keyword.TRAMPLE).tapped()),
                         "{1}, {T}, Sacrifice this land: Create a tapped 4/4 green Troll Warrior creature token with trample."),
                 Subjects.attached()));
     }

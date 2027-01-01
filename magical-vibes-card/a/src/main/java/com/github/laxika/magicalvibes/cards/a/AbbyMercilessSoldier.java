@@ -9,16 +9,15 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOpponentGainsControlOfS
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "2202")
 public class AbbyMercilessSoldier extends Card {
 
     public AbbyMercilessSoldier() {
-        addTrigger(Triggers.youCastThisSpell(), new CreateTokenEffect(
-                new ManaSpentToCast(), "Cordyceps Infected", 1, 1, CardColor.BLACK,
-                List.of(CardSubtype.FUNGUS, CardSubtype.ZOMBIE), Set.of(), Set.of()));
+        addTrigger(Triggers.youCastThisSpell(),
+                CreateTokenEffect.creature("Cordyceps Infected", 1, 1, CardColor.BLACK,
+                        CardSubtype.FUNGUS, CardSubtype.ZOMBIE)
+                        .withAmount(new ManaSpentToCast()));
         addStaticEffect(new ChooseOpponentGainsControlOfSourceEffect());
     }
 }

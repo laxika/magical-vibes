@@ -20,7 +20,7 @@ public class PantherPounce extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1).forController(Subjects.targetPlayer()));
+                .addSpellEffect(CreateTokenEffect.investigate(1).forController(Subjects.targetPlayer()));
 
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(1, 0))

@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.DevourEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALA", collectorNumber = "140")
 @CardRegistration(set = "PC2", collectorNumber = "68")
@@ -32,15 +30,8 @@ public class Mycoloth extends Card {
 
         // At the beginning of your upkeep, create a 1/1 green Saproling creature token
         // for each +1/+1 counter on this creature.
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect(
-                new CountersOnSource(CounterType.PLUS_ONE_PLUS_ONE),
-                "Saproling",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                        .withAmount(new CountersOnSource(CounterType.PLUS_ONE_PLUS_ONE)));
     }
 }

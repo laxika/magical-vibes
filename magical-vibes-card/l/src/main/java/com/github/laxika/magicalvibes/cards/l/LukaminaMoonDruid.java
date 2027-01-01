@@ -217,7 +217,6 @@ public class LukaminaMoonDruid extends Card {
     }
 
     private static CreateTokenEffect wolfTokenEffect() {
-        return new CreateTokenEffect("Wolf", 2, 2, CardColor.GREEN,
-                List.of(com.github.laxika.magicalvibes.model.CardSubtype.WOLF), Set.of(), Set.of());
+        return CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, com.github.laxika.magicalvibes.model.CardSubtype.WOLF);
     }
 }

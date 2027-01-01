@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "6")
 public class BornToDrive extends Card {
@@ -47,16 +46,8 @@ public class BornToDrive extends Card {
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,
                 "{2}{W}",
-                List.of(new CreateTokenEffect(
-                        2,
-                        "Pilot",
-                        1,
-                        1,
-                        null,
-                        List.of(CardSubtype.PILOT),
-                        Set.of(),
-                        Set.of(),
-                        List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2, true))))),
+                List.of(CreateTokenEffect.colorlessCreature("Pilot", 1, 1, CardSubtype.PILOT).withAmount(2)
+                        .withAbilities(List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2, true))))),
                 "Channel — {2}{W}, Discard this card: Create two 1/1 colorless Pilot creature tokens with \"This token crews Vehicles as though its power were 2 greater.\""
         ));
     }

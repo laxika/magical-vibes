@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import java.util.List;
 
 @CardRegistration(set = "MKC", collectorNumber = "21")
 @CardRegistration(set = "MKC", collectorNumber = "331")
@@ -24,8 +25,7 @@ public class DetectiveOfTheMonth extends Card {
                 new GrantNonAbilityEffectEffect(new CantBeBlockedEffect(), Subjects.creaturesYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.DETECTIVE))));
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new CreateTokenEffect(1, "Detective", 2, 2, CardColor.WHITE,
-                        java.util.Set.of(CardColor.WHITE, CardColor.BLUE),
-                        java.util.List.of(CardSubtype.DETECTIVE)));
+                CreateTokenEffect.creature("Detective", 2, 2, List.of(CardColor.WHITE, CardColor.BLUE),
+                        CardSubtype.DETECTIVE));
     }
 }

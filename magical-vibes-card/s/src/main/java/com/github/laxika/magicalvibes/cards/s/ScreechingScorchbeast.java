@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "49")
 @CardRegistration(set = "PIP", collectorNumber = "332")
@@ -27,9 +25,10 @@ public class ScreechingScorchbeast extends Card {
     public ScreechingScorchbeast() {
         addTrigger(Triggers.attacks(), new GiveRadCountersEffect(2, Subjects.eachPlayer()));
 
-        CreateTokenEffect zombieMutant = new CreateTokenEffect(
-                new EventValue(), "Zombie Mutant", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE, CardSubtype.MUTANT), Set.of(), Set.of());
+        CreateTokenEffect zombieMutant =
+                CreateTokenEffect.creature("Zombie Mutant", 2, 2, CardColor.BLACK,
+                        CardSubtype.ZOMBIE, CardSubtype.MUTANT)
+                        .withAmount(new EventValue());
         addTrigger(new TriggerCondition(Triggers.mills(Triggers.NONLAND, ObjectRelation.ANY)),
                 TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.DO_ONLY_ONCE_EACH_TURN),
                 new MayEffect(

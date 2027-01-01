@@ -7,22 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DOM", collectorNumber = "94")
 public class FungalInfection extends Card {
 
     public FungalInfection() {
         addSpellEffect(BoostEffect.target(-1, -1));
-        addSpellEffect(new CreateTokenEffect(
-                "Saproling",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING),
-                Set.of(),
-                Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING));
     }
 }

@@ -21,7 +21,7 @@ import java.util.List;
 public class AlquistProftMasterSleuth extends Card {
 
     public AlquistProftMasterSleuth() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(1));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

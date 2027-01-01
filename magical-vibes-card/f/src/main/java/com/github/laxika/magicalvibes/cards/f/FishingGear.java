@@ -17,15 +17,12 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "461")
 public class FishingGear extends Card {
 
     public FishingGear() {
-        CreateTokenEffect fish = new CreateTokenEffect("Fish", 1, 1, CardColor.BLUE,
-                List.of(CardSubtype.FISH), Set.of(), Set.of());
+        CreateTokenEffect fish = CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH);
         addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 SequenceEffect.of(
                         ExileTopCardOfOwnLibraryEffect.of(Subjects.triggeringPlayer()),

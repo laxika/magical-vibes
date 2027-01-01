@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOI", collectorNumber = "246")
 public class InvocationOfSaintTraft extends Card {
@@ -24,8 +22,8 @@ public class InvocationOfSaintTraft extends Card {
         // combat."
         target(TargetFilters.creature())
                 .addStaticEffect(new GrantTriggeredAbilityEffect(new TriggeredAbility(Triggers.attacks(),
-                        new CreateTokenEffect(1, "Angel", 4, 4, CardColor.WHITE,
-                                List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), true, true)),
+                        CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                                .withKeywords(Keyword.FLYING).tappedAndAttacking().exiledAtEndOfCombat()),
                         Subjects.attachedCreature()));
     }
 }

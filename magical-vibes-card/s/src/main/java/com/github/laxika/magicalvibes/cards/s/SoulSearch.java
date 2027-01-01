@@ -18,16 +18,15 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "232")
 public class SoulSearch extends Card {
 
     public SoulSearch() {
-        CreateTokenEffect spirit = new CreateTokenEffect(
-                1, "Spirit", 1, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.SPIRIT),
-                Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect spirit =
+                CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING);
         ChooseCardsFromTargetHandEffect choose = new ChooseCardsFromTargetHandEffect(
                 1, List.of(CardType.LAND), HandChoiceDestination.EXILE);
 

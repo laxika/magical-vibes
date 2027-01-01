@@ -25,7 +25,8 @@ public class BackFromTheBrink extends Card {
                 List.of(
                         ExileCardsFromGraveyardCost.one(CardType.CREATURE)
                                 .with(OneCardRider.PAY_ITS_MANA_COST).imprinting(),
-                        CreateTokenCopyOfCardEffect.of(Subjects.exiledAsCost(), new CreateTokenCopyOfTargetPermanentEffect())
+                        CreateTokenCopyOfCardEffect.of(Subjects.exiledAsCost(),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget())
                 ),
                 "Exile a creature card from your graveyard and pay its mana cost: Create a token that's a copy of that card. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

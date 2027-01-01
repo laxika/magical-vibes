@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "6")
 public class ClarionSpirit extends Card {
@@ -17,7 +15,7 @@ public class ClarionSpirit extends Card {
     public ClarionSpirit() {
         // Whenever you cast your second spell each turn, create a 1/1 white Spirit creature token with flying.
         addTrigger(Triggers.youCastSpell().nthThisTurn(2),
-                new CreateTokenEffect("Spirit", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING));
     }
 }

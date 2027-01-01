@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EXO", collectorNumber = "14")
 @CardRegistration(set = "TPR", collectorNumber = "24")
@@ -22,8 +20,8 @@ public class PegasusStampede extends Card {
 
     public PegasusStampede() {
         addStaticEffect(new BuybackEffect(new PermanentIsLandPredicate(), "a land"));
-        addSpellEffect(new CreateTokenEffect("Pegasus", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.PEGASUS), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Pegasus", 1, 1, CardColor.WHITE, CardSubtype.PEGASUS)
+                .withKeywords(Keyword.FLYING));
         addSpellEffect(new ConditionalEffect(new BuybackPaid(), ReturnToHandEffect.selfSpell()));
     }
 }

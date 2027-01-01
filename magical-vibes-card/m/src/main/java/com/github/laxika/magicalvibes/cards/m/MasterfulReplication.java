@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M20", collectorNumber = "65")
 @CardRegistration(set = "MOC", collectorNumber = "227")
@@ -28,8 +27,8 @@ public class MasterfulReplication extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create two 3/3 colorless Golem artifact creature tokens",
-                        new CreateTokenEffect(2, "Golem", 3, 3, null,
-                                List.of(CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT))),
+                        CreateTokenEffect.colorlessCreature("Golem", 3, 3, CardSubtype.GOLEM).withAmount(2)
+                                .withTypes(CardType.ARTIFACT)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Choose target artifact you control. Each other artifact you control becomes a copy of that artifact until end of turn",
                         new EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffect(

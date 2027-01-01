@@ -11,16 +11,14 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHC", collectorNumber = "48")
 public class EyeblightCullers extends Card {
 
     public EyeblightCullers() {
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
-                new CreateTokenEffect(3, "Elf Warrior", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR)
+                        .withAmount(3),
                 new MillEffect(3, Subjects.you())));
     }
 }

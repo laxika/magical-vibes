@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StaticAbility;
@@ -18,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "207")
 public class LukkaBoundToRuin extends Card {
@@ -35,27 +33,9 @@ public class LukkaBoundToRuin extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -1,
-                List.of(new CreateTokenEffect(
-                        CardType.CREATURE,
-                        1,
-                        "Phyrexian Beast",
-                        3,
-                        3,
-                        CardColor.GREEN,
-                        null,
-                        List.of(CardSubtype.PHYREXIAN, CardSubtype.BEAST),
-                        Set.of(Keyword.TOXIC),
-                        Set.of(),
-                        false,
-                        false,
-                        List.of(StaticAbility.of(new ToxicEffect(1))),
-                        List.of(),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Phyrexian Beast", 3, 3, CardColor.GREEN,
+                        CardSubtype.PHYREXIAN, CardSubtype.BEAST)
+                        .withKeywords(Keyword.TOXIC).withAbilities(List.of(StaticAbility.of(new ToxicEffect(1))))),
                 "-1: Create a 3/3 green Phyrexian Beast creature token with toxic 1."
         ));
 

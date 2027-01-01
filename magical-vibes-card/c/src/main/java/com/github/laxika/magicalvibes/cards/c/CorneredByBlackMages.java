@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "93")
 public class CorneredByBlackMages extends Card {
@@ -36,8 +35,7 @@ public class CorneredByBlackMages extends Card {
                 new TriggeredAbility(Triggers.youCastSpell()
                                 .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                         DealDamageEffect.to(Subjects.eachOpponent(), 1)));
-        addSpellEffect(new CreateTokenEffect(
-                1, "Wizard", 0, 1, CardColor.BLACK,
-                List.of(CardSubtype.WIZARD), Set.of(), Set.of(), tokenEffects));
+        addSpellEffect(CreateTokenEffect.creature("Wizard", 0, 1, CardColor.BLACK, CardSubtype.WIZARD)
+                .withAbilities(tokenEffects));
     }
 }

@@ -21,20 +21,19 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMC", collectorNumber = "2")
 @CardRegistration(set = "DMC", collectorNumber = "50")
 public class JaredCarthalion extends Card {
 
-    private static final Set<CardColor> ALL_COLORS = Set.of(
+    private static final List<CardColor> ALL_COLORS = List.of(
             CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN);
 
     public JaredCarthalion() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect(1, "Kavu", 3, 3, null, ALL_COLORS,
-                        List.of(CardSubtype.KAVU), Set.of(Keyword.TRAMPLE), Set.of())),
+                List.of(CreateTokenEffect.creature("Kavu", 3, 3, ALL_COLORS, CardSubtype.KAVU)
+                        .withKeywords(Keyword.TRAMPLE)),
                 "+1: Create a 3/3 Kavu creature token with trample that's all colors."
         ));
 

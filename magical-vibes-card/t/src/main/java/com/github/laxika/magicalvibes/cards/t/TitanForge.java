@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MBS", collectorNumber = "141")
 @CardRegistration(set = "EOC", collectorNumber = "146")
@@ -32,8 +31,8 @@ public class TitanForge extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(3, CounterType.CHARGE),
-                        new CreateTokenEffect("Golem", 9, 9, null,
-                                List.of(CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Golem", 9, 9, CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT)
                 ),
                 "{T}, Remove three charge counters from Titan Forge: Create a 9/9 colorless Golem artifact creature token."
         ));

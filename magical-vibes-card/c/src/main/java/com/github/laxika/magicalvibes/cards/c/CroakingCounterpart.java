@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -25,8 +26,9 @@ public class CroakingCounterpart extends Card {
                         new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.FROG))
                 )),
                 "Target must be a non-Frog creature"
-        )).addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.withCreatureSubtypeOverride(
-                        List.of(CardSubtype.FROG), CardColor.GREEN, 1, 1));
+        )).addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                .except(CopyExceptions.withBasePowerToughness(1, 1).alsoOfCreatureTypes(CardSubtype.FROG)
+                .alsoOfColor(CardColor.GREEN)));
         addCastingOption(new FlashbackCast("{3}{G}{U}"));
     }
 }

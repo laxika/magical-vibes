@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "154")
 public class TwistedFealty extends Card {
@@ -39,27 +38,9 @@ public class TwistedFealty extends Card {
     }
 
     private static CreateTokenEffect wickedRoleToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Wicked",
-                0,
-                0,
-                null,
-                null,
-                List.of(CardSubtype.AURA, CardSubtype.ROLE),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Wicked", CardSubtype.AURA, CardSubtype.ROLE)
+                .withAbilities(List.of(
                         StaticAbility.of(new StaticBoostEffect(1, 1, Subjects.attachedCreature())),
-                        new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new LoseLifeEffect(1, Subjects.eachOpponent()))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.<Keyword>of());
+                        new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new LoseLifeEffect(1, Subjects.eachOpponent()))));
     }
 }

@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class GenerousPlunderer extends Card {
 
     public GenerousPlunderer() {
-        CreateTokenEffect opponentsTreasure = CreateTokenEffect.ofTreasureToken(1).withTapped(true)
+        CreateTokenEffect opponentsTreasure = CreateTokenEffect.ofTreasureToken(1).tapped()
                 .forController(Subjects.targetPlayer());
         target(new PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent")).bindEffect(opponentsTreasure);

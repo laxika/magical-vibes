@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "5")
 @CardRegistration(set = "40K", collectorNumber = "169")
@@ -33,9 +32,9 @@ public class ImotekhTheStormlord extends Card {
     public ImotekhTheStormlord() {
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(Triggers.ARTIFACT, ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE,
-                new CreateTokenEffect(2, "Necron Warrior", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.NECRON, CardSubtype.WARRIOR), Set.of(),
-                        Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.creature("Necron Warrior", 2, 2, CardColor.BLACK,
+                        CardSubtype.NECRON, CardSubtype.WARRIOR)
+                        .withAmount(2).withTypes(CardType.ARTIFACT));
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(

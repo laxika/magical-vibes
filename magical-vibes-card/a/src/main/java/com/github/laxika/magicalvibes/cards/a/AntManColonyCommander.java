@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "201")
 public class AntManColonyCommander extends Card {
@@ -31,7 +29,6 @@ public class AntManColonyCommander extends Card {
     }
 
     private static CreateTokenEffect insectToken() {
-        return new CreateTokenEffect(
-                "Insect", 1, 1, CardColor.GREEN, List.of(CardSubtype.INSECT), Set.of(), Set.of());
+        return CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT);
     }
 }

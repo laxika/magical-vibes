@@ -20,17 +20,16 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "125")
 @CardRegistration(set = "THB", collectorNumber = "264")
 @CardRegistration(set = "CMM", collectorNumber = "204")
 public class AnaxHardenedInTheForge extends Card {
 
-    private static final CreateTokenEffect SATYR_TOKEN = new CreateTokenEffect(
-            new FixedIfCondition(Conditions.eventValueAtLeast(4), 2, 1), "Satyr", 1, 1,
-            CardColor.RED, List.of(CardSubtype.SATYR), Set.of(), Set.of())
-            .withTokenEffects(List.of(StaticAbility.of(new CantBlockEffect())));
+    private static final CreateTokenEffect SATYR_TOKEN =
+            CreateTokenEffect.creature("Satyr", 1, 1, CardColor.RED, CardSubtype.SATYR)
+                    .withAmount(new FixedIfCondition(Conditions.eventValueAtLeast(4), 2, 1))
+                    .withAbilities(List.of(StaticAbility.of(new CantBlockEffect())));
 
     public AnaxHardenedInTheForge() {
         addStaticEffect(new SetPowerToughnessToAmountEffect(

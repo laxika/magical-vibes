@@ -15,8 +15,8 @@ public class GrubNotoriousAuntie extends Card {
 
     public GrubNotoriousAuntie() {
         addTrigger(Triggers.attacks(), new MayEffect(
-                new BlightEffect(1, new CreateTokenCopyOfTargetPermanentEffect(false, false, true, true)
-                        .withSubject(Subjects.thisWay(StepKind.CHOOSE))),
+                new BlightEffect(1, CreateTokenCopyOfTargetPermanentEffect.of(Subjects.thisWay(StepKind.CHOOSE))
+                        .tappedAndAttacking().sacrificedAtNextEndStep()),
                 "Blight 1 to create a tapped and attacking token copy of that creature?"));
 
         addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU),

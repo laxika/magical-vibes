@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.SetAllOwnCreaturesBasePowerTo
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M21", collectorNumber = "191")
 @CardRegistration(set = "M21", collectorNumber = "376")
@@ -25,8 +24,7 @@ public class JolraelMwonvuliRecluse extends Card {
 
     public JolraelMwonvuliRecluse() {
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new CreateTokenEffect("Cat", 2, 2, CardColor.GREEN,
-                        List.of(CardSubtype.CAT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Cat", 2, 2, CardColor.GREEN, CardSubtype.CAT));
 
         CardsInHand cardsInHand = new CardsInHand(CountScope.CONTROLLER);
         addActivatedAbility(new ActivatedAbility(

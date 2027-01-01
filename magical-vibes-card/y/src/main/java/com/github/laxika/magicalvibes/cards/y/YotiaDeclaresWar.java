@@ -33,9 +33,8 @@ public class YotiaDeclaresWar extends Card {
     public YotiaDeclaresWar() {
         addStaticEffect(new ReadAheadEffect(false));
 
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                1, "Ornithopter", 0, 2, null,
-                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.colorlessCreature("Ornithopter", 0, 2, CardSubtype.THOPTER)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING));
 
         // "When you do" triggers even when no artifact was tapped, and deals 0 damage (the card's ruling).
         addTrigger(Triggers.chapter(2), SequenceEffect.of(

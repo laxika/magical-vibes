@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 public class WestvaleCultLeader extends Card {
 
@@ -22,8 +21,7 @@ public class WestvaleCultLeader extends Card {
         addStaticEffect(new SetPowerToughnessToAmountEffect(creaturesYouControl, creaturesYouControl));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                new CreateTokenEffect(1, "Human Cleric", 1, 1,
-                        CardColor.WHITE, Set.of(CardColor.WHITE, CardColor.BLACK),
-                        List.of(CardSubtype.HUMAN, CardSubtype.CLERIC)));
+                CreateTokenEffect.creature("Human Cleric", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.HUMAN, CardSubtype.CLERIC));
     }
 }

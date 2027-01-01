@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 /** Fuss // Bother, a split spell with one mode for each half. */
 @CardRegistration(set = "MKM", collectorNumber = "248")
@@ -26,15 +25,8 @@ public class FussBother extends Card {
         CardEffect fuss = PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentIsAttackingPredicate())));
-        CardEffect bother = new CreateTokenEffect(
-                3,
-                "Thopter",
-                1,
-                1,
-                null,
-                List.of(CardSubtype.THOPTER),
-                Set.of(Keyword.FLYING),
-                Set.of(CardType.ARTIFACT));
+        CardEffect bother = CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withAmount(3)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING);
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

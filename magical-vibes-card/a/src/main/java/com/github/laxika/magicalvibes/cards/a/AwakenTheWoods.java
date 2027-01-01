@@ -8,17 +8,14 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "170")
 @CardRegistration(set = "SOA", collectorNumber = "49")
 public class AwakenTheWoods extends Card {
 
     public AwakenTheWoods() {
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE, new XValue(), "Forest Dryad", 1, 1,
-                CardColor.GREEN, null, List.of(CardSubtype.FOREST, CardSubtype.DRYAD), Set.of(), Set.of(CardType.LAND),
-                false, false, List.of(), List.of(), false, false, false, 0, Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Forest Dryad", 1, 1, CardColor.GREEN, CardSubtype.FOREST, CardSubtype.DRYAD)
+                        .withAmount(new XValue()).withTypes(CardType.LAND));
     }
 }

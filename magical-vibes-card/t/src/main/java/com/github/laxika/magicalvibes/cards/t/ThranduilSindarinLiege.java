@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "166")
 public class ThranduilSindarinLiege extends Card {
@@ -26,8 +24,7 @@ public class ThranduilSindarinLiege extends Card {
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.ELF)));
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Elf", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.ELF), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Elf", 1, 1, CardColor.GREEN, CardSubtype.ELF));
     }
 
     @Override

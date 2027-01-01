@@ -9,14 +9,12 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "215")
 public class GremlinTamer extends Card {
 
     public GremlinTamer() {
-        CreateTokenEffect gremlin = new CreateTokenEffect(
-                "Gremlin", 1, 1, CardColor.RED, List.of(CardSubtype.GREMLIN), Set.of(), Set.of());
+        CreateTokenEffect gremlin = CreateTokenEffect.creature("Gremlin", 1, 1, CardColor.RED, CardSubtype.GREMLIN);
         addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), gremlin);
     }

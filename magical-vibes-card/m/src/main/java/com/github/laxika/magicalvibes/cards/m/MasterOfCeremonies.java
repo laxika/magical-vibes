@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NCC", collectorNumber = "18")
 @CardRegistration(set = "NCC", collectorNumber = "119")
@@ -29,8 +28,9 @@ public class MasterOfCeremonies extends Card {
         PlayerSubject money = Subjects.playersWhoChose(MONEY);
         PlayerSubject friends = Subjects.playersWhoChose(FRIENDS);
         PlayerSubject secrets = Subjects.playersWhoChose(SECRETS);
-        CreateTokenEffect citizen = new CreateTokenEffect(1, "Citizen", 1, 1, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN));
+        CreateTokenEffect citizen =
+                CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.CITIZEN);
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 ChooseOptionEffect.each(Subjects.eachOpponent(), MONEY, FRIENDS, SECRETS),

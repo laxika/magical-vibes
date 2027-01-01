@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -25,15 +26,15 @@ public class MythosOfIlluna extends Card {
         FightEffect fightEffect = FightEffect.fightsTarget(Subjects.triggeringOrSource());
         TriggerOptions ifCreature = TriggerOptions.DEFAULT.withInterveningIf(new SourceIsCreature());
         CreateTokenCopyOfTargetPermanentEffect enhancedCopy =
-                CreateTokenCopyOfTargetPermanentEffect.withAdditionalEffects(
-                        false, List.of(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS), ifCreature,
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                        .except(CopyExceptions.withAbilities(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS), ifCreature,
                                 fightEffect)));
 
         target(TargetFilters.permanent()).addSpellEffect(new ConditionalReplacementEffect(
                 new AllConditions(List.of(
                         Conditions.spentToCast(ManaColor.RED),
                         Conditions.spentToCast(ManaColor.GREEN))),
-                new CreateTokenCopyOfTargetPermanentEffect(), enhancedCopy));
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget(), enhancedCopy));
         target(TargetFilters.creatureAnOpponentControls(), 0, 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), ifCreature, fightEffect);
     }

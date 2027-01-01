@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "235")
 public class SmokyLoungeMistySalon extends Card {
@@ -40,8 +39,7 @@ public class SmokyLoungeMistySalon extends Card {
 
         DynamicAmount unlockedDoors = new UnlockedRoomDoorsCount(CountScope.CONTROLLER);
         addTrigger(Triggers.doorUnlocked(1),
-                new CreateTokenEffect(
-                        "Spirit", unlockedDoors, unlockedDoors, CardColor.BLUE,
-                        List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Spirit", unlockedDoors, CardColor.BLUE, CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING));
     }
 }

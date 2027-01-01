@@ -25,9 +25,8 @@ import java.util.Set;
 public class BaxterStockman extends Card {
 
     public BaxterStockman() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Robot", 1, 1, null,
-                List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Robot", 1, 1, CardSubtype.ROBOT).withTypes(CardType.ARTIFACT));
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(

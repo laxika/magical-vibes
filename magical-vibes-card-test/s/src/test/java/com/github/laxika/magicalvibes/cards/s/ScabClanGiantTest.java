@@ -110,8 +110,8 @@ class ScabClanGiantTest extends BaseCardTest {
         Card giant = new ScabClanGiant();
         harness.setGraveyard(player1, List.of(giant));
         Card spell = new DreadReturn();
-        spell.addSpellEffect(new CreateTokenEffect("Spirit", 1, 1, null, List.of(CardSubtype.SPIRIT), Set.of(),
-                Set.of()).forController(Subjects.eachOpponent()));
+        spell.addSpellEffect(CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT)
+                .forController(Subjects.eachOpponent()));
         harness.setHand(player1, List.of(spell));
         harness.addMana(player1, ManaColor.BLACK, 4);
 

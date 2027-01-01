@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
@@ -20,8 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "83")
 public class FaceYourself extends Card {
@@ -37,9 +36,9 @@ public class FaceYourself extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
-        )).addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(), Set.of(), null, null, Map.of(), false, false, false, false, false, false,
-                null, Set.of(Keyword.HASTE), false, List.of(sacrificeUnlessPlaneswalker))
-                .withSubject(Subjects.controlledBy(Subjects.targetPlayer(), new PermanentIsCreaturePredicate())));
+        )).addSpellEffect(
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.controlledBy(Subjects.targetPlayer(), new PermanentIsCreaturePredicate()))
+                        .except(CopyExceptions.withKeywords(Keyword.HASTE)
+                        .alsoWithAbilities(sacrificeUnlessPlaneswalker)));
     }
 }

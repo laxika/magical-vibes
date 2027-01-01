@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.Set;
-import java.util.List;
 
 @CardRegistration(set = "THB", collectorNumber = "7")
 public class CommandingPresence extends Card {
@@ -24,8 +23,8 @@ public class CommandingPresence extends Card {
                 .addStaticEffect(new StaticBoostEffect(2, 2, Set.of(Keyword.FIRST_STRIKE), Subjects.attachedCreature()))
                 .addStaticEffect(new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                        new CreateTokenEffect("Human Soldier", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                                CardSubtype.HUMAN, CardSubtype.SOLDIER)),
                         Subjects.attachedCreature()));
     }
 }

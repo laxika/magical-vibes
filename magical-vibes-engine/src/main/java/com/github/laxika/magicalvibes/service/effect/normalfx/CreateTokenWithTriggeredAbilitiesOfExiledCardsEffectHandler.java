@@ -52,8 +52,8 @@ public class CreateTokenWithTriggeredAbilitiesOfExiledCardsEffectHandler impleme
         if (amount <= 0) {
             return;
         }
-        int power = amountEvaluationService.evaluate(gameData, tokenEffect.token().power(), context);
-        int toughness = amountEvaluationService.evaluate(gameData, tokenEffect.token().toughness(), context);
+        int power = amountEvaluationService.evaluate(gameData, tokenEffect.token().profile().power(), context);
+        int toughness = amountEvaluationService.evaluate(gameData, tokenEffect.token().profile().toughness(), context);
 
         entry.getCreatedPermanentIds().addAll(permanentControlSupport.applyCreateToken(
                 gameData,

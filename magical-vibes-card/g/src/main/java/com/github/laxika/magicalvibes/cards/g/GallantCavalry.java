@@ -9,17 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M19", collectorNumber = "12")
 public class GallantCavalry extends Card {
 
     public GallantCavalry() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Knight", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.KNIGHT),
-                Set.of(Keyword.VIGILANCE), Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                        .withKeywords(Keyword.VIGILANCE));
     }
 }

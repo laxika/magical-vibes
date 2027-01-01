@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SHM", collectorNumber = "231")
 public class MercyKilling extends Card {
@@ -21,10 +20,9 @@ public class MercyKilling extends Card {
         // couldn't be (the tokens don't depend on the sacrifice).
         target(TargetFilters.creature())
                 .addSpellEffect(new SacrificeSelfEffect(Subjects.target(), Subjects.controllerOf(Subjects.target())))
-                .addSpellEffect(new CreateTokenEffect(1, "Elf Warrior", 1, 1, CardColor.GREEN,
-                        Set.of(CardColor.GREEN, CardColor.WHITE),
-                        List.of(CardSubtype.ELF, CardSubtype.WARRIOR))
-                        .withAmount(new TargetPower())
-                        .forController(Subjects.controllerOf(Subjects.target())));
+                .addSpellEffect(
+                        CreateTokenEffect.creature("Elf Warrior", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                                CardSubtype.ELF, CardSubtype.WARRIOR)
+                                .withAmount(new TargetPower()).forController(Subjects.controllerOf(Subjects.target())));
     }
 }

@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALL", collectorNumber = "2a")
 @CardRegistration(set = "ALL", collectorNumber = "2b")
@@ -17,7 +15,7 @@ public class ErrandOfDuty extends Card {
 
     public ErrandOfDuty() {
         // Create a 1/1 white Knight creature token with banding.
-        addSpellEffect(new CreateTokenEffect("Knight", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.KNIGHT), Set.of(Keyword.BANDING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Knight", 1, 1, CardColor.WHITE, CardSubtype.KNIGHT)
+                .withKeywords(Keyword.BANDING));
     }
 }

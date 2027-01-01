@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "134")
 @CardRegistration(set = "LCI", collectorNumber = "321")
@@ -28,8 +26,7 @@ public class BonehoardDracosaur extends Card {
                 new ExileTopCardMayPlayThisTurnEffect(2, false),
                 new ConditionalEffect(
                         HappenedThisWay.toACard(StepKind.EXILE, new CardTypePredicate(CardType.LAND)),
-                        new CreateTokenEffect("Dinosaur", 3, 1, CardColor.RED,
-                                List.of(CardSubtype.DINOSAUR), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Dinosaur", 3, 1, CardColor.RED, CardSubtype.DINOSAUR)),
                 new ConditionalEffect(
                         HappenedThisWay.toACard(StepKind.EXILE,
                                 new CardNotPredicate(new CardTypePredicate(CardType.LAND))),

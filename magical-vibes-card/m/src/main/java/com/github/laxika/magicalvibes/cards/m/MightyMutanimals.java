@@ -11,16 +11,14 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "21")
 public class MightyMutanimals extends Card {
 
     public MightyMutanimals() {
         // When this creature enters, create a 2/2 red Mutant creature token.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Mutant", 2, 2, CardColor.RED, List.of(CardSubtype.MUTANT), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Mutant", 2, 2, CardColor.RED, CardSubtype.MUTANT));
 
         // Whenever another creature you control enters, put a +1/+1 counter on target creature you control.
         target(TargetFilters.creatureYouControl())

@@ -16,6 +16,6 @@ public class FunnelWebRecluse extends Card {
         // investigate.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Morbid()),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

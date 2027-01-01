@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AA3", collectorNumber = "13")
 public class GutTrueSoulZealot extends Card {
@@ -40,8 +39,8 @@ public class GutTrueSoulZealot extends Card {
                 SequenceEffect.of(
                         new SacrificePermanentsEffect(1, anotherCreatureOrArtifact, Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.sacrificed(),
-                                new CreateTokenEffect(1, "Skeleton", 4, 1, CardColor.BLACK,
-                                List.of(CardSubtype.SKELETON), Set.of(Keyword.MENACE), true, false))),
+                                CreateTokenEffect.creature("Skeleton", 4, 1, CardColor.BLACK, CardSubtype.SKELETON)
+                                        .withKeywords(Keyword.MENACE).tappedAndAttacking())),
                 "Sacrifice another creature or artifact?"));
     }
 }

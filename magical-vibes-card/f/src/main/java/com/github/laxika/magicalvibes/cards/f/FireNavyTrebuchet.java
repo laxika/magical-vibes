@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensAttackingEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "100")
 public class FireNavyTrebuchet extends Card {
@@ -18,11 +16,8 @@ public class FireNavyTrebuchet extends Card {
     public FireNavyTrebuchet() {
         addTrigger(Triggers.youAttack(), new CreateTokensAttackingEffect(
                 1,
-                new CreateTokenEffect(
-                        CardType.CREATURE, 1, "Ballistic Boulder", 2, 1,
-                        null, null, List.of(CardSubtype.CONSTRUCT),
-                        Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT),
-                        true, false, List.of(), List.of(), false, false, false, 0, Set.of()),
+                CreateTokenEffect.colorlessCreature("Ballistic Boulder", 2, 1, CardSubtype.CONSTRUCT)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING).tappedAndAttacking(),
                 true));
     }
 }

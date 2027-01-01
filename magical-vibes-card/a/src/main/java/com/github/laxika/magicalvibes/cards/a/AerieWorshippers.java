@@ -10,16 +10,14 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BNG", collectorNumber = "30")
 public class AerieWorshippers extends Card {
 
     public AerieWorshippers() {
         addTrigger(Triggers.becomesUntapped(),
-                UnlessPaysEffect.youMayPay("{2}{U}", new CreateTokenEffect(
-                        "Bird", 2, 2, CardColor.BLUE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of(CardType.ENCHANTMENT))).withPrompt("Pay {2}{U} to create a 2/2 blue Bird enchantment creature token?"));
+                UnlessPaysEffect.youMayPay("{2}{U}",
+                        CreateTokenEffect.creature("Bird", 2, 2, CardColor.BLUE, CardSubtype.BIRD)
+                                .withTypes(CardType.ENCHANTMENT).withKeywords(Keyword.FLYING)).withPrompt("Pay {2}{U} to create a 2/2 blue Bird enchantment creature token?"));
     }
 }

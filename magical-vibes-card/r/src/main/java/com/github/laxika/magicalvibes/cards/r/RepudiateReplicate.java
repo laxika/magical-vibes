@@ -29,7 +29,7 @@ public class RepudiateReplicate extends Card {
                 ).withManaCost("{G/U}{G/U}"),
                 new ChooseOneEffect.ChooseOneOption(
                         "Replicate — Create a token that's a copy of target creature you control",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         TargetFilters.creatureYouControl()
                 ).withManaCost("{1}{G}{U}")
         )));

@@ -13,17 +13,15 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C14", collectorNumber = "8")
 @CardRegistration(set = "VOC", collectorNumber = "88")
 public class HallowedSpiritkeeper extends Card {
 
     public HallowedSpiritkeeper() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER),
-                "Spirit", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                        .withAmount(new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER))
+                        .withKeywords(Keyword.FLYING));
     }
 }

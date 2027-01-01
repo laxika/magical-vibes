@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "161")
 @CardRegistration(set = "LCI", collectorNumber = "377")
@@ -26,8 +24,6 @@ public class PoeticIngenuity extends Card {
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                new CreateTokenEffect(
-                        "Dinosaur", 3, 1, CardColor.RED,
-                        List.of(CardSubtype.DINOSAUR), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Dinosaur", 3, 1, CardColor.RED, CardSubtype.DINOSAUR));
     }
 }

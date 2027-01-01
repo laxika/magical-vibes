@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GTC", collectorNumber = "27")
 @CardRegistration(set = "A25", collectorNumber = "37")
@@ -19,14 +17,8 @@ import java.util.Set;
 public class UrbisProtector extends Card {
 
     public UrbisProtector() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Angel",
-                4,
-                4,
-                CardColor.WHITE,
-                List.of(CardSubtype.ANGEL),
-                Set.of(Keyword.FLYING),
-                Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING));
     }
 }

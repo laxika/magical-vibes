@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YBLB", collectorNumber = "28")
 public class RecruitInstructor extends Card {
@@ -37,7 +36,6 @@ public class RecruitInstructor extends Card {
 
         addTrigger(Triggers.becomesTargetOfYourSpellOrAbility(),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                new CreateTokenEffect(1, "Mouse", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.MOUSE), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Mouse", 1, 1, CardColor.WHITE, CardSubtype.MOUSE));
     }
 }

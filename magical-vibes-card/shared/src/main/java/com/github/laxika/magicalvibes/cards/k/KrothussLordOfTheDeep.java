@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /** Back face of {@link RunoStromkirk}. */
 public class KrothussLordOfTheDeep extends Card {
@@ -35,10 +33,8 @@ public class KrothussLordOfTheDeep extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.OCTOPUS),
                 new PermanentHasSubtypePredicate(CardSubtype.SERPENT)
         ));
-        CreateTokenCopyOfTargetPermanentEffect copy = new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(), Set.of(), null, null, Map.of(), false, false, false, true,
-                false, false, null, Set.of(), false, List.of(), List.of(), false, false,
-                new FixedIfCondition(new TargetPermanentMatches(seaMonster), 2, 1), false, Set.of(), true);
+        CreateTokenCopyOfTargetPermanentEffect copy = CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                .withAmount(new FixedIfCondition(new TargetPermanentMatches(seaMonster), 2, 1)).tappedAndAttacking();
 
         target(new PermanentPredicateTargetFilter(
                 anotherAttackingCreature, "Target must be another attacking creature"))

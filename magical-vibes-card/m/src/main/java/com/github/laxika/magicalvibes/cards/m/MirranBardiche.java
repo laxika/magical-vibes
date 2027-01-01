@@ -14,16 +14,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "22")
 public class MirranBardiche extends Card {
 
     public MirranBardiche() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Rebel", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.REBEL), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.creature("Rebel", 2, 2, CardColor.RED, CardSubtype.REBEL)));
         addStaticEffect(new StaticBoostEffect(2, 1, Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{3}{W}"));

@@ -18,7 +18,7 @@ public class ConfrontTheUnknown extends Card {
         PermanentCount cluesYouControl =
                 new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.CLUE), CountScope.CONTROLLER);
         target(TargetFilters.creature())
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1))
+                .addSpellEffect(CreateTokenEffect.investigate(1))
                 .addSpellEffect(BoostEffect.target(cluesYouControl, cluesYouControl));
     }
 }

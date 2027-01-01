@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.TriggeringCardMatches;
 
@@ -28,11 +27,8 @@ public class JensonCarthalionDruidExile extends Card {
                 new ScryEffect(1),
                 new ConditionalEffect(new TriggeringCardMatches(
                         new CardHasExactlyNColorsPredicate(5)),
-                        new CreateTokenEffect(
-                                1, "Angel", 4, 4, CardColor.WHITE,
-                                List.of(CardSubtype.ANGEL),
-                                Set.of(Keyword.FLYING, Keyword.VIGILANCE),
-                                Set.of())));
+                        CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                                .withKeywords(Keyword.FLYING, Keyword.VIGILANCE)));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

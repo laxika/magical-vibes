@@ -31,6 +31,6 @@ public class VillagePillagers extends Card {
                 DealDamageEffect.toEach(Subjects.controlledBy(Subjects.eachPlayer(), opponentsCreatures), 1));
         addTrigger(Triggers.creatureDies(new PermanentHasCountersPredicate(CounterType.ANY),
                         ObjectRelation.OPPONENT_CONTROLS),
-                CreateTokenEffect.ofTreasureToken(1, true));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
     }
 }

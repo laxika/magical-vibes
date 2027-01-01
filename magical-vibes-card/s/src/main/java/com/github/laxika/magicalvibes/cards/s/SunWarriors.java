@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "244")
 public class SunWarriors extends Card {
@@ -28,9 +27,7 @@ public class SunWarriors extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{5}",
-                List.of(new CreateTokenEffect(
-                        1, "Ally", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.ALLY), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY)),
                 "{5}: Create a 1/1 white Ally creature token."
         ));
     }

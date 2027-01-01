@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M12", collectorNumber = "213")
 @CardRegistration(set = "MRD", collectorNumber = "226")
@@ -36,8 +35,8 @@ public class Pentavus extends Card {
                 "{1}",
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect("Pentavite", 1, 1, null,
-                                List.of(CardSubtype.PENTAVITE), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Pentavite", 1, 1, CardSubtype.PENTAVITE)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)
                 ),
                 "{1}, Remove a +1/+1 counter from Pentavus: Create a 1/1 colorless Pentavite artifact creature token with flying."
         ));

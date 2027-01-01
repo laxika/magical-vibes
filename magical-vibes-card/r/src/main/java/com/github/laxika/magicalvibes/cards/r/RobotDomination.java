@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "111")
 public class RobotDomination extends Card {
@@ -36,9 +34,7 @@ public class RobotDomination extends Card {
                 Conditions.countersOnSourceAtLeast(3, CounterType.PLAN)),
                 SequenceEffect.of(
                         new SacrificeSelfEffect(),
-                        new CreateTokenEffect(
-                                3, "Robot", 2, 2, null,
-                                List.of(CardSubtype.ROBOT, CardSubtype.VILLAIN), Set.of(),
-                                Set.of(CardType.ARTIFACT))));
+                        CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT, CardSubtype.VILLAIN)
+                                .withAmount(3).withTypes(CardType.ARTIFACT)));
     }
 }

@@ -13,8 +13,8 @@ import com.github.laxika.magicalvibes.model.filter.PlayerControlsMostCreaturesPr
 public class NoWitnesses extends Card {
 
     public NoWitnesses() {
-        addSpellEffect(CreateTokenEffect.ofClueToken(1).forController(
-                Subjects.matching(Subjects.eachPlayer(), new PlayerControlsMostCreaturesPredicate())));
+        addSpellEffect(CreateTokenEffect.investigate(1)
+                .forController(Subjects.matching(Subjects.eachPlayer(), new PlayerControlsMostCreaturesPredicate())));
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
     }
 }

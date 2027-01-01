@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Origin of the Hulk — {2}{G} Enchantment — Saga.
@@ -25,9 +24,9 @@ public class OriginOfTheHulk extends Card {
 
     public OriginOfTheHulk() {
         // Chapter I: Create a 1/1 green and white Citizen creature token.
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                1, "Citizen", 1, 1, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN)));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.CITIZEN));
 
         // Chapter II: Put two +1/+1 counters on target creature you control.
         target(TargetFilters.creatureYouControl())

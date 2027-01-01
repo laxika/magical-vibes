@@ -67,11 +67,8 @@ public class TezzeretTheSchemer extends Card {
     }
 
     private static CreateTokenEffect etheriumCellToken() {
-        return CreateTokenEffect.ofArtifactToken(
-                1,
-                "Etherium Cell",
-                List.of(),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.artifact("Etherium Cell")
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         null,
                         List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),

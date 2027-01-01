@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M13", collectorNumber = "220")
 @CardRegistration(set = "M14", collectorNumber = "225")
@@ -41,8 +40,8 @@ public class TradingPost extends Card {
         // {1}, {T}, Pay 1 life: Create a 0/1 white Goat creature token.
         addActivatedAbility(new ActivatedAbility(
                 true, "{1}",
-                List.of(new PayLifeCost(1), new CreateTokenEffect("Goat", 0, 1, CardColor.WHITE,
-                        List.of(CardSubtype.GOAT), Set.of(), Set.of())),
+                List.of(new PayLifeCost(1),
+                        CreateTokenEffect.creature("Goat", 0, 1, CardColor.WHITE, CardSubtype.GOAT)),
                 "{1}, {T}, Pay 1 life: Create a 0/1 white Goat creature token."
         ));
 

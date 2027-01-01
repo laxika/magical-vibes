@@ -8,17 +8,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRF", collectorNumber = "75")
 public class MarduStrikeLeader extends Card {
 
     public MarduStrikeLeader() {
         addCastingOption(new AlternateHandCast("{3}{B}"));
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                1, "Warrior", 2, 1, CardColor.BLACK, List.of(CardSubtype.WARRIOR),
-                Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.attacks(),
+                CreateTokenEffect.creature("Warrior", 2, 1, CardColor.BLACK, CardSubtype.WARRIOR));
     }
 }

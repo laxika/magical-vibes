@@ -27,7 +27,7 @@ public class JuneBountyHunter extends Card {
                 "{1}",
                 List.of(
                         SacrificePermanentCost.anotherCreature(),
-                        CreateTokenEffect.ofClueToken(1).withInvestigate(false)
+                        CreateTokenEffect.ofClueToken(1)
                 ),
                 "{1}, Sacrifice another creature: Create a Clue token. Activate only during your turn.",
                 ActivationTimingRestriction.ONLY_DURING_YOUR_TURN

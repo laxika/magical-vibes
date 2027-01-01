@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -21,7 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CSP", collectorNumber = "145")
 @CardRegistration(set = "V16", collectorNumber = "4")
@@ -43,26 +41,9 @@ public class DarkDepths extends Card {
                 "Remove an ice counter from Dark Depths."
         ));
 
-        CreateTokenEffect maritLage = new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Marit Lage",
-                20,
-                20,
-                CardColor.BLACK,
-                null,
-                List.of(CardSubtype.AVATAR),
-                Set.of(Keyword.FLYING, Keyword.INDESTRUCTIBLE),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                true,
-                0,
-                Set.of());
+        CreateTokenEffect maritLage =
+                CreateTokenEffect.creature("Marit Lage", 20, 20, CardColor.BLACK, CardSubtype.AVATAR).legendary()
+                        .withKeywords(Keyword.FLYING, Keyword.INDESTRUCTIBLE);
 
         addTrigger(Triggers.sourceState(new PermanentNotPredicate(new PermanentHasCountersPredicate(CounterType.ICE))),
                 SequenceEffect.of(new SacrificeSelfEffect(),

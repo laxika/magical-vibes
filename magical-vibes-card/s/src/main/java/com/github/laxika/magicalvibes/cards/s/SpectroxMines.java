@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "599")
 public class SpectroxMines extends Card {
@@ -25,8 +23,7 @@ public class SpectroxMines extends Card {
 
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
                 CreateTokenEffect.ofFoodToken(1),
-                new CreateTokenEffect(
-                        "Human Rogue", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.HUMAN, CardSubtype.ROGUE), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Human Rogue", 2, 2, CardColor.BLACK,
+                        CardSubtype.HUMAN, CardSubtype.ROGUE)));
     }
 }

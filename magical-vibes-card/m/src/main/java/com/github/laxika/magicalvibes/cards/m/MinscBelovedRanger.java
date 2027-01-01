@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -19,16 +18,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "227")
 public class MinscBelovedRanger extends Card {
 
     public MinscBelovedRanger() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(CardType.CREATURE, 1, "Boo", 1, 1, CardColor.RED, null,
-                        List.of(CardSubtype.HAMSTER), Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of(),
-                        false, false, List.of(), List.of(), false, false, true, 0, Set.of()));
+                CreateTokenEffect.creature("Boo", 1, 1, CardColor.RED, CardSubtype.HAMSTER).legendary()
+                        .withKeywords(Keyword.TRAMPLE, Keyword.HASTE));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

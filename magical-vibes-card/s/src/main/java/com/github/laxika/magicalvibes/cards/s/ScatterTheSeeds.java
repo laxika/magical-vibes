@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RAV", collectorNumber = "181")
 @CardRegistration(set = "MM2", collectorNumber = "159")
@@ -16,7 +14,7 @@ import java.util.Set;
 public class ScatterTheSeeds extends Card {
 
     public ScatterTheSeeds() {
-        addSpellEffect(new CreateTokenEffect(3, "Saproling", 1, 1,
-                CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                .withAmount(3));
     }
 }

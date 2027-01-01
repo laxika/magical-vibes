@@ -12,15 +12,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "40")
 public class TinkersTote extends Card {
 
     public TinkersTote() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Gnome", 1, 1, null,
-                List.of(CardSubtype.GNOME), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Gnome", 1, 1, CardSubtype.GNOME).withAmount(2)
+                        .withTypes(CardType.ARTIFACT));
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{W}",

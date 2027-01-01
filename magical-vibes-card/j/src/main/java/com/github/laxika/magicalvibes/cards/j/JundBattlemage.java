@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALA", collectorNumber = "106")
 public class JundBattlemage extends Card {
@@ -35,8 +34,7 @@ public class JundBattlemage extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{G}",
-                List.of(new CreateTokenEffect("Saproling", 1, 1,
-                        CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)),
                 "{G}, {T}: Create a 1/1 green Saproling creature token."
         ));
     }

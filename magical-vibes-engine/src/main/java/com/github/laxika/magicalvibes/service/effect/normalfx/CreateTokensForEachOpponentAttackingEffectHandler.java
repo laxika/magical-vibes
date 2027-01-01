@@ -49,8 +49,8 @@ public class CreateTokensForEachOpponentAttackingEffectHandler implements Normal
         if (amount <= 0) {
             return;
         }
-        int power = amountEvaluationService.evaluate(gameData, token.power(), context);
-        int toughness = amountEvaluationService.evaluate(gameData, token.toughness(), context);
+        int power = amountEvaluationService.evaluate(gameData, token.profile().power(), context);
+        int toughness = amountEvaluationService.evaluate(gameData, token.profile().toughness(), context);
 
         for (UUID opponentId : gameData.orderedPlayerIds) {
             if (!gameData.playerIds.contains(opponentId) || opponentId.equals(entry.getControllerId())) {

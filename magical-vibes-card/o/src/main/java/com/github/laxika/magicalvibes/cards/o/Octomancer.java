@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLC", collectorNumber = "37")
 @CardRegistration(set = "BLC", collectorNumber = "69")
@@ -36,11 +35,10 @@ public class Octomancer extends Card {
                         new PermanentIsTokenPredicate(),
                         new PermanentEnteredBattlefieldThisTurnPredicate())),
                 "Target must be a creature token that entered this turn"))
-                .addTrigger(Triggers.endStep(ActivePlayer.ANY), new CreateTokenCopyOfTargetPermanentEffect());
+                .addTrigger(Triggers.endStep(ActivePlayer.ANY), CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 
     private static CreateTokenEffect octopusToken() {
-        return new CreateTokenEffect(
-                "Octopus", 8, 8, CardColor.BLUE, List.of(CardSubtype.OCTOPUS), Set.of(), Set.of());
+        return CreateTokenEffect.creature("Octopus", 8, 8, CardColor.BLUE, CardSubtype.OCTOPUS);
     }
 }

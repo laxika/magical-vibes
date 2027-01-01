@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMP", collectorNumber = "210")
 @CardRegistration(set = "EMA", collectorNumber = "151")
@@ -23,8 +22,7 @@ public class ToothAndClaw extends Card {
                 null,
                 List.of(
                         SacrificePermanentCost.of(2, new PermanentIsCreaturePredicate()),
-                        new CreateTokenEffect(
-                                "Carnivore", 3, 1, CardColor.RED, List.of(CardSubtype.BEAST), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Carnivore", 3, 1, CardColor.RED, CardSubtype.BEAST)
                 ),
                 "Sacrifice two creatures: Create a 3/1 red Beast creature token named Carnivore."
         ));

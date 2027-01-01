@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentBasePowerEqualsPredi
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "6")
 public class PrimoTheUnbounded extends Card {
@@ -29,9 +29,7 @@ public class PrimoTheUnbounded extends Card {
         addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentBasePowerEqualsPredicate(0)),
                 new CreateXTokenWithXCountersEffect(
-                        "Fractal", 0, 0,
-                        CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                        List.of(CardSubtype.FRACTAL),
-                        CounterType.PLUS_ONE_PLUS_ONE, new EventValue()));
+                        CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE), CardSubtype.FRACTAL)
+                        , new EventValue(), CounterType.PLUS_ONE_PLUS_ONE));
     }
 }

@@ -25,7 +25,7 @@ public class DennickPiousApparition extends Card {
                 new TriggerCondition(Triggers.putIntoGraveyardFromAnywhere(Triggers.NONTOKEN_CREATURE,
                         ObjectRelation.OPPONENT_OWNS))),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                List.of(new EffectRegistration(CreateTokenEffect.ofClueToken(1)))));
+                List.of(new EffectRegistration(CreateTokenEffect.investigate(1)))));
 
         // If Dennick would be put into a graveyard from anywhere, exile it instead.
         addStaticEffect(new ExileInsteadOfGraveyardReplacementEffect());

@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZEN", collectorNumber = "191")
 public class TurntimberRanger extends Card {
@@ -27,8 +25,7 @@ public class TurntimberRanger extends Card {
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new MayEffect(
                         SequenceEffect.of(
-                                new CreateTokenEffect("Wolf", 2, 2, CardColor.GREEN,
-                                        List.of(CardSubtype.WOLF), Set.of(), Set.of()),
+                                CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF),
                                 new ConditionalEffect(HappenedThisWay.created(),
                                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE))),
                         "Create a 2/2 green Wolf creature token?"));

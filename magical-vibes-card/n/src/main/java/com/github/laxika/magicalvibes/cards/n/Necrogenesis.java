@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALA", collectorNumber = "181")
 @CardRegistration(set = "MM2", collectorNumber = "181")
@@ -29,8 +28,7 @@ public class Necrogenesis extends Card {
                 List.of(
                         ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
                                 GraveyardSearchScope.ALL_GRAVEYARDS)),
-                        new CreateTokenEffect(1, "Saproling", 1, 1,
-                                CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                 ),
                 "{2}: Exile target creature card from a graveyard. Create a 1/1 green Saproling creature token."
         ));

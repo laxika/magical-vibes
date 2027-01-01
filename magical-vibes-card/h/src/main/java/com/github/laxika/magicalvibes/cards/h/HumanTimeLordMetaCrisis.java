@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.NthChosenPower;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -19,10 +20,8 @@ public class HumanTimeLordMetaCrisis extends Card {
                 ChoosePermanentsEffect.eachChoosesBetween(Subjects.eachPlayer(), 1, 2,
                         Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsCreaturePredicate()),
                         "one or two creatures"),
-                new CreateTokenCopyOfTargetPermanentEffect()
-                        .notLegendary()
-                        .withSubject(Subjects.nthChosenByEach(1))
-                        .forController(Subjects.itsChooser()),
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.nthChosenByEach(1))
+                        .except(CopyExceptions.notLegendary()).forController(Subjects.itsChooser()),
                 new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE,
                         new NthChosenPower(2))
                         .placedByEachController()

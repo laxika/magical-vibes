@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "55")
 public class Knightfisher extends Card {
@@ -22,6 +21,6 @@ public class Knightfisher extends Card {
                                 Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.BIRD))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
-                new CreateTokenEffect("Fish", 1, 1, CardColor.BLUE, List.of(CardSubtype.FISH), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH));
     }
 }

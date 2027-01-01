@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
@@ -20,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "140")
 public class DragonbroodsRelic extends Card {
@@ -43,27 +41,9 @@ public class DragonbroodsRelic extends Card {
                 "{3}{W}{U}{B}{R}{G}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                1,
-                                "Reliquary Dragon",
-                                4,
-                                4,
-                                null,
-                                Set.of(CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN),
-                                List.of(CardSubtype.DRAGON),
-                                Set.of(Keyword.FLYING, Keyword.LIFELINK),
-                                Set.of(),
-                                false,
-                                false,
-                                dragonTokenEffects,
-                                List.of(),
-                                false,
-                                false,
-                                false,
-                                0,
-                                Set.of()
-                        )
+                        CreateTokenEffect.creature("Reliquary Dragon", 4, 4, List.of(CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN),
+                                CardSubtype.DRAGON)
+                                .withKeywords(Keyword.FLYING, Keyword.LIFELINK).withAbilities(dragonTokenEffects)
                 ),
                 "{3}{W}{U}{B}{R}{G}, Sacrifice this artifact: Create a 4/4 Dragon creature token named "
                         + "Reliquary Dragon that's all colors. It has flying, lifelink, and \"When this token "

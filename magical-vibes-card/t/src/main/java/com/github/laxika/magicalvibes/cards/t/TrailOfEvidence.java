@@ -20,6 +20,6 @@ public class TrailOfEvidence extends Card {
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)
                         ))),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

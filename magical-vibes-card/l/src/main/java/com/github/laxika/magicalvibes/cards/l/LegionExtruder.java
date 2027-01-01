@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BIG", collectorNumber = "12")
 public class LegionExtruder extends Card {
@@ -26,8 +25,8 @@ public class LegionExtruder extends Card {
                 "{2}",
                 List.of(
                         new SacrificePermanentCost(new PermanentIsArtifactPredicate(), "another artifact"),
-                        new CreateTokenEffect("Golem", 3, 3, null,
-                                List.of(CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Golem", 3, 3, CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT)
                 ),
                 "{2}, {T}, Sacrifice another artifact: Create a 3/3 colorless Golem artifact creature token."
         ));

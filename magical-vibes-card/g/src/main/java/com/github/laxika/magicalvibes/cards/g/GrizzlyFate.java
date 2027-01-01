@@ -9,18 +9,16 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "JUD", collectorNumber = "119")
 @CardRegistration(set = "VMA", collectorNumber = "215")
 public class GrizzlyFate extends Card {
 
     public GrizzlyFate() {
-        CreateTokenEffect twoBears = new CreateTokenEffect(2, "Bear", 2, 2,
-                CardColor.GREEN, List.of(CardSubtype.BEAR), Set.of(), Set.of());
-        CreateTokenEffect fourBears = new CreateTokenEffect(4, "Bear", 2, 2,
-                CardColor.GREEN, List.of(CardSubtype.BEAR), Set.of(), Set.of());
+        CreateTokenEffect twoBears = CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR)
+                .withAmount(2);
+        CreateTokenEffect fourBears = CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR)
+                .withAmount(4);
         addSpellEffect(new ConditionalReplacementEffect(
                 Conditions.cardsInGraveyardAtLeast(7), twoBears, fourBears));
         addCastingOption(new FlashbackCast("{5}{G}{G}"));

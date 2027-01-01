@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "INR", collectorNumber = "157")
 @CardRegistration(set = "EMN", collectorNumber = "130")
@@ -18,8 +17,7 @@ public class HanweirGarrison extends Card {
         // Whenever this creature attacks, create two 1/1 red Human creature tokens
         // that are tapped and attacking.
         // (Melds with Hanweir Battlements.) — meld ability is on Battlements.
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                2, "Human", 1, 1, CardColor.RED, List.of(CardSubtype.HUMAN), true
-        ));
+        addTrigger(Triggers.attacks(), CreateTokenEffect.creature("Human", 1, 1, CardColor.RED, CardSubtype.HUMAN)
+                .withAmount(2).tappedAndAttacking());
     }
 }

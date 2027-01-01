@@ -14,16 +14,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "113")
 @CardRegistration(set = "HOC", collectorNumber = "113")
 public class StoneGiantOfHighPass extends Card {
 
     public StoneGiantOfHighPass() {
-        CreateTokenEffect stoneBoulder = new CreateTokenEffect(
-                "Stone Boulder", 3, 1, null,
-                List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect stoneBoulder = CreateTokenEffect.colorlessCreature("Stone Boulder", 3, 1, CardSubtype.WALL)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.DEFENDER);
         addTrigger(Triggers.enters(ObjectRelation.THIS), stoneBoulder);
         addTrigger(Triggers.attacks(), stoneBoulder);
 

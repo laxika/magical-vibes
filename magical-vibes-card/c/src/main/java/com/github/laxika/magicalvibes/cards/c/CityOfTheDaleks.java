@@ -20,8 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "575")
 public class CityOfTheDaleks extends Card {
@@ -36,8 +34,8 @@ public class CityOfTheDaleks extends Card {
                                 Subjects.targetPlayer()));
 
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(new CreateTokensForEachOpponentAttackingEffect(
-                new CreateTokenEffect("Dalek", 3, 3, CardColor.BLACK,
-                        List.of(CardSubtype.DALEK), Set.of(Keyword.MENACE, Keyword.HASTE),
-                        Set.of(CardType.ARTIFACT))), new SacrificeCreatedPermanentsAtEndStepEffect()));
+                CreateTokenEffect.creature("Dalek", 3, 3, CardColor.BLACK, CardSubtype.DALEK)
+                        .withTypes(CardType.ARTIFACT)
+                        .withKeywords(Keyword.MENACE, Keyword.HASTE)), new SacrificeCreatedPermanentsAtEndStepEffect()));
     }
 }

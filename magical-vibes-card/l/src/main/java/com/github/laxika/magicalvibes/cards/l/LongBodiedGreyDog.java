@@ -10,6 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class LongBodiedGreyDog extends Card {
 
     public LongBodiedGreyDog() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofTappedTreasureToken(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofTreasureToken(1).tapped());
     }
 }

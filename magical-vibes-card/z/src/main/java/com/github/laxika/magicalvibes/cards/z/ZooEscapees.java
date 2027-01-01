@@ -19,11 +19,9 @@ import java.util.List;
 public class ZooEscapees extends Card {
 
     public ZooEscapees() {
-        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), CreateTokenEffect.ofArtifactToken(
-                1,
-                "Mutagen",
-                List.of(CardSubtype.MUTAGEN),
-                List.of(new ActivatedAbility(
+        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
+                CreateTokenEffect.artifact("Mutagen", CardSubtype.MUTAGEN)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         "{1}",
                         List.of(

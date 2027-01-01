@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "36")
 @CardRegistration(set = "FIC", collectorNumber = "141")
@@ -24,8 +22,8 @@ public class HermesOverseerOfElpis extends Card {
 
     public HermesOverseerOfElpis() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                new CreateTokenEffect("Bird", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of()));
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.BLUE, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING, Keyword.VIGILANCE));
 
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(

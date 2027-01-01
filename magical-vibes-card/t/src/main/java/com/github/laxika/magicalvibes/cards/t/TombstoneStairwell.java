@@ -22,8 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MIR", collectorNumber = "149")
 public class TombstoneStairwell extends Card {
@@ -37,11 +35,9 @@ public class TombstoneStairwell extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceIsOnBattlefield()),
                 SequenceEffect.of(
-                        new CreateTokenEffect(
-                                new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER),
-                                "Tombspawn", 2, 2, CardColor.BLACK, List.of(CardSubtype.ZOMBIE),
-                                Set.of(Keyword.HASTE), Set.of())
-                                .forController(Subjects.eachPlayer()),
+                        CreateTokenEffect.creature("Tombspawn", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                                .withAmount(new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER))
+                                .withKeywords(Keyword.HASTE).forController(Subjects.eachPlayer()),
                         new LinkCreatedTokensToSourceEffect()));
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY), DestroyTargetPermanentEffect.all(new PermanentCreatedBySourcePredicate(), true));

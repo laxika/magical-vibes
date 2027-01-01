@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "35")
 @CardRegistration(set = "FDN", collectorNumber = "306")
@@ -31,8 +30,8 @@ public class DrakeHatcher extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(3, CounterType.INCUBATION),
-                        new CreateTokenEffect("Drake", 2, 2, CardColor.BLUE,
-                                List.of(CardSubtype.DRAKE), Set.of(Keyword.FLYING), Set.of())
+                        CreateTokenEffect.creature("Drake", 2, 2, CardColor.BLUE, CardSubtype.DRAKE)
+                                .withKeywords(Keyword.FLYING)
                 ),
                 "Remove three incubation counters from this creature: Create a 2/2 blue Drake creature token with flying."
         ));

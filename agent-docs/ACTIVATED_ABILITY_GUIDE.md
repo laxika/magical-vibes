@@ -280,7 +280,7 @@ new ActivatedAbility(loyaltyCost, effects, description)
 
 ```java
 // +1: Create a token
-new ActivatedAbility(+1, List.of(new CreateTokenEffect("Kithkin", 1, 1, CardColor.WHITE, Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.KITHKIN))),
+new ActivatedAbility(+1, List.of(CreateTokenEffect.creature("Kithkin", 1, 1, List.of(CardColor.WHITE, CardColor.GREEN), CardSubtype.KITHKIN)),
     "+1: Create a 1/1 green and white Kithkin creature token.")
 
 // -8: look at the top X cards (X = your life total), put any number of matching ones onto the battlefield, shuffle
@@ -749,7 +749,7 @@ addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
 
 Cards: `GryffsBoon`
 
-**Embalm / Eternalize** ("{cost}, Exile this card from your graveyard: Create a token that's a copy of it, except ... Activate only as a sorcery.") is a graveyard activated ability whose cost exiles the source card. Use `ExileSelfFromGraveyardCost()` (paid at activation, before the ability hits the stack, so it can't be activated twice off the same card) plus `Card.embalmCopy()` / `Card.eternalizeCopy()` (a `CreateTokenCopyOfTargetPermanentEffect` of `source()` with the color, Zombie type and P/T exceptions and `.withoutManaCost()`) for the transformed copy, and `ActivationTimingRestriction.SORCERY_SPEED` (enforced for abilities in every zone by `ActivationLegality`).
+**Embalm / Eternalize** ("{cost}, Exile this card from your graveyard: Create a token that's a copy of it, except ... Activate only as a sorcery.") is a graveyard activated ability whose cost exiles the source card. Use `ExileSelfFromGraveyardCost()` (paid at activation, before the ability hits the stack, so it can't be activated twice off the same card) plus `Card.embalmCopy()` / `Card.eternalizeCopy()` (a `CreateTokenCopyOfTargetPermanentEffect` of `source()` with the color, Zombie type and P/T exceptions and no mana cost) for the transformed copy, and `ActivationTimingRestriction.SORCERY_SPEED` (enforced for abilities in every zone by `ActivationLegality`).
 
 Plain embalm and eternalize are `addEmbalm` / `addEternalize` — pass the cost and the card's own
 creature types, which is the only part of the reminder text that varies between cards (the
@@ -774,7 +774,7 @@ addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
 
 // Eternalize: same shape but a BLACK Zombie with a fixed 4/4 base P/T.
 Card.eternalizeCopy();
-// A different transformation: build the copy profile and end it with .withoutManaCost().ofSource().
+// A different transformation: CreateTokenCopyOfTargetPermanentEffect.sourceCopy().except(...alsoWithoutManaCost()).
 ```
 
 **Scavenge** is `addScavenge("{2}{B}")` (CR 702.97a) — `ExileSelfFromGraveyardCost()` plus

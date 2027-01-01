@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M14", collectorNumber = "2")
 @CardRegistration(set = "SOC", collectorNumber = "132")
@@ -24,7 +22,6 @@ public class AjanisChosen extends Card {
         // If that enchantment is an Aura, you may attach it to the token.
         addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 new CreateTokenAndAttachTriggeringAuraEffect(
-                        new CreateTokenEffect("Cat", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.CAT), Set.of(), Set.of())));
+                        CreateTokenEffect.creature("Cat", 2, 2, CardColor.WHITE, CardSubtype.CAT)));
     }
 }

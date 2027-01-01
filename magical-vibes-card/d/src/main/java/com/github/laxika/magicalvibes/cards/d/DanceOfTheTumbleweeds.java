@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "160")
 public class DanceOfTheTumbleweeds extends Card {
@@ -37,8 +36,8 @@ public class DanceOfTheTumbleweeds extends Card {
                         new SearchLibraryEffect(basicLandOrDesert, LibrarySearchDestination.BATTLEFIELD)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create an X/X green Elemental creature token, where X is the number of lands you control",
-                        new CreateTokenEffect("Elemental", landsYouControl, landsYouControl,
-                                CardColor.GREEN, List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of()))
+                        CreateTokenEffect.creature("Elemental", landsYouControl, CardColor.GREEN,
+                                CardSubtype.ELEMENTAL))
         )));
     }
 }

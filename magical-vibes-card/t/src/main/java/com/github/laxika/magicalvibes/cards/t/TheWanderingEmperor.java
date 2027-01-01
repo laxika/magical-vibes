@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "42")
 public class TheWanderingEmperor extends Card {
@@ -50,15 +49,8 @@ public class TheWanderingEmperor extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -1,
-                List.of(new CreateTokenEffect(
-                        1,
-                        "Samurai",
-                        2,
-                        2,
-                        CardColor.WHITE,
-                        List.of(CardSubtype.SAMURAI),
-                        Set.of(Keyword.VIGILANCE),
-                        Set.of())),
+                List.of(CreateTokenEffect.creature("Samurai", 2, 2, CardColor.WHITE, CardSubtype.SAMURAI)
+                        .withKeywords(Keyword.VIGILANCE)),
                 "\u22121: Create a 2/2 white Samurai creature token with vigilance."));
 
         PermanentAllOfPredicate tappedCreature = new PermanentAllOfPredicate(List.of(

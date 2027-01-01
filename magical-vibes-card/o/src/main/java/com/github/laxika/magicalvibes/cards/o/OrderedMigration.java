@@ -8,16 +8,12 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.BasicLandTypesAmongControlledLands;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INV", collectorNumber = "258")
 public class OrderedMigration extends Card {
 
     public OrderedMigration() {
-        addSpellEffect(new CreateTokenEffect(
-                new BasicLandTypesAmongControlledLands(),
-                "Bird", 1, 1, CardColor.BLUE,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Bird", 1, 1, CardColor.BLUE, CardSubtype.BIRD)
+                .withAmount(new BasicLandTypesAmongControlledLands()).withKeywords(Keyword.FLYING));
     }
 }

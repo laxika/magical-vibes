@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "275")
 public class SaheeliJewelOfAvishkar extends Card {
@@ -27,7 +25,7 @@ public class SaheeliJewelOfAvishkar extends Card {
 
         // Whenever you cast a noncreature spell, create a 1/1 colorless Thopter artifact creature token with flying.
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                new CreateTokenEffect("Thopter", 1, 1, null,
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withTypes(CardType.ARTIFACT)
+                        .withKeywords(Keyword.FLYING));
     }
 }

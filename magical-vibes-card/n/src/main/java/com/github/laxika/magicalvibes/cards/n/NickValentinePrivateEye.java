@@ -20,7 +20,7 @@ public class NickValentinePrivateEye extends Card {
         addStaticEffect(new CantBeBlockedByCreaturesMatchingPredicateEffect(
                         new PermanentNotPredicate(new PermanentIsArtifactPredicate())));
 
-        MayEffect investigate = new MayEffect(CreateTokenEffect.ofClueToken(1), "Investigate?");
+        MayEffect investigate = new MayEffect(CreateTokenEffect.investigate(1), "Investigate?");
         addTrigger(Triggers.creatureDies(
                         new PermanentIsArtifactPredicate(),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),

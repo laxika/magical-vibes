@@ -14,15 +14,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "370")
 public class PhyrexianTriniform extends Card {
 
     public PhyrexianTriniform() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                3, "Phyrexian Golem", 3, 3, null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Phyrexian Golem", 3, 3, CardSubtype.PHYREXIAN, CardSubtype.GOLEM)
+                        .withAmount(3).withTypes(CardType.ARTIFACT));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

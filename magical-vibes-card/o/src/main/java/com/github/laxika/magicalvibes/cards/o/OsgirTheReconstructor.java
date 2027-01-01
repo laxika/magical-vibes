@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -38,7 +37,7 @@ public class OsgirTheReconstructor extends Card {
                         ExileCardsFromGraveyardCost.one(CardType.ARTIFACT)
                                 .with(OneCardRider.ITS_MANA_VALUE_IS_X).imprinting(),
                         CreateTokenCopyOfCardEffect.of(Subjects.exiledAsCost(),
-                                new CreateTokenCopyOfTargetPermanentEffect(new Fixed(2)))),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget().withAmount(2))),
                 "{X}, {T}, Exile an artifact card with mana value X from your graveyard: Create two tokens that are copies of the exiled card. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED));
     }

@@ -27,7 +27,8 @@ public class TasteOfDeath extends Card {
     }
 
     private static CreateTokenEffect foodTokens() {
-        return CreateTokenEffect.ofArtifactToken(3, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD).withAmount(3)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

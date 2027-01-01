@@ -10,17 +10,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMC", collectorNumber = "45")
 @CardRegistration(set = "DMC", collectorNumber = "67")
 public class TobiasDoomedConqueror extends Card {
 
     public TobiasDoomedConqueror() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                new NontokenCreatureDeathsThisTurn(CountScope.CONTROLLER),
-                "Zombie", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                        .withAmount(new NontokenCreatureDeathsThisTurn(CountScope.CONTROLLER)));
     }
 }

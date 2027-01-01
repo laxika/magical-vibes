@@ -38,7 +38,7 @@ public class SyggsCommand extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a token that's a copy of target Merfolk you control",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         merfolkYouControl),
                 new ChooseOneEffect.ChooseOneOption(
                         "Creatures target player controls gain lifelink until end of turn",

@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C14", collectorNumber = "22")
 public class FleshCarver extends Card {
@@ -33,7 +32,7 @@ public class FleshCarver extends Card {
         ));
 
         var power = new Max(new Fixed(0), new EventValue());
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect("Horror", power, power, CardColor.BLACK,
-                List.of(CardSubtype.HORROR), Set.of(), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Horror", power, CardColor.BLACK, CardSubtype.HORROR));
     }
 }

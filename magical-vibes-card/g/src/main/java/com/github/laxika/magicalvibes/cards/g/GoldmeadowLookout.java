@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -13,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FUT", collectorNumber = "22")
 public class GoldmeadowLookout extends Card {
@@ -24,33 +22,15 @@ public class GoldmeadowLookout extends Card {
                 "{W}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                1,
-                                "Goldmeadow Harrier",
-                                1,
-                                1,
-                                CardColor.WHITE,
-                                null,
-                                List.of(CardSubtype.KITHKIN, CardSubtype.SOLDIER),
-                                Set.of(),
-                                Set.of(),
-                                false,
-                                false,
-                                List.of(),
-                                List.of(new ActivatedAbility(
+                        CreateTokenEffect.creature("Goldmeadow Harrier", 1, 1, CardColor.WHITE,
+                                CardSubtype.KITHKIN, CardSubtype.SOLDIER)
+                                .withActivatedAbilities(List.of(new ActivatedAbility(
                                         true,
                                         "{W}",
                                         List.of(new TapPermanentsEffect(Subjects.target())),
                                         "{W}, {T}: Tap target creature.",
                                         TargetFilters.creature()
-                                )),
-                                false,
-                                false,
-                                false,
-                                0,
-                                Set.of()
-                        )
+                                )))
                 ),
                 "{W}, {T}, Discard a card: Create a 1/1 white Kithkin Soldier creature token named Goldmeadow Harrier. It has \"{W}, {T}: Tap target creature.\""
         ));

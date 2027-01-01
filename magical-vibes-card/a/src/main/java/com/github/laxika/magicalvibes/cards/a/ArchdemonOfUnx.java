@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALA", collectorNumber = "64")
 public class ArchdemonOfUnx extends Card {
@@ -31,9 +30,6 @@ public class ArchdemonOfUnx extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE))
                 )),
-                Subjects.you()), new CreateTokenEffect(
-                "Zombie", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE),
-                Set.of(), Set.of())));
+                Subjects.you()), CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)));
     }
 }

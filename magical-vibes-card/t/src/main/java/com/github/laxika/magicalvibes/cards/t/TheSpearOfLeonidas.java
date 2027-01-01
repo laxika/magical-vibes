@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -16,16 +15,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ACR", collectorNumber = "38")
 public class TheSpearOfLeonidas extends Card {
 
     public TheSpearOfLeonidas() {
-        CreateTokenEffect phobos = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Phobos", 3, 2, CardColor.RED, null,
-                List.of(CardSubtype.HORSE), Set.of(), Set.of(), false, false,
-                List.of(), List.of(), false, false, true, 0, Set.of());
+        CreateTokenEffect phobos = CreateTokenEffect.creature("Phobos", 3, 2, CardColor.RED, CardSubtype.HORSE)
+                .legendary();
 
         addTrigger(Triggers.attacks(), new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

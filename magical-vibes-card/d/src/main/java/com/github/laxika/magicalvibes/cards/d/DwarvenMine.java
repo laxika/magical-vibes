@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "243")
 public class DwarvenMine extends Card {
@@ -28,6 +26,6 @@ public class DwarvenMine extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceUntapped()),
-                new CreateTokenEffect("Dwarf", 1, 1, CardColor.RED, List.of(CardSubtype.DWARF), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Dwarf", 1, 1, CardColor.RED, CardSubtype.DWARF));
     }
 }

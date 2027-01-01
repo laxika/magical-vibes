@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "131")
 @CardRegistration(set = "DBL", collectorNumber = "398")
@@ -34,8 +33,8 @@ public class SorinTheMirthless extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect("Vampire", 2, 3, CardColor.BLACK,
-                        List.of(CardSubtype.VAMPIRE), Set.of(Keyword.FLYING, Keyword.LIFELINK), Set.of())),
+                List.of(CreateTokenEffect.creature("Vampire", 2, 3, CardColor.BLACK, CardSubtype.VAMPIRE)
+                        .withKeywords(Keyword.FLYING, Keyword.LIFELINK)),
                 "-2: Create a 2/3 black Vampire creature token with flying and lifelink."
         ));
 

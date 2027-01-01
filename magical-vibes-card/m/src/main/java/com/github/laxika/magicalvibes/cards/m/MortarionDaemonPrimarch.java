@@ -13,17 +13,15 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "41")
 public class MortarionDaemonPrimarch extends Card {
 
     public MortarionDaemonPrimarch() {
-        CreateTokenEffect astartesWarrior = new CreateTokenEffect(
-                "Astartes Warrior", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ASTARTES, CardSubtype.WARRIOR),
-                Set.of(Keyword.MENACE), Set.of());
+        CreateTokenEffect astartesWarrior =
+                CreateTokenEffect.creature("Astartes Warrior", 2, 2, CardColor.BLACK,
+                        CardSubtype.ASTARTES, CardSubtype.WARRIOR)
+                        .withKeywords(Keyword.MENACE);
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 UnlessPaysEffect.youMayPayX("{X}", new LifeLostThisTurn(CountScope.CONTROLLER),

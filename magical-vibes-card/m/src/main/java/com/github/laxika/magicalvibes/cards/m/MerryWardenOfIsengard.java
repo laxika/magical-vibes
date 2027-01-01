@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "61")
 @CardRegistration(set = "LTC", collectorNumber = "143")
@@ -36,8 +34,7 @@ public class MerryWardenOfIsengard extends Card {
 
         addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                new CreateTokenEffect(
-                        1, "Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER), Set.of(Keyword.LIFELINK), Set.of()));
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                        .withKeywords(Keyword.LIFELINK));
     }
 }

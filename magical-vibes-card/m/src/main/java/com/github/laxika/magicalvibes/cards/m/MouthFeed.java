@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * Mouth // Feed — front half (Mouth).
@@ -23,8 +21,7 @@ public class MouthFeed extends Card {
         setBackFaceCard(new Feed());
 
         // Create a 3/3 green Hippo creature token.
-        addSpellEffect(new CreateTokenEffect("Hippo", 3, 3,
-                CardColor.GREEN, List.of(CardSubtype.HIPPO), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Hippo", 3, 3, CardColor.GREEN, CardSubtype.HIPPO));
     }
 
     @Override

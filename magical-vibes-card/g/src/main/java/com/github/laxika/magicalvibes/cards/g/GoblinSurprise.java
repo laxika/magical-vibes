@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "200")
 public class GoblinSurprise extends Card {
@@ -21,8 +20,7 @@ public class GoblinSurprise extends Card {
                         BoostEffect.creaturesYouControl(2, 0)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create two 1/1 red Goblin creature tokens",
-                        new CreateTokenEffect(2, "Goblin", 1, 1,
-                                CardColor.RED, List.of(CardSubtype.GOBLIN), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(2)
                 )
         )));
     }

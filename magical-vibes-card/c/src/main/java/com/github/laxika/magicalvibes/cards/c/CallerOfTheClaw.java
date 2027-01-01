@@ -9,16 +9,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LGN", collectorNumber = "121")
 @CardRegistration(set = "C15", collectorNumber = "177")
 public class CallerOfTheClaw extends Card {
 
     public CallerOfTheClaw() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new NontokenCreaturesPutIntoOwnGraveyardThisTurn(),
-                "Bear", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR)
+                        .withAmount(new NontokenCreaturesPutIntoOwnGraveyardThisTurn()));
     }
 }

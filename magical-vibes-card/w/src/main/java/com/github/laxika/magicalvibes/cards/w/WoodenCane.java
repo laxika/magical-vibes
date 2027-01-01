@@ -13,16 +13,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMC", collectorNumber = "106")
 public class WoodenCane extends Card {
 
     public WoodenCane() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new CreateTokenEffect("Mutant", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.MUTANT), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Mutant", 2, 2, CardColor.RED, CardSubtype.MUTANT),
                 AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source())));
         addStaticEffect(new StaticBoostEffect(2, 1, Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{3}"));

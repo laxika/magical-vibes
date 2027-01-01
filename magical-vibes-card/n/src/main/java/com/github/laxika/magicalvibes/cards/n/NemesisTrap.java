@@ -31,6 +31,6 @@ public class NemesisTrap extends Card {
 
         target(TargetFilters.attackingCreature())
                 .addSpellEffect(new ExileTargetPermanentEffect())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect().exiledAtNextEndStep());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget().exiledAtNextEndStep());
     }
 }

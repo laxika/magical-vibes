@@ -8,22 +8,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "APC", collectorNumber = "82")
 @CardRegistration(set = "DMR", collectorNumber = "172")
 public class PenumbraBobcat extends Card {
 
     public PenumbraBobcat() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                "Cat",
-                2,
-                1,
-                CardColor.BLACK,
-                List.of(CardSubtype.CAT),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Cat", 2, 1, CardColor.BLACK, CardSubtype.CAT));
     }
 }

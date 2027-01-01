@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.amount.CountersOnTriggeringPermanent;
 
 @CardRegistration(set = "ORI", collectorNumber = "229")
@@ -31,10 +30,10 @@ public class HangarbackWalker extends Card {
 
         // When this creature dies, create a 1/1 colorless Thopter artifact creature token
         // with flying for each +1/+1 counter on this creature.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect("Thopter", 1, 1, null,
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING),
-                        Set.of(CardType.ARTIFACT))
-                                .withAmount(new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE)));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                        .withAmount(new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE))
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING));
 
         // {1}, {T}: Put a +1/+1 counter on this creature.
         addActivatedAbility(new ActivatedAbility(true, "{1}",

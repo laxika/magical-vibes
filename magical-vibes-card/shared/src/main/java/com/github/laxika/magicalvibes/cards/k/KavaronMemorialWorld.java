@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "255")
 public class KavaronMemorialWorld extends Card {
@@ -50,8 +49,8 @@ public class KavaronMemorialWorld extends Card {
                 "{1}{R}",
                 List.of(
                         new SacrificePermanentCost(new PermanentIsLandPredicate(), "Sacrifice a land", false),
-                        new CreateTokenEffect("Robot", 2, 2, null,
-                                List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT)),
+                        CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT)
+                                .withTypes(CardType.ARTIFACT),
                         BoostEffect.creaturesYouControl(1, 0),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl())
                 ),

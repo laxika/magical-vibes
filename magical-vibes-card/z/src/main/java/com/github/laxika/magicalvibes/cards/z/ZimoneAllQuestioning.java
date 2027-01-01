@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "241")
 @CardRegistration(set = "SOC", collectorNumber = "340")
@@ -38,11 +37,9 @@ public class ZimoneAllQuestioning extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(triggerCondition),
                 SequenceEffect.of(
-                        new CreateTokenEffect(
-                                CardType.CREATURE, 1, "Primo, the Indivisible", 0, 0,
-                                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                                List.of(CardSubtype.FRACTAL), Set.of(), Set.of(),
-                                false, false, List.of(), List.of(), false, false, true, 0, Set.of()),
+                        CreateTokenEffect.creature("Primo, the Indivisible", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                                CardSubtype.FRACTAL)
+                                .legendary(),
                         new PutCountersEffect(Subjects.createdThisResolution(),
                                 CounterType.PLUS_ONE_PLUS_ONE, landsYouControl)));
     }

@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "52")
 public class SerpentineCurve extends Card {
@@ -35,10 +34,9 @@ public class SerpentineCurve extends Card {
                 new CardsInGraveyard(instantSorceries, CountScope.CONTROLLER),
                 new CardsInExile(instantSorceries, CountScope.CONTROLLER));
 
-        addSpellEffect(new CreateTokenEffect(
-                1, "Fractal", 0, 0,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                List.of(CardSubtype.FRACTAL)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL));
         addSpellEffect(new PutCountersEffect(Subjects.createdThisResolution(),
                 CounterType.PLUS_ONE_PLUS_ONE, counterAmount));
     }

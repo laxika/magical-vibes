@@ -20,8 +20,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class HeavenSent extends Card {
 
     public HeavenSent() {
-        addTrigger(Triggers.chapter(1), CreateTokenEffect.ofClueToken(1));
-        addTrigger(Triggers.chapter(2), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.investigate(1));
+        addTrigger(Triggers.chapter(2), CreateTokenEffect.investigate(1));
 
         Condition opponentAtZero = Conditions.anOpponent(Conditions.lifeAtMost(0));
         addTrigger(Triggers.chapter(3),

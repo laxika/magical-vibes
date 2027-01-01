@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "10E", collectorNumber = "158")
 @CardRegistration(set = "MMQ", collectorNumber = "146")
@@ -27,7 +25,7 @@ public class MidnightRitual extends Card {
         addSpellEffect(ExileCardsEffect.cards(
                 Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new XValue()).exactly()));
-        addSpellEffect(new CreateTokenEffect(new AmountThisWay(StepKind.EXILE), "Zombie", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                .withAmount(new AmountThisWay(StepKind.EXILE)));
     }
 }

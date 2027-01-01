@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EVE", collectorNumber = "89")
 @CardRegistration(set = "CMD", collectorNumber = "202")
@@ -30,8 +28,9 @@ public class GwyllionHedgeMage extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.PLAINS))),
-                new MayEffect(new CreateTokenEffect("Kithkin Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.KITHKIN, CardSubtype.SOLDIER), Set.of(), Set.of()),
+                new MayEffect(
+                        CreateTokenEffect.creature("Kithkin Soldier", 1, 1, CardColor.WHITE,
+                                CardSubtype.KITHKIN, CardSubtype.SOLDIER),
                         "Create a 1/1 white Kithkin Soldier creature token?"));
 
         target(TargetFilters.creature()).addTrigger(Triggers.enters(ObjectRelation.THIS),

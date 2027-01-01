@@ -21,11 +21,8 @@ public class CrimsonCaravaneer extends Card {
     }
 
     private static CreateTokenEffect junkToken() {
-        return CreateTokenEffect.ofArtifactToken(
-                1,
-                "Junk",
-                List.of(CardSubtype.JUNK),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.artifact("Junk", CardSubtype.JUNK)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         null,
                         List.of(new SacrificeSelfCost(), new ExileTopCardMayPlayThisTurnEffect(false)),

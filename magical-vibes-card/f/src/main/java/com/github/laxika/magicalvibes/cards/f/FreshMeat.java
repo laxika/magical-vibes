@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CreaturesPutIntoOwnGraveyardThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NPH", collectorNumber = "109")
 @CardRegistration(set = "C14", collectorNumber = "197")
@@ -19,10 +17,7 @@ public class FreshMeat extends Card {
     public FreshMeat() {
         // Create a 3/3 green Beast creature token for each creature put into your
         // graveyard from the battlefield this turn.
-        addSpellEffect(new CreateTokenEffect(
-                new CreaturesPutIntoOwnGraveyardThisTurn(),
-                "Beast", 3, 3, CardColor.GREEN, List.of(CardSubtype.BEAST),
-                Set.of(), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST)
+                .withAmount(new CreaturesPutIntoOwnGraveyardThisTurn()));
     }
 }

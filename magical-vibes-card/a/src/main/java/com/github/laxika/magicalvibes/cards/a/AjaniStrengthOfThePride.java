@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M20", collectorNumber = "2")
 public class AjaniStrengthOfThePride extends Card {
@@ -43,10 +42,9 @@ public class AjaniStrengthOfThePride extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        1, "Ajani's Pridemate", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.CAT, CardSubtype.SOLDIER), Set.of(), Set.of(),
-                        List.of(new TriggeredAbility(Triggers.youGainLife(), PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE))))),
+                List.of(CreateTokenEffect.creature("Ajani's Pridemate", 2, 2, CardColor.WHITE,
+                        CardSubtype.CAT, CardSubtype.SOLDIER)
+                        .withAbilities(List.of(new TriggeredAbility(Triggers.youGainLife(), PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE))))),
                 "−2: Create a 2/2 white Cat Soldier creature token named Ajani's Pridemate with \"Whenever you gain life, put a +1/+1 counter on this token.\""
         ));
 

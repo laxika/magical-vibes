@@ -35,7 +35,7 @@ public class MapToLorthossTemple extends Card {
         CardEffect completion = SequenceEffect.of(new SacrificeSelfEffect(),
                 new ConditionalEffect(HappenedThisWay.sacrificed(), new CreateTokenCopyOfCardEffect(
                         new LorthosTheTidemaker(),
-                        new CreateTokenCopyOfTargetPermanentEffect())));
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget())));
 
         addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL),
                 new CompleteChecklistObjectiveEffect(DIVING_GEAR, OBJECTIVES, completion));

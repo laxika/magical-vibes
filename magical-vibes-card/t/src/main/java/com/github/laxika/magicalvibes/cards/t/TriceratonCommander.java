@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "25")
 @CardRegistration(set = "TMT", collectorNumber = "226")
@@ -33,8 +32,9 @@ public class TriceratonCommander extends Card {
         addTrigger(Triggers.attacks(), BoostEffect.permanentsYouControl(1, 1, otherDinosaur),
                 new GrantKeywordEffect(
                 Keyword.FLYING, Subjects.otherPermanentsYouControl(), otherDinosaur));
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new XValue(), "Dinosaur Soldier", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.DINOSAUR, CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Dinosaur Soldier", 2, 2, CardColor.WHITE,
+                        CardSubtype.DINOSAUR, CardSubtype.SOLDIER)
+                        .withAmount(new XValue()));
     }
 }

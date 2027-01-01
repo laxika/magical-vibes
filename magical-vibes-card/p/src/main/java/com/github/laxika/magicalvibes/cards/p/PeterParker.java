@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "10")
 @CardRegistration(set = "SPM", collectorNumber = "208")
@@ -28,10 +27,9 @@ public class PeterParker extends Card {
         setBackFaceCard(backFace);
         setModalDoubleFaced(true);
 
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Spider", 2, 1, CardColor.GREEN,
-                List.of(CardSubtype.SPIDER), Set.of(Keyword.REACH), Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spider", 2, 1, CardColor.GREEN, CardSubtype.SPIDER)
+                        .withKeywords(Keyword.REACH));
         addActivatedAbility(new ActivatedAbility(
                 false, "{1}{G}{W}{U}", List.of(new TransformSelfEffect()),
                 "{1}{G}{W}{U}: Transform Peter Parker. Activate only as a sorcery.",

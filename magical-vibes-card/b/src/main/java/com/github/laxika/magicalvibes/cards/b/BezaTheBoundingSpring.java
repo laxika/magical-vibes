@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "2")
 public class BezaTheBoundingSpring extends Card {
@@ -31,8 +29,7 @@ public class BezaTheBoundingSpring extends Card {
                 Conditions.anOpponentHasMore(new ControllerLifeTotal()), new GainLifeEffect(4)),
                 new ConditionalEffect(
                 Conditions.anOpponentHasMore(PermanentCount.creaturesYouControl()),
-                new CreateTokenEffect(2, "Fish", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.FISH), Set.of(), Set.of())),
+                CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH).withAmount(2)),
                 new ConditionalEffect(
                 Conditions.anOpponentHasMore(new CardsInHand(CountScope.CONTROLLER)), new DrawCardEffect(1)));
     }

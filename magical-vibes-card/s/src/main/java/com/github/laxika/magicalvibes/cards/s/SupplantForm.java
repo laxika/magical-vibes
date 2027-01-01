@@ -12,6 +12,6 @@ public class SupplantForm extends Card {
     public SupplantForm() {
         target(TargetFilters.creature())
                 .addSpellEffect(ReturnToHandEffect.target())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

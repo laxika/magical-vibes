@@ -30,8 +30,8 @@ public class StingerquillCharm extends Card {
                         new PermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Target must be a creature.")),
                 // • Create a 2/2 colorless Wizard Soldier creature token named Cadet. It gains haste until end of turn.
                 new ChooseOneEffect.ChooseOneOption("Create a 2/2 Cadet token. It gains haste until end of turn",
-                        List.of(new CreateTokenEffect(1, "Cadet", 2, 2, null,
-                                        List.of(CardSubtype.WIZARD, CardSubtype.SOLDIER), Set.of(), Set.of()),
+                        List.of(CreateTokenEffect.colorlessCreature("Cadet", 2, 2,
+                                CardSubtype.WIZARD, CardSubtype.SOLDIER),
                                 new GrantKeywordEffect(Keyword.HASTE, Subjects.createdThisResolution())))
         )));
     }

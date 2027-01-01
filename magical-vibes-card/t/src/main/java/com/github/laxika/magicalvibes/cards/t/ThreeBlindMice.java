@@ -14,24 +14,20 @@ import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateT
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "35")
 public class ThreeBlindMice extends Card {
 
     public ThreeBlindMice() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                1, "Mouse", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.MOUSE), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.creature("Mouse", 1, 1, CardColor.WHITE, CardSubtype.MOUSE));
 
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentIsTokenPredicate(), "Target must be a token you control"))
-                .addTrigger(Triggers.chapter(2), new CreateTokenCopyOfTargetPermanentEffect());
+                .addTrigger(Triggers.chapter(2), CreateTokenCopyOfTargetPermanentEffect.ofTarget());
 
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentIsTokenPredicate(), "Target must be a token you control"))
-                .addTrigger(Triggers.chapter(3), new CreateTokenCopyOfTargetPermanentEffect());
+                .addTrigger(Triggers.chapter(3), CreateTokenCopyOfTargetPermanentEffect.ofTarget());
 
         addTrigger(Triggers.chapter(4),
                 BoostEffect.creaturesYouControl(1, 1),

@@ -9,17 +9,15 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "52")
 public class RoyalWarden extends Card {
 
     public RoyalWarden() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Necron Warrior", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.NECRON, CardSubtype.WARRIOR), Set.of(),
-                        Set.of(CardType.ARTIFACT), true));
+                CreateTokenEffect.creature("Necron Warrior", 2, 2, CardColor.BLACK,
+                        CardSubtype.NECRON, CardSubtype.WARRIOR)
+                        .withAmount(2).withTypes(CardType.ARTIFACT).tapped());
         addUnearth("{3}{B}");
     }
 }

@@ -74,7 +74,7 @@ public class CreateXTokenWithXCountersEffectHandler implements NormalEffectHandl
                     gameData, e.counterAmount(), AmountContext.forStackEntry(entry, source)));
             List<UUID> enteredIds = permanentControlSupport.applyCreateToken(
                     gameData, creatorId,
-                    e.tokenTemplate().withInitialPlusOnePlusOneCounters(entryCounters),
+                    e.tokenTemplate().withPlusOnePlusOneCounters(entryCounters),
                     entry.getCard().getSetCode());
             if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
                 return;

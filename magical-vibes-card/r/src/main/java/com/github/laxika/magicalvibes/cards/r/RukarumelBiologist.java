@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "711")
 @CardRegistration(set = "CMM", collectorNumber = "776")
@@ -38,9 +37,7 @@ public class RukarumelBiologist extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{3}",
-                List.of(new CreateTokenEffect(
-                        "Sliver", 1, 1, null,
-                        List.of(CardSubtype.SLIVER), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.colorlessCreature("Sliver", 1, 1, CardSubtype.SLIVER)),
                 "{3}, {T}: Create a 1/1 colorless Sliver creature token."
         ));
     }

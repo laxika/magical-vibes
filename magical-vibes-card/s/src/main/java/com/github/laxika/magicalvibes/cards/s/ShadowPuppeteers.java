@@ -32,9 +32,8 @@ public class ShadowPuppeteers extends Card {
                 UnlessPaysEffect.counterUnlessPays(2));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Faerie Rogue", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.FAERIE, CardSubtype.ROGUE),
-                        Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Faerie Rogue", 1, 1, CardColor.BLACK, CardSubtype.FAERIE, CardSubtype.ROGUE)
+                        .withAmount(2).withKeywords(Keyword.FLYING));
 
         addTrigger(Triggers.creatureYouControlAttacks()
                         .withFilter(new PermanentAllOfPredicate(List.of(

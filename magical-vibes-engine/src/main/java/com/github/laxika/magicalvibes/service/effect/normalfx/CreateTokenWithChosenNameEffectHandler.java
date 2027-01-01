@@ -50,9 +50,9 @@ public class CreateTokenWithChosenNameEffectHandler implements NormalEffectHandl
             return;
         }
         int power = amountEvaluationService.evaluate(gameData,
-                chosenNameEffect.tokenTemplate().power(), amountContext);
+                chosenNameEffect.tokenTemplate().profile().power(), amountContext);
         int toughness = amountEvaluationService.evaluate(gameData,
-                chosenNameEffect.tokenTemplate().toughness(), amountContext);
+                chosenNameEffect.tokenTemplate().profile().toughness(), amountContext);
 
         ChoiceContext.CreateTokenWithChosenNameChoice choiceContext =
                 new ChoiceContext.CreateTokenWithChosenNameChoice(

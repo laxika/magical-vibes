@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ARB", collectorNumber = "24")
 public class LichLordOfUnx extends Card {
@@ -27,10 +26,8 @@ public class LichLordOfUnx extends Card {
         // {U}{B}, {T}: Create a 1/1 blue and black Zombie Wizard creature token.
         addActivatedAbility(new ActivatedAbility(
                 true, "{U}{B}",
-                List.of(new CreateTokenEffect(
-                        "Zombie Wizard", 1, 1, CardColor.BLUE,
-                        Set.of(CardColor.BLUE, CardColor.BLACK),
-                        List.of(CardSubtype.ZOMBIE, CardSubtype.WIZARD))),
+                List.of(CreateTokenEffect.creature("Zombie Wizard", 1, 1, List.of(CardColor.BLUE, CardColor.BLACK),
+                        CardSubtype.ZOMBIE, CardSubtype.WIZARD)),
                 "{U}{B}, {T}: Create a 1/1 blue and black Zombie Wizard creature token."));
 
         // {U}{U}{B}{B}: Target player loses X life and mills X cards, where X is the

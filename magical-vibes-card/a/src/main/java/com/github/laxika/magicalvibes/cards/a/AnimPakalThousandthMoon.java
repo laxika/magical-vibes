@@ -15,35 +15,15 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "223")
 @CardRegistration(set = "LCI", collectorNumber = "300")
 public class AnimPakalThousandthMoon extends Card {
 
     public AnimPakalThousandthMoon() {
-        CreateTokenEffect gnome = new CreateTokenEffect(
-                CardType.CREATURE,
-                new CountersOnSource(CounterType.PLUS_ONE_PLUS_ONE),
-                "Gnome",
-                1,
-                1,
-                null,
-                null,
-                List.of(CardSubtype.GNOME),
-                Set.of(),
-                Set.of(CardType.ARTIFACT),
-                true,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of()
-        );
+        CreateTokenEffect gnome = CreateTokenEffect.colorlessCreature("Gnome", 1, 1, CardSubtype.GNOME)
+                .withAmount(new CountersOnSource(CounterType.PLUS_ONE_PLUS_ONE)).withTypes(CardType.ARTIFACT)
+                .tappedAndAttacking();
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
                         Conditions.attackedWith(

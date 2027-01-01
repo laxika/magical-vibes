@@ -22,7 +22,7 @@ public class RenewedSolidarity extends Card {
         addStaticEffect(new ChooseSubtypeOnEnterEffect());
         addStaticEffect(new BoostCreaturesOfChosenSubtypeEffect(1, 0));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.controlledBy(Subjects.you(),
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.controlledBy(Subjects.you(),
                         new PermanentAllOfPredicate(List.of(new PermanentIsTokenPredicate(),
                                 new PermanentHasSourceChosenSubtypePredicate(),
                                 new PermanentEnteredBattlefieldThisTurnPredicate())))));

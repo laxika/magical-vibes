@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RIX", collectorNumber = "1")
 public class BafflingEnd extends Card {
@@ -43,8 +42,7 @@ public class BafflingEnd extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         )).addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                new CreateTokenEffect(
-                        "Dinosaur", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.DINOSAUR), Set.of(Keyword.TRAMPLE), Set.of()).forController(Subjects.targetPlayer()));
+                CreateTokenEffect.creature("Dinosaur", 3, 3, CardColor.GREEN, CardSubtype.DINOSAUR)
+                        .withKeywords(Keyword.TRAMPLE).forController(Subjects.targetPlayer()));
     }
 }

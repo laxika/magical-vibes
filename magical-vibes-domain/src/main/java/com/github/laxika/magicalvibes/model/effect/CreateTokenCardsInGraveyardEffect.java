@@ -42,7 +42,7 @@ public record CreateTokenCardsInGraveyardEffect(
 
     @Override
     public CardType tokenType() {
-        return tokenTemplate.primaryType();
+        return tokenTemplate.profile().type();
     }
 
     @Override

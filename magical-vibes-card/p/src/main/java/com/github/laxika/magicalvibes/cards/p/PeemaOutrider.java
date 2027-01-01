@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "166")
 @CardRegistration(set = "KLR", collectorNumber = "176")
@@ -23,7 +21,6 @@ public class PeemaOutrider extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
                 "Put a +1/+1 counter on Peema Outrider?",
-                new CreateTokenEffect(1, "Servo", 1, 1, null,
-                        List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT))));
+                CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO).withTypes(CardType.ARTIFACT)));
     }
 }

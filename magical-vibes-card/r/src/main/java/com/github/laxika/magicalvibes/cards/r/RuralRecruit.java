@@ -8,22 +8,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "216")
 @CardRegistration(set = "DBL", collectorNumber = "483")
 public class RuralRecruit extends Card {
 
     public RuralRecruit() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Boar",
-                3,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.BOAR),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Boar", 3, 1, CardColor.GREEN, CardSubtype.BOAR));
     }
 }

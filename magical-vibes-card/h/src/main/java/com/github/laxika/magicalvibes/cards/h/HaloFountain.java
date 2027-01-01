@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.WinGameEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "15")
 @CardRegistration(set = "SLD", collectorNumber = "2431")
@@ -24,8 +23,8 @@ public class HaloFountain extends Card {
                 "{W}",
                 List.of(
                         new UntapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate()),
-                        new CreateTokenEffect("Citizen", 1, 1, CardColor.GREEN,
-                                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN))),
+                        CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                                CardSubtype.CITIZEN)),
                 "{W}, {T}, Untap a tapped creature you control: Create a 1/1 green and white Citizen creature token."
         ));
 

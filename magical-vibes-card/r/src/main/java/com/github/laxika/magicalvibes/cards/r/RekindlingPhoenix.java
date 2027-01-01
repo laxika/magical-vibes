@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RIX", collectorNumber = "111")
 @CardRegistration(set = "NCC", collectorNumber = "273")
@@ -28,23 +27,15 @@ public class RekindlingPhoenix extends Card {
     private static final String NAME = "Rekindling Phoenix";
 
     public RekindlingPhoenix() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                1,
-                "Elemental",
-                0,
-                1,
-                CardColor.RED,
-                List.of(CardSubtype.ELEMENTAL),
-                Set.of(),
-                Set.of(),
-                // "Sacrifice this creature and return target card..." is one ability: if the token has
-                // already left the battlefield, the sacrifice is impossible but the return still happens
-                // (CR 609.3), so this is a sequence rather than a sacrifice-contingent "if you do".
-                List.of(
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Elemental", 0, 1, CardColor.RED, CardSubtype.ELEMENTAL)
+                        // "Sacrifice this creature and return target card..." is one ability: if the token has
+                        // already left the battlefield, the sacrifice is impossible but the return still happens
+                        // (CR 609.3), so this is a sequence rather than a sacrifice-contingent "if you do".
+                        .withAbilities(List.of(
                         new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                         new SacrificeSelfEffect(),
                         PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardNamedPredicate(NAME)),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.returned(), Duration.UNTIL_END_OF_TURN))))
-        ));
+                        new GrantKeywordEffect(Keyword.HASTE, Subjects.returned(), Duration.UNTIL_END_OF_TURN))))));
     }
 }

@@ -1431,7 +1431,7 @@ class CombatDamageServiceTest {
             auraCard.setType(CardType.ENCHANTMENT);
             auraCard.setSubtypes(List.of(CardSubtype.AURA));
             auraCard.addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(),
-                    CreateTokenEffect.ofClueToken(1).forController(Subjects.controllerOf(Subjects.triggering())));
+                    CreateTokenEffect.investigate(1).forController(Subjects.controllerOf(Subjects.triggering())));
             Permanent aura = new Permanent(auraCard);
             aura.setAttachedTo(creature.getId());
             gameData.playerBattlefields.get(player2Id).add(aura);
@@ -1519,8 +1519,7 @@ class CombatDamageServiceTest {
             stubDealerPredicate();
             Card watcherCard = createCard("Quartzwood watcher", 2, 2);
             watcherCard.addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
-                    new CreateTokenEffect("Dinosaur Beast", new EventValue(), new EventValue(), null,
-                            List.of(), Set.of(), Set.of()));
+                    CreateTokenEffect.colorlessCreature("Dinosaur Beast", new EventValue()));
             Permanent watcher = new Permanent(watcherCard);
             gameData.playerBattlefields.get(player1Id).add(watcher);
             addAttacker("Trampler one", 2, 2, Keyword.TRAMPLE);

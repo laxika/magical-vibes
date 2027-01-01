@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VIS", collectorNumber = "143")
 public class DiamondKaleidoscope extends Card {
@@ -23,8 +22,8 @@ public class DiamondKaleidoscope extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{3}",
-                List.of(new CreateTokenEffect("Prism", 0, 1, null,
-                        List.of(CardSubtype.PRISM), Set.of(), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Prism", 0, 1, CardSubtype.PRISM)
+                        .withTypes(CardType.ARTIFACT)),
                 "{3}, {T}: Create a 0/1 colorless Prism artifact creature token."
         ));
 

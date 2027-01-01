@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.TokenInstructions;
+import com.github.laxika.magicalvibes.model.TokenProfile;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -52,7 +54,7 @@ public final class TokenCreationReplacementSupport {
             if (effect.replaces().matches(copyKind(replaced), entersAsCreature(replaced))) {
                 CreateTokenEffect replacement = effect.replacementToken();
                 replaced = TokenCardFactory.create(
-                        replacement,
+                        replacement.profile(),
                         replacement.tokenPower(),
                         replacement.tokenToughness(),
                         replaced.getSetCode());
@@ -80,9 +82,10 @@ public final class TokenCreationReplacementSupport {
      * the card, not from this blueprint.
      */
     public static CreateTokenEffect copyKind(Card tokenCard) {
-        return new CreateTokenEffect(tokenCard.getType(), 1, tokenCard.getName(), 0, 0, tokenCard.getColor(),
-                null, List.copyOf(tokenCard.getSubtypes()), Set.of(), Set.copyOf(tokenCard.getAdditionalTypes()),
-                false, false, List.of(), List.of(), false, false, false, 0, Set.of(), Set.of());
+        return CreateTokenEffect.of(TokenProfile.of(tokenCard.getType(), tokenCard.getName(), new Fixed(0), new Fixed(0),
+                        tokenCard.getColor() == null ? List.of() : List.of(tokenCard.getColor()),
+                        List.copyOf(tokenCard.getSubtypes()))
+                .withAdditionalTypes(Set.copyOf(tokenCard.getAdditionalTypes())));
     }
 
     /**
@@ -109,27 +112,11 @@ public final class TokenCreationReplacementSupport {
 
     /** Returns Jinnie Fay's replacement token while preserving event-level token riders. */
     public static CreateTokenEffect jinnieFayToken(CreateTokenEffect original, int amount, boolean cat) {
-        return new CreateTokenEffect(
-                CardType.CREATURE,
-                amount,
-                cat ? "Cat" : "Dog",
-                cat ? 2 : 3,
-                cat ? 2 : 1,
-                CardColor.GREEN,
-                null,
-                List.of(cat ? CardSubtype.CAT : CardSubtype.DOG),
-                cat ? Set.of(Keyword.HASTE) : Set.of(Keyword.VIGILANCE),
-                Set.of(),
-                original.tappedAndAttacking(),
-                original.tapped(),
-                List.of(),
-                List.of(),
-                original.exileAtEndOfCombat(),
-                original.exileAtEndStep(),
-                false,
-                original.initialPlusOnePlusOneCounters(),
-                original.grantedKeywordsUntilEndOfTurn(),
-                Set.of());
+        CreateTokenEffect token = cat
+                ? CreateTokenEffect.creature("Cat", 2, 2, CardColor.GREEN, CardSubtype.CAT).withKeywords(Keyword.HASTE)
+                : CreateTokenEffect.creature("Dog", 3, 1, CardColor.GREEN, CardSubtype.DOG)
+                .withKeywords(Keyword.VIGILANCE);
+        return token.withAmount(amount).withInstructions(original.instructions());
     }
 
     /**
@@ -189,33 +176,10 @@ public final class TokenCreationReplacementSupport {
      * place of the event's tokens.
      */
     public static CreateTokenEffect withEventModifiers(CreateTokenEffect token, CreateTokenEffect original) {
-        boolean attacking = token.primaryType() == CardType.CREATURE && original.tappedAndAttacking();
-        return new CreateTokenEffect(
-                token.primaryType(),
-                new Fixed(1),
-                token.tokenName(),
-                token.power(),
-                token.toughness(),
-                token.color(),
-                token.colors(),
-                token.subtypes(),
-                token.keywords(),
-                token.additionalTypes(),
-                attacking,
-                original.tapped() || (original.tappedAndAttacking() && !attacking),
-                token.tokenEffects(),
-                token.tokenAbilities(),
-                original.exileAtEndOfCombat(),
-                original.exileAtEndStep(),
-                token.legendary(),
-                original.initialPlusOnePlusOneCounters(),
-                original.grantedKeywordsUntilEndOfTurn(),
-                token.supertypes(),
-                token.tokenTargetFilter(),
-                false,
-                List.of(),
-                attacking && original.attackingUntapped(),
-                token.manaCost(),
-                token.controller());
+        TokenInstructions instructions = original.instructions();
+        if (token.profile().type() != CardType.CREATURE) {
+            instructions = instructions.withAttacking(false);
+        }
+        return new CreateTokenEffect(new Fixed(1), token.profile(), instructions, token.controller(), false, List.of());
     }
 }

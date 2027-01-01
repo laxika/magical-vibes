@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFC", collectorNumber = "13")
 public class ValiantEndeavor extends Card {
@@ -25,7 +24,7 @@ public class ValiantEndeavor extends Card {
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 PermanentStatAmountPredicate.atLeast(PermanentStatAmountPredicate.Stat.POWER, new XValue())))));
-        addSpellEffect(new CreateTokenEffect(new EventValue(), "Knight", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.KNIGHT), Set.of(Keyword.VIGILANCE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                .withAmount(new EventValue()).withKeywords(Keyword.VIGILANCE));
     }
 }

@@ -20,7 +20,7 @@ public class ExcogitatorSphinx extends Card {
 
     public ExcogitatorSphinx() {
         addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
 
         CardAnyOfPredicate instantOrSorcery = new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT),

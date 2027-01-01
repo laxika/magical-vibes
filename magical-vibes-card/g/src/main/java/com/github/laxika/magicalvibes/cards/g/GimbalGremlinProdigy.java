@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "3")
 @CardRegistration(set = "MOC", collectorNumber = "91")
@@ -36,26 +35,9 @@ public class GimbalGremlinProdigy extends Card {
         PermanentAllOfPredicate artifactToken = new PermanentAllOfPredicate(List.of(
                 new PermanentIsArtifactPredicate(),
                 new PermanentIsTokenPredicate()));
-        CreateTokenEffect gremlinToken = new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Gremlin Token",
-                0,
-                0,
-                CardColor.RED,
-                Set.of(CardColor.RED),
-                List.of(CardSubtype.GREMLIN),
-                Set.of(),
-                Set.of(CardType.ARTIFACT),
-                false,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of());
+        CreateTokenEffect gremlinToken =
+                CreateTokenEffect.creature("Gremlin Token", 0, 0, CardColor.RED, CardSubtype.GREMLIN)
+                        .withTypes(CardType.ARTIFACT);
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 new CreateXTokenWithXCountersEffect(

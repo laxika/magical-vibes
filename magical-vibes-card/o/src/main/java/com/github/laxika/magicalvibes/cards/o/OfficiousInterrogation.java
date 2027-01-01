@@ -19,7 +19,7 @@ public class OfficiousInterrogation extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player."), 0, 99)
-                .addSpellEffect(CreateTokenEffect.ofClueToken(
-                        new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.TARGET_PLAYERS)));
+                .addSpellEffect(
+                        CreateTokenEffect.investigate(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.TARGET_PLAYERS)));
     }
 }

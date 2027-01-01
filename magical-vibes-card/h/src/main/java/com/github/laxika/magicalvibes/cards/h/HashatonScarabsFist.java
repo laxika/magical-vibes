@@ -1,48 +1,25 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "DRC", collectorNumber = "1")
 public class HashatonScarabsFist extends Card {
 
     public HashatonScarabsFist() {
-        CreateTokenCopyOfTargetPermanentEffect zombieCopy = new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(CardSubtype.ZOMBIE),
-                Set.of(),
-                4,
-                4,
-                Map.of(),
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                CardColor.BLACK,
-                Set.of(),
-                false,
-                List.of(),
-                List.of(),
-                true,
-                false,
-                new Fixed(1),
-                false,
-                Set.of(),
-                false);
+        CreateTokenCopyOfTargetPermanentEffect zombieCopy = CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                .except(CopyExceptions.withSubtypes(CardSubtype.ZOMBIE).alsoWithBasePowerToughness(4, 4)
+                .alsoOfColor(CardColor.BLACK)).tapped();
 
         addTrigger(Triggers.youDiscardCard()
                 .withFilter(new CardTypePredicate(CardType.CREATURE)),

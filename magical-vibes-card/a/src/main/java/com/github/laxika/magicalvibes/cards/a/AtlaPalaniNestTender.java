@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1397")
 @CardRegistration(set = "2X2", collectorNumber = "177")
@@ -27,9 +26,8 @@ public class AtlaPalaniNestTender extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                List.of(new CreateTokenEffect(
-                        "Egg", 0, 1, CardColor.GREEN, List.of(CardSubtype.EGG),
-                        Set.of(Keyword.DEFENDER), Set.of())),
+                List.of(CreateTokenEffect.creature("Egg", 0, 1, CardColor.GREEN, CardSubtype.EGG)
+                        .withKeywords(Keyword.DEFENDER)),
                 "{2}, {T}: Create a 0/1 green Egg creature token with defender."
         ));
 

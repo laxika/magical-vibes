@@ -9,22 +9,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AER", collectorNumber = "150")
 public class FiligreeCrawler extends Card {
 
     public FiligreeCrawler() {
         // When this creature dies, create a 1/1 colorless Thopter artifact creature token with flying.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                "Thopter",
-                1,
-                1,
-                null,
-                List.of(CardSubtype.THOPTER),
-                Set.of(Keyword.FLYING),
-                Set.of(CardType.ARTIFACT)
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withTypes(CardType.ARTIFACT)
+                        .withKeywords(Keyword.FLYING));
     }
 }

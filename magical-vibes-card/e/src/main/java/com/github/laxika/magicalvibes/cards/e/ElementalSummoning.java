@@ -7,14 +7,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "183")
 public class ElementalSummoning extends Card {
 
     public ElementalSummoning() {
-        addSpellEffect(new CreateTokenEffect(
-                1, "Elemental", 4, 4, CardColor.BLUE,
-                Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.ELEMENTAL)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elemental", 4, 4, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL));
     }
 }

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M3C", collectorNumber = "8")
 @CardRegistration(set = "M3C", collectorNumber = "13")
@@ -27,16 +26,9 @@ import java.util.Set;
 public class JyotiMoagAncient extends Card {
 
     public JyotiMoagAncient() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new CommanderCastsFromCommandZoneThisGame(),
-                "Forest Dryad",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.FOREST, CardSubtype.DRYAD),
-                Set.of(),
-                Set.of(CardType.LAND)
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Forest Dryad", 1, 1, CardColor.GREEN, CardSubtype.FOREST, CardSubtype.DRYAD)
+                        .withAmount(new CommanderCastsFromCommandZoneThisGame()).withTypes(CardType.LAND));
 
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.ANY),
                 BoostEffect.creaturesYouControl(

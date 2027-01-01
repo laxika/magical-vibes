@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "3")
 public class BanishingSlash extends Card {
@@ -42,7 +41,7 @@ public class BanishingSlash extends Card {
                 new AllOf(List.of(
                         new ControlsPermanent(new PermanentIsArtifactPredicate()),
                         new ControlsPermanent(new PermanentIsEnchantmentPredicate()))),
-                new CreateTokenEffect(1, "Samurai", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.SAMURAI), Set.of(Keyword.VIGILANCE), Set.of())));
+                CreateTokenEffect.creature("Samurai", 2, 2, CardColor.WHITE, CardSubtype.SAMURAI)
+                        .withKeywords(Keyword.VIGILANCE)));
     }
 }

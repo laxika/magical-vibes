@@ -10,14 +10,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "MH2", collectorNumber = "130")
 public class GoblinTraprunner extends Card {
 
     public GoblinTraprunner() {
-        CreateTokenEffect goblinToken = new CreateTokenEffect(
-                1, "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), true);
+        CreateTokenEffect goblinToken = CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                .tappedAndAttacking();
         addTrigger(Triggers.attacks(),
                 FlipUntilLoseEffect.flip(3),
                 goblinToken.withAmount(new AmountThisWay(StepKind.FLIP)));

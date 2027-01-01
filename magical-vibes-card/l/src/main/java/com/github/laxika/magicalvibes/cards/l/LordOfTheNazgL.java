@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsRingBearerPredicat
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "60")
 @CardRegistration(set = "LTC", collectorNumber = "142")
@@ -41,8 +40,8 @@ public class LordOfTheNazgL extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)))),
-                new CreateTokenEffect("Wraith", 3, 3, CardColor.BLACK,
-                        List.of(CardSubtype.WRAITH), Set.of(Keyword.MENACE), Set.of()),
+                CreateTokenEffect.creature("Wraith", 3, 3, CardColor.BLACK, CardSubtype.WRAITH)
+                        .withKeywords(Keyword.MENACE),
                 new ConditionalEffect(
                         Conditions.controlsAtLeast(9, wraiths),
                         SetAllOwnCreaturesBasePowerToughnessEffect.permanentsYouControl(9, 9, wraiths)));

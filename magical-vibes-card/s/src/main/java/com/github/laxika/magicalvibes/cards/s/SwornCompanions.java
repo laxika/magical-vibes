@@ -7,16 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "27")
 public class SwornCompanions extends Card {
 
     public SwornCompanions() {
-        addSpellEffect(new CreateTokenEffect(
-                2, "Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SOLDIER), Set.of(Keyword.LIFELINK), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER).withAmount(2)
+                .withKeywords(Keyword.LIFELINK));
     }
 }

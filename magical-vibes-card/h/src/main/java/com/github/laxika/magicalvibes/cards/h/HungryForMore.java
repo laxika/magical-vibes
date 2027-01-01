@@ -10,23 +10,16 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndStepEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MID", collectorNumber = "228")
 @CardRegistration(set = "DBL", collectorNumber = "228")
 public class HungryForMore extends Card {
 
     public HungryForMore() {
-        addSpellEffect(new CreateTokenEffect(
-                1,
-                "Vampire",
-                3,
-                1,
-                CardColor.BLACK,
-                Set.of(CardColor.BLACK, CardColor.RED),
-                List.of(CardSubtype.VAMPIRE),
-                Set.of(Keyword.TRAMPLE, Keyword.LIFELINK, Keyword.HASTE),
-                Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Vampire", 3, 1, List.of(CardColor.BLACK, CardColor.RED),
+                        CardSubtype.VAMPIRE)
+                        .withKeywords(Keyword.TRAMPLE, Keyword.LIFELINK, Keyword.HASTE));
         addSpellEffect(new SacrificeCreatedPermanentsAtEndStepEffect());
         addCastingOption(new FlashbackCast("{1}{B}{R}"));
     }

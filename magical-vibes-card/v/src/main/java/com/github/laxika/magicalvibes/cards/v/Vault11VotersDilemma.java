@@ -20,18 +20,16 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "121")
 @CardRegistration(set = "PIP", collectorNumber = "649")
 public class Vault11VotersDilemma extends Card {
 
     public Vault11VotersDilemma() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                new Sum(new PlayersInGame(), new Fixed(-1)),
-                "Human Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER)
+                        .withAmount(new Sum(new PlayersInGame(), new Fixed(-1))));
         addTrigger(Triggers.chapter(2), votersDilemma());
         addTrigger(Triggers.chapter(3), votersDilemma());
     }

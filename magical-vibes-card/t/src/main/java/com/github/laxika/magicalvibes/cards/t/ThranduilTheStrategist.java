@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOC", collectorNumber = "106")
 public class ThranduilTheStrategist extends Card {
@@ -38,7 +37,6 @@ public class ThranduilTheStrategist extends Card {
 
         // Landfall — Whenever a land you control enters, create a 1/1 green Elf creature token.
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Elf", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.ELF), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Elf", 1, 1, CardColor.GREEN, CardSubtype.ELF));
     }
 }

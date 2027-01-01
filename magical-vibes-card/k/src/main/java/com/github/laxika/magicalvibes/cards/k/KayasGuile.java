@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "205")
 public class KayasGuile extends Card {
@@ -33,9 +32,9 @@ public class KayasGuile extends Card {
                         new ExileCardsEffect(GraveyardExileScope.ALL_OPPONENTS)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 1/1 white and black Spirit creature token with flying",
-                        new CreateTokenEffect(1, "Spirit", 1, 1, CardColor.WHITE,
-                                Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.SPIRIT),
-                                Set.of(Keyword.FLYING), Set.of())),
+                        CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                                CardSubtype.SPIRIT)
+                                .withKeywords(Keyword.FLYING)),
                 new ChooseOneEffect.ChooseOneOption(
                         "You gain 4 life",
                         new GainLifeEffect(4))

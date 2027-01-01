@@ -9,16 +9,13 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "JOU", collectorNumber = "49")
 public class RiseOfEagles extends Card {
 
     public RiseOfEagles() {
-        addSpellEffect(new CreateTokenEffect(2, "Bird", 2, 2,
-                CardColor.BLUE, List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING),
-                Set.of(CardType.ENCHANTMENT)));
+        addSpellEffect(CreateTokenEffect.creature("Bird", 2, 2, CardColor.BLUE, CardSubtype.BIRD).withAmount(2)
+                .withTypes(CardType.ENCHANTMENT).withKeywords(Keyword.FLYING));
         addSpellEffect(new ScryEffect(1));
     }
 }

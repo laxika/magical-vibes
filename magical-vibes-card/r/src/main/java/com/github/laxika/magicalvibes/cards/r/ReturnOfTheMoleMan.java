@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
@@ -20,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "729")
 public class ReturnOfTheMoleMan extends Card {
@@ -41,26 +39,8 @@ public class ReturnOfTheMoleMan extends Card {
     }
 
     private static CreateTokenEffect moloidTokens(CardsInGraveyard amount) {
-        return new CreateTokenEffect(
-                CardType.CREATURE,
-                amount,
-                "Moloid",
-                1,
-                1,
-                CardColor.GREEN,
-                Set.of(CardColor.GREEN),
-                List.of(CardSubtype.MINION),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(new TriggeredAbility(Triggers.attacks(),
-                        new MayEffect(new MillEffect(1, Subjects.you()), "Mill a card?"))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of());
+        return CreateTokenEffect.creature("Moloid", 1, 1, CardColor.GREEN, CardSubtype.MINION).withAmount(amount)
+                .withAbilities(List.of(new TriggeredAbility(Triggers.attacks(),
+                        new MayEffect(new MillEffect(1, Subjects.you()), "Mill a card?"))));
     }
 }

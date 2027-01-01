@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "203")
 @CardRegistration(set = "SOC", collectorNumber = "318")
@@ -27,9 +26,9 @@ public class MagmaOpus extends Card {
         target(0, 4).addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(4));
         target(TargetFilters.permanent(), 2, 2)
                 .addSpellEffect(new TapPermanentsEffect(Subjects.target()));
-        addSpellEffect(new CreateTokenEffect(
-                1, "Elemental", 4, 4, CardColor.BLUE,
-                Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.ELEMENTAL)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elemental", 4, 4, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL));
         addSpellEffect(new DrawCardEffect(2));
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,

@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "60")
 public class AlongTheCrookedWay extends Card {
@@ -47,8 +46,8 @@ public class AlongTheCrookedWay extends Card {
                 new ConditionalReplacementEffect(
                         controlsArmy,
                         SequenceEffect.of(
-                                new CreateTokenEffect("Goblin Army", 0, 0, CardColor.BLACK,
-                                        List.of(CardSubtype.GOBLIN, CardSubtype.ARMY), Set.of(), Set.of()),
+                                CreateTokenEffect.creature("Goblin Army", 0, 0, CardColor.BLACK,
+                                        CardSubtype.GOBLIN, CardSubtype.ARMY),
                                 ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), army),
                                         "an Army you control"),
                                 new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE),

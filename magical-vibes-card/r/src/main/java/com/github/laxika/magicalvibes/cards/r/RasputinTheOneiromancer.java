@@ -50,16 +50,14 @@ public class RasputinTheOneiromancer extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.DREAM),
-                        new CreateTokenEffect(1, "Knight", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.KNIGHT), Set.of(), Set.of(),
-                                List.of(StaticAbility.of(new ProtectionFromColorsEffect(Set.of(CardColor.RED)))))
+                        CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                                .withAbilities(List.of(StaticAbility.of(new ProtectionFromColorsEffect(Set.of(CardColor.RED)))))
                 ),
                 "{T}, Remove a dream counter from Rasputin: Create a 2/2 white Knight creature token with protection from red."
         ));
     }
 
     private static CreateTokenEffect goblinToken() {
-        return new CreateTokenEffect("Goblin", 1, 1, CardColor.RED,
-                List.of(CardSubtype.GOBLIN), Set.of(), Set.of());
+        return CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN);
     }
 }

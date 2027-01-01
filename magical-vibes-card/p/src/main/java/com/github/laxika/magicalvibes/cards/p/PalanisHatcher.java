@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "237")
 @CardRegistration(set = "LCI", collectorNumber = "332")
@@ -30,15 +28,9 @@ public class PalanisHatcher extends Card {
                 Subjects.otherCreaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR)));
 
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2,
-                "Dinosaur Egg",
-                0,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.DINOSAUR, CardSubtype.EGG),
-                Set.of(),
-                Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Dinosaur Egg", 0, 1, CardColor.GREEN, CardSubtype.DINOSAUR, CardSubtype.EGG)
+                        .withAmount(2));
 
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
@@ -48,13 +40,6 @@ public class PalanisHatcher extends Card {
                                 1,
                                 new PermanentHasSubtypePredicate(CardSubtype.EGG),
                                 Subjects.you()),
-                        new CreateTokenEffect(
-                                "Dinosaur",
-                                3,
-                                3,
-                                CardColor.GREEN,
-                                List.of(CardSubtype.DINOSAUR),
-                                Set.of(),
-                                Set.of())));
+                        CreateTokenEffect.creature("Dinosaur", 3, 3, CardColor.GREEN, CardSubtype.DINOSAUR)));
     }
 }

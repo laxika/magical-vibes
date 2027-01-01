@@ -71,31 +71,12 @@ public class ChandraSparkHunter extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new CreateTokenEffect(
-                        CardType.ARTIFACT,
-                        1,
-                        "Vehicle",
-                        3,
-                        2,
-                        null,
-                        null,
-                        List.of(CardSubtype.VEHICLE),
-                        Set.of(),
-                        Set.of(),
-                        false,
-                        false,
-                        List.of(),
-                        List.of(new ActivatedAbility(
+                List.of(CreateTokenEffect.artifact("Vehicle", CardSubtype.VEHICLE).withPowerToughness(3, 2)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                 false,
                                 null,
                                 List.of(new CrewCost(1), AnimatePermanentsEffect.crew()),
-                                "Crew 1")),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of()
-                )),
+                                "Crew 1")))),
                 "0: Create a 3/2 colorless Vehicle artifact token with crew 1."
         ));
 

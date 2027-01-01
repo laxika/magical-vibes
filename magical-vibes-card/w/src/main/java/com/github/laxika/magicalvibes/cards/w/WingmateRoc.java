@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KTK", collectorNumber = "31")
 @CardRegistration(set = "C19", collectorNumber = "78")
@@ -25,9 +23,8 @@ public class WingmateRoc extends Card {
     public WingmateRoc() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Raid()),
-                new CreateTokenEffect(
-                        "Bird", 3, 4, CardColor.WHITE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Bird", 3, 4, CardColor.WHITE, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING));
 
         addTrigger(Triggers.attacks(), new GainLifeEffect(
                 new PermanentCount(new PermanentIsAttackingPredicate(), CountScope.ANY_PLAYER)));

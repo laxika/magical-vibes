@@ -23,7 +23,7 @@ public class GalaGreeters extends Card {
                                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)),
                         new ChooseOneEffect.ChooseOneOption(
                                 "Create a tapped Treasure token.",
-                                CreateTokenEffect.ofTappedTreasureToken(1)),
+                                CreateTokenEffect.ofTreasureToken(1).tapped()),
                         new ChooseOneEffect.ChooseOneOption(
                                 "You gain 2 life.",
                                 new GainLifeEffect(2))

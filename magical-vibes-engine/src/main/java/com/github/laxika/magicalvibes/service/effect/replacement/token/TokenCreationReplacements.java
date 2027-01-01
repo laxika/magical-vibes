@@ -98,12 +98,12 @@ public class TokenCreationReplacements implements ReplacementCandidateSource<Tok
             return List.of();
         }
         return gameQueryService.tokenCreationReplacements(gameData, event.controllerId(),
-                event.token().subtypes(), event.creatureToken(), replacement -> true);
+                event.token().profile().subtypes(), event.creatureToken(), replacement -> true);
     }
 
     private List<GameQueryService.TokenCreationReplacement> replacementsFor(GameData gameData, TokenCreationEvent event,
                                                                            TokenCreationEvent.TokenGroup group) {
         return gameQueryService.tokenCreationReplacements(gameData, event.controllerId(),
-                group.blueprint().subtypes(), group.creature(), replacement -> true);
+                group.blueprint().profile().subtypes(), group.creature(), replacement -> true);
     }
 }

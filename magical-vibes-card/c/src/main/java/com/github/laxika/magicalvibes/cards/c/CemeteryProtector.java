@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprint
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "6")
 @CardRegistration(set = "DBL", collectorNumber = "273")
@@ -29,8 +27,7 @@ public class CemeteryProtector extends Card {
 
         CardSharesCardTypeWithImprintedCardPredicate sharedType =
                 new CardSharesCardTypeWithImprintedCardPredicate(true);
-        CardEffect createHuman = new CreateTokenEffect("Human", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.HUMAN), Set.of(), Set.of());
+        CardEffect createHuman = CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN);
         CardEffect conditionalHuman = new ConditionalEffect(new TriggeringCardMatches(sharedType), createHuman);
 
         addTrigger(Triggers.youCastSpell().withFilter(sharedType), conditionalHuman);

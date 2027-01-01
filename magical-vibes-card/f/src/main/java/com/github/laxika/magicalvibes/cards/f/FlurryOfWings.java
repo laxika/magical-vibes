@@ -10,18 +10,15 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ARB", collectorNumber = "127")
 public class FlurryOfWings extends Card {
 
     public FlurryOfWings() {
         // Create X 1/1 white Bird Soldier creature tokens with flying, where X is the number of attacking creatures.
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentIsAttackingPredicate(), CountScope.ANY_PLAYER),
-                "Bird Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.BIRD, CardSubtype.SOLDIER),
-                Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Bird Soldier", 1, 1, CardColor.WHITE, CardSubtype.BIRD, CardSubtype.SOLDIER)
+                        .withAmount(new PermanentCount(new PermanentIsAttackingPredicate(), CountScope.ANY_PLAYER))
+                        .withKeywords(Keyword.FLYING));
     }
 }

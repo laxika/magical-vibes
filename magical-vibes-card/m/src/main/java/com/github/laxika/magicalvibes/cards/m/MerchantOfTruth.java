@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class MerchantOfTruth extends Card {
 
     public MerchantOfTruth() {
-        addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.YOU_CONTROL), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.YOU_CONTROL), CreateTokenEffect.investigate(1));
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.EXALTED,
                 Subjects.permanentsYouControl(),

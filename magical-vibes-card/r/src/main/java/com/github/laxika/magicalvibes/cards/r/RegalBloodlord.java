@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M19", collectorNumber = "222")
 public class RegalBloodlord extends Card {
@@ -20,7 +18,6 @@ public class RegalBloodlord extends Card {
     public RegalBloodlord() {
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
-                new CreateTokenEffect("Bat", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.BAT), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Bat", 1, 1, CardColor.BLACK, CardSubtype.BAT).withKeywords(Keyword.FLYING));
     }
 }

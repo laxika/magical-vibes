@@ -8,15 +8,12 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOM", collectorNumber = "96")
 public class KuldothaRebirth extends Card {
 
     public KuldothaRebirth() {
         addCastingCost(new SacrificePermanentCost(new PermanentIsArtifactPredicate(), "an artifact", false));
-        addSpellEffect(new CreateTokenEffect(
-                3, "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(3));
     }
 }

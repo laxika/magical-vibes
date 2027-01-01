@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "202")
 @CardRegistration(set = "DBL", collectorNumber = "469")
@@ -37,8 +36,7 @@ public class HiveheartShaman extends Card {
                 false,
                 "{5}{G}",
                 List.of(new CreateXTokenWithXCountersEffect(
-                        new CreateTokenEffect("Insect", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.INSECT), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT),
                         new BasicLandTypesAmongControlledLands(),
                         CounterType.PLUS_ONE_PLUS_ONE)),
                 "{5}{G}: Create a 1/1 green Insect creature token. Put X +1/+1 counters on it, where X is the number of basic land types among lands you control. Activate only as a sorcery.",

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.PlayAdditionalLandsEffect;
 public class TailTheSuspect extends Card {
 
     public TailTheSuspect() {
-        addSpellEffect(CreateTokenEffect.ofClueToken(1));
+        addSpellEffect(CreateTokenEffect.investigate(1));
         addSpellEffect(new PlayAdditionalLandsEffect(1));
     }
 }

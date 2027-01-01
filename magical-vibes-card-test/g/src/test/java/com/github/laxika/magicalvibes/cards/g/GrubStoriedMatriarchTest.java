@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -221,5 +222,30 @@ class GrubStoriedMatriarchTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({JaceBeleren.class})
+    @DisplayName("The copy's controller chooses what it attacks, which need not be what Grub attacks")
+    void copyMayAttackAPlaneswalker() {
+        addBackFace(player1);
+        Permanent target = addCreatureReady(player1, new GanglyStompling());
+        Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.handlePermanentChosen(player1, jace.getId());
+        });
+
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst()
+                .orElseThrow();
+        assertThat(token.isAttacking()).isTrue();
+        assertThat(token.getAttackTarget()).isEqualTo(jace.getId());
     }
 }

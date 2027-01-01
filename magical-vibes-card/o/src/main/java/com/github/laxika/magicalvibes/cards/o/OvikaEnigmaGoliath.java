@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "213")
 public class OvikaEnigmaGoliath extends Card {
@@ -23,10 +21,10 @@ public class OvikaEnigmaGoliath extends Card {
         // Ward—{3}, Pay 3 life.
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(3, 3));
 
-        CreateTokenEffect phyrexianGoblin = new CreateTokenEffect(
-                CardType.CREATURE, new TargetSpellManaValue(), "Phyrexian Goblin", 1, 1, CardColor.RED, null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOBLIN), Set.of(), Set.of(), false, false,
-                List.of(), List.of(), false, false, false, 0, Set.of(Keyword.HASTE));
+        CreateTokenEffect phyrexianGoblin =
+                CreateTokenEffect.creature("Phyrexian Goblin", 1, 1, CardColor.RED,
+                        CardSubtype.PHYREXIAN, CardSubtype.GOBLIN)
+                        .withAmount(new TargetSpellManaValue()).gainingUntilEndOfTurn(Keyword.HASTE);
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                 phyrexianGoblin);

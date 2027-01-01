@@ -22,6 +22,6 @@ public class RelmsSketching extends Card {
                         new PermanentIsLandPredicate()
                 )),
                 "Target must be an artifact, creature, or land"
-        )).addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+        )).addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

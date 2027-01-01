@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "IKO", collectorNumber = "114")
 @CardRegistration(set = "MOC", collectorNumber = "275")
@@ -41,9 +40,8 @@ public class EverquillPhoenix extends Card {
                 "{1}, Sacrifice this token: Return target Phoenix card from your graveyard to the battlefield tapped."
         );
 
-        addTrigger(Triggers.mutates(), new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Feather", 0, 0, CardColor.RED, null,
-                List.of(), Set.of(), Set.of(), false, false, List.of(), List.of(featherAbility),
-                false, false, false, 0, Set.of()));
+        addTrigger(Triggers.mutates(),
+                CreateTokenEffect.noncreature(CardType.ARTIFACT, "Feather", List.of(CardColor.RED))
+                        .withActivatedAbilities(List.of(featherAbility)));
     }
 }

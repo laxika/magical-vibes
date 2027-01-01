@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -106,11 +107,14 @@ public class CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffectHandler
         if (opponents.isEmpty()) {
             return;
         }
-        var tokenCopyEffect = effect.exileAtEndOfCombat()
-                ? CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingExiledAtEndOfCombat(
-                        effect.removeLegendary())
-                : CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingCopy(
-                        effect.removeLegendary(), effect.exileAtEndStep());
+        var tokenCopyEffect = CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                .except(effect.removeLegendary() ? CopyExceptions.notLegendary() : CopyExceptions.NONE)
+                .tappedAndAttacking();
+        if (effect.exileAtEndOfCombat()) {
+            tokenCopyEffect = tokenCopyEffect.exiledAtEndOfCombat();
+        } else if (effect.exileAtEndStep()) {
+            tokenCopyEffect = tokenCopyEffect.exiledAtNextEndStep();
+        }
         if (!effect.exileAtEndOfCombat()) {
             tokenCopySupport.createTokenCopiesAttackingEachOpponent(gameData, entry, List.of(PermanentCopierService.cardToCopy(attacker)),
                     controllerId, tokenCopyEffect, opponents, null);

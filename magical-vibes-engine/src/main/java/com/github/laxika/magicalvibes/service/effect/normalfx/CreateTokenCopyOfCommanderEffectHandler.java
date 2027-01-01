@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.model.Card;
@@ -20,8 +21,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /** Resolves I Am Never Alone's commander-wide token-copy effect. */
 @Component
@@ -107,9 +106,7 @@ public class CreateTokenCopyOfCommanderEffectHandler implements ChosenCardsEffec
                 gameData,
                 entry,
                 List.of(sourceCard),
-                commanderPermanent,
                 entry.getControllerId(),
-                CreateTokenCopyOfTargetPermanentEffect.nonLegendary(
-                        List.of(), Set.of(), null, null, Map.of()));
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().except(CopyExceptions.notLegendary()));
     }
 }

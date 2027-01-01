@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "TDM", collectorNumber = "131")
 public class WarEffort extends Card {
@@ -18,8 +17,7 @@ public class WarEffort extends Card {
     public WarEffort() {
         addStaticEffect(new StaticBoostEffect(1, 0, Subjects.creaturesYouControl()));
         addTrigger(Triggers.youAttack(),
-                new CreateTokenEffect(
-                1, "Warrior", 1, 1, CardColor.RED, List.of(CardSubtype.WARRIOR), true),
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR).tappedAndAttacking(),
                 new SacrificeCreatedPermanentsAtEndStepEffect());
     }
 }

@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MIR", collectorNumber = "294")
 public class BasaltGolem extends Card {
@@ -27,8 +25,8 @@ public class BasaltGolem extends Card {
         // Whenever this creature becomes blocked by a creature, that creature's controller sacrifices
         // it at end of combat. If the player does, they create a 0/2 colorless Wall artifact creature
         // token with defender.
-        CreateTokenEffect wallToken = new CreateTokenEffect("Wall", 0, 2, null,
-                List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect wallToken = CreateTokenEffect.colorlessCreature("Wall", 0, 2, CardSubtype.WALL)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.DEFENDER);
         addTrigger(Triggers.becomesBlocked(),
                 TriggerOptions.EACH_BLOCKER,
                 RegisterDelayedStepTriggerEffect.aboutAtNext(Triggers.endOfCombat(), Subjects.triggering(),

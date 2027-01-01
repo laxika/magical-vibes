@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOA", collectorNumber = "48")
 public class SubterraneanTremors extends Card {
@@ -29,7 +27,6 @@ public class SubterraneanTremors extends Card {
                 DestroyTargetPermanentEffect.all(new PermanentIsArtifactPredicate())));
         addSpellEffect(new ConditionalEffect(
                 Conditions.xAtLeast(8),
-                new CreateTokenEffect("Lizard", 8, 8, CardColor.RED,
-                        List.of(CardSubtype.LIZARD), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Lizard", 8, 8, CardColor.RED, CardSubtype.LIZARD)));
     }
 }

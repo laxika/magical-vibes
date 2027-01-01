@@ -29,10 +29,7 @@ public class ArlinnVoiceOfThePack extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        "Wolf", 2, 2, CardColor.GREEN,
-                        List.of(CardSubtype.WOLF), Set.of(), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF)),
                 "\u22122: Create a 2/2 green Wolf creature token."
         ));
     }

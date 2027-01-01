@@ -14,17 +14,15 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MID", collectorNumber = "65")
 @CardRegistration(set = "DBL", collectorNumber = "65")
 public class OminousRoost extends Card {
 
     public OminousRoost() {
-        CreateTokenEffect birdToken = new CreateTokenEffect(
-                1, "Bird", 1, 1, CardColor.BLUE, List.of(CardSubtype.BIRD),
-                Set.of(Keyword.FLYING), Set.of(),
-                List.of(
+        CreateTokenEffect birdToken = CreateTokenEffect.creature("Bird", 1, 1, CardColor.BLUE, CardSubtype.BIRD)
+                .withKeywords(Keyword.FLYING)
+                .withAbilities(List.of(
                         StaticAbility.of(new CanBlockOnlyIfAttackerMatchesPredicateEffect(
                         new PermanentHasKeywordPredicate(Keyword.FLYING), "creatures with flying"))));
         addTrigger(Triggers.enters(ObjectRelation.THIS), birdToken);

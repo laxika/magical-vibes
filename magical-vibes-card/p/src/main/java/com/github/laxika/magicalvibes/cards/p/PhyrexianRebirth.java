@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.StepKind;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MBS", collectorNumber = "15")
 @CardRegistration(set = "MOC", collectorNumber = "199")
@@ -26,13 +24,9 @@ public class PhyrexianRebirth extends Card {
         // Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature
         // token, where X is the number of creatures destroyed this way.
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
-        addSpellEffect(new CreateTokenEffect(
-                "Phyrexian Horror",
-                new AmountThisWay(StepKind.DESTROY),
-                new AmountThisWay(StepKind.DESTROY),
-                null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.HORROR),
-                Set.of(),
-                Set.of(CardType.ARTIFACT)));
+        addSpellEffect(
+                CreateTokenEffect.colorlessCreature("Phyrexian Horror", new AmountThisWay(StepKind.DESTROY),
+                        CardSubtype.PHYREXIAN, CardSubtype.HORROR)
+                        .withTypes(CardType.ARTIFACT));
     }
 }

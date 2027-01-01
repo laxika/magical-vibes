@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "186")
 public class LedevChampion extends Card {
@@ -35,9 +34,8 @@ public class LedevChampion extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}{G}{W}",
-                List.of(new CreateTokenEffect(
-                        1, "Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER), Set.of(Keyword.LIFELINK), Set.of())),
+                List.of(CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                        .withKeywords(Keyword.LIFELINK)),
                 "{3}{G}{W}: Create a 1/1 white Soldier creature token with lifelink."
         ));
     }

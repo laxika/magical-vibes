@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "5")
 public class RendmawCreakingNest extends Card {
@@ -35,17 +34,8 @@ public class RendmawCreakingNest extends Card {
     }
 
     private static CreateTokenEffect birdToken() {
-        return new CreateTokenEffect(
-                1,
-                "Bird",
-                2,
-                2,
-                CardColor.BLACK,
-                List.of(CardSubtype.BIRD),
-                Set.of(Keyword.FLYING),
-                Set.of(),
-                List.of())
-                .withTapped(true);
+        return CreateTokenEffect.creature("Bird", 2, 2, CardColor.BLACK, CardSubtype.BIRD).withKeywords(Keyword.FLYING)
+                .tapped();
     }
 
     private static CardPredicate twoOrMoreCardTypesLand() {

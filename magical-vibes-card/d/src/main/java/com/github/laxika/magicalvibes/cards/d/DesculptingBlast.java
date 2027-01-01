@@ -16,21 +16,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "54")
 public class DesculptingBlast extends Card {
 
-    private static final CreateTokenEffect DRONE = new CreateTokenEffect(
-            1,
-            "Drone",
-            1,
-            1,
-            null,
-            List.of(CardSubtype.DRONE),
-            Set.of(Keyword.FLYING),
-            Set.of(CardType.ARTIFACT),
-            List.of(
+    private static final CreateTokenEffect DRONE = CreateTokenEffect.colorlessCreature("Drone", 1, 1, CardSubtype.DRONE)
+            .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)
+            .withAbilities(List.of(
                     StaticAbility.of(new CanBlockOnlyIfAttackerMatchesPredicateEffect(
                     new PermanentHasKeywordPredicate(Keyword.FLYING),
                     "creatures with flying"))));

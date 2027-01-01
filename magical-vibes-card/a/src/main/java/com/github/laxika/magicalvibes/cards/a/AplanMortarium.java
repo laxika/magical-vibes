@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "568")
 public class AplanMortarium extends Card {
@@ -30,16 +29,11 @@ public class AplanMortarium extends Card {
                 PutCountersEffect.onSelf(CounterType.EXPOSURE),
                 new LoseLifeEffect(new CountersOnSource(CounterType.EXPOSURE), Subjects.you())));
 
-        CreateTokenEffect alienAngel = new CreateTokenEffect(
-                2,
-                "Alien Angel",
-                2,
-                2,
-                CardColor.BLACK,
-                List.of(CardSubtype.ALIEN, CardSubtype.ANGEL),
-                Set.of(Keyword.FIRST_STRIKE, Keyword.VIGILANCE),
-                Set.of(CardType.ARTIFACT),
-                List.of(
+        CreateTokenEffect alienAngel =
+                CreateTokenEffect.creature("Alien Angel", 2, 2, CardColor.BLACK, CardSubtype.ALIEN, CardSubtype.ANGEL)
+                        .withAmount(2).withTypes(CardType.ARTIFACT)
+                        .withKeywords(Keyword.FIRST_STRIKE, Keyword.VIGILANCE)
+                        .withAbilities(List.of(
                         new TriggeredAbility(Triggers.opponentCastsSpell()
                                         .withFilter(new CardTypePredicate(CardType.CREATURE)),
                                 new RemoveCardTypeFromTargetPermanentEffect(CardType.CREATURE, Subjects.source()))));

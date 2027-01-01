@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "42")
 public class AliriosEnraptured extends Card {
@@ -25,7 +23,6 @@ public class AliriosEnraptured extends Card {
                 new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.REFLECTION)),
                 DoesntUntapEffect.self()));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Reflection", 3, 2, CardColor.BLUE,
-                        List.of(CardSubtype.REFLECTION), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Reflection", 3, 2, CardColor.BLUE, CardSubtype.REFLECTION));
     }
 }

@@ -16,14 +16,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "24")
 @CardRegistration(set = "KLR", collectorNumber = "26")
 public class PropellerPioneer extends Card {
 
-    private static final CreateTokenEffect SERVO = new CreateTokenEffect(1, "Servo", 1, 1, null,
-            List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT));
+    private static final CreateTokenEffect SERVO = CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+            .withTypes(CardType.ARTIFACT);
 
     public PropellerPioneer() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseOneAtResolutionEffect(new ChooseOneEffect(List.of(

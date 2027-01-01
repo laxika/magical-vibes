@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ISD", collectorNumber = "99")
 @CardRegistration(set = "DBL", collectorNumber = "535")
@@ -24,12 +22,10 @@ public class EndlessRanksOfTheDead extends Card {
     public EndlessRanksOfTheDead() {
         // At the beginning of your upkeep, create X 2/2 black Zombie creature tokens,
         // where X is half the number of Zombies you control, rounded down.
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect(
-                new Divided(new PermanentCount(
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                        .withAmount(new Divided(new PermanentCount(
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
-                        CountScope.CONTROLLER), 2),
-                "Zombie", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()
-        ));
+                        CountScope.CONTROLLER), 2)));
     }
 }

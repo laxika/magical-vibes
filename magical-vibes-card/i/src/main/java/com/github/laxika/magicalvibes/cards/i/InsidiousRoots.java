@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "313")
 @CardRegistration(set = "MKM", collectorNumber = "208")
@@ -31,7 +29,7 @@ public class InsidiousRoots extends Card {
 
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(Triggers.NONTOKEN_CREATURE, ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE, SequenceEffect.of(
-                new CreateTokenEffect("Plant", 0, 1, CardColor.GREEN, List.of(CardSubtype.PLANT), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Plant", 0, 1, CardColor.GREEN, CardSubtype.PLANT),
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentHasSubtypePredicate(CardSubtype.PLANT))));
     }
 }

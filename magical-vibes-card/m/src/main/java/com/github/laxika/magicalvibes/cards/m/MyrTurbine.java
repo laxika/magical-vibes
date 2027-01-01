@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MBS", collectorNumber = "117")
 public class MyrTurbine extends Card {
@@ -24,11 +23,7 @@ public class MyrTurbine extends Card {
         // {T}: Create a 1/1 colorless Myr artifact creature token.
         addActivatedAbility(new ActivatedAbility(
                 true, null,
-                List.of(new CreateTokenEffect(
-                        1, "Myr", 1, 1, null,
-                        List.of(CardSubtype.MYR),
-                        Set.of(),
-                        Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.MYR).withTypes(CardType.ARTIFACT)),
                 "{T}: Create a 1/1 colorless Myr artifact creature token."));
 
         // {T}, Tap five untapped Myr you control: Search your library for a Myr creature card,

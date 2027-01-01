@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -19,8 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "270")
 @CardRegistration(set = "INR", collectorNumber = "446")
@@ -39,12 +38,11 @@ public class SoulSeparator extends Card {
                         ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
                                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                                new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.SPIRIT), Set.of(), 1, 1,
-                                        Map.of(), false, false, false, false, false, false, null,
-                                        Set.of(Keyword.FLYING))),
-                        new CreateTokenEffect("Zombie", AmountThisWay.exiledPower().keepingNegative(),
-                                AmountThisWay.exiledToughness().keepingNegative(), CardColor.BLACK,
-                                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                        .except(CopyExceptions.withSubtypes(CardSubtype.SPIRIT)
+                                        .alsoWithBasePowerToughness(1, 1).alsoWithKeywords(Keyword.FLYING))),
+                        CreateTokenEffect.creature("Zombie", 0, 0, CardColor.BLACK, CardSubtype.ZOMBIE)
+                                .withPowerToughness(AmountThisWay.exiledPower().keepingNegative(), AmountThisWay.exiledToughness().keepingNegative())),
                 "{5}, {T}, Sacrifice Soul Separator: Exile target creature card from your graveyard. "
                         + "Create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to "
                         + "its other types, and it has flying. Create a black Zombie creature token with power equal "

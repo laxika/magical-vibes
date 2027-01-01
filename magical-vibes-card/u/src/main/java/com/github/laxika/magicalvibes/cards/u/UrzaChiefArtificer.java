@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRC", collectorNumber = "2")
 @CardRegistration(set = "BRC", collectorNumber = "40")
@@ -36,16 +35,9 @@ public class UrzaChiefArtificer extends Card {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.MENACE, Subjects.creaturesYouControl(), new PermanentIsArtifactPredicate()));
 
-        CreateTokenEffect constructToken = new CreateTokenEffect(
-                1,
-                "Construct",
-                0,
-                0,
-                null,
-                List.of(CardSubtype.CONSTRUCT),
-                Set.of(),
-                Set.of(CardType.ARTIFACT),
-                List.of(
+        CreateTokenEffect constructToken = CreateTokenEffect.colorlessCreature("Construct", 0, 0, CardSubtype.CONSTRUCT)
+                .withTypes(CardType.ARTIFACT)
+                .withAbilities(List.of(
                         StaticAbility.of(new DynamicStaticBoostEffect(
                         new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER),
                         new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER),

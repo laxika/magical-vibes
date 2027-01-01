@@ -6,14 +6,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.SourceRoomDoorUnlocked;
 import com.github.laxika.magicalvibes.model.effect.AdditionalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "67")
 public class MirrorRoomFracturedRealm extends Card {
@@ -29,8 +28,8 @@ public class MirrorRoomFracturedRealm extends Card {
         )));
 
         target(TargetFilters.creatureYouControl()).addTrigger(Triggers.doorUnlocked(0),
-                new CreateTokenCopyOfTargetPermanentEffect(
-                        List.of(CardSubtype.REFLECTION), Set.of(), null, null, Map.of()));
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                        .except(CopyExceptions.withSubtypes(CardSubtype.REFLECTION)));
 
         addStaticEffect(new AdditionalTriggeredAbilityEffect(
                         new PermanentTruePredicate(), new SourceRoomDoorUnlocked(1), true, false));

@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.Keyword;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "177")
 public class SlimeAgainstHumanity extends Card {
@@ -36,9 +35,8 @@ public class SlimeAgainstHumanity extends Card {
                 new CardsInGraveyard(oozeOrSlimeAgainstHumanity, CountScope.CONTROLLER),
                 new CardsInExile(oozeOrSlimeAgainstHumanity, CountScope.CONTROLLER));
 
-        addSpellEffect(new CreateTokenEffect(
-                1, "Ooze", 0, 0, CardColor.GREEN, List.of(CardSubtype.OOZE),
-                Set.of(Keyword.TRAMPLE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Ooze", 0, 0, CardColor.GREEN, CardSubtype.OOZE)
+                .withKeywords(Keyword.TRAMPLE));
         addSpellEffect(new PutCountersEffect(Subjects.createdThisResolution(),
                 CounterType.PLUS_ONE_PLUS_ONE, counterAmount));
     }

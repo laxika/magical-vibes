@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.ControllerExperienceCounters;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExperienceCountersEffect;
@@ -18,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONC", collectorNumber = "3")
 @CardRegistration(set = "ONC", collectorNumber = "39")
@@ -27,12 +25,8 @@ public class OtharriSunsGlory extends Card {
     public OtharriSunsGlory() {
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 new ExperienceCountersEffect(1),
-                new CreateTokenEffect(
-                        CardType.CREATURE,
-                        new ControllerExperienceCounters(),
-                        "Rebel", 2, 2, CardColor.RED, null,
-                        List.of(CardSubtype.REBEL), Set.of(), Set.of(),
-                        true, false, List.of(), List.of(), false, false, false, 0, Set.of())));
+                CreateTokenEffect.creature("Rebel", 2, 2, CardColor.RED, CardSubtype.REBEL)
+                        .withAmount(new ControllerExperienceCounters()).tappedAndAttacking()));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

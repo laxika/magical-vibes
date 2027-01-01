@@ -12,6 +12,6 @@ public class SearchThePremises extends Card {
 
     public SearchThePremises() {
         // Whenever a creature attacks you or a planeswalker you control, investigate.
-        addTrigger(Triggers.creatureAttacksYouOrYourPlaneswalker(), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.creatureAttacksYouOrYourPlaneswalker(), CreateTokenEffect.investigate(1));
     }
 }

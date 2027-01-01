@@ -9,16 +9,14 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BNG", collectorNumber = "71")
 public class ForlornPseudamma extends Card {
 
     public ForlornPseudamma() {
         addTrigger(Triggers.becomesUntapped(),
-                UnlessPaysEffect.youMayPay("{2}{B}", new CreateTokenEffect(
-                        "Zombie", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(CardType.ENCHANTMENT))).withPrompt("Pay {2}{B} to create a 2/2 black Zombie enchantment creature token?"));
+                UnlessPaysEffect.youMayPay("{2}{B}",
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                                .withTypes(CardType.ENCHANTMENT)).withPrompt("Pay {2}{B} to create a 2/2 black Zombie enchantment creature token?"));
     }
 }

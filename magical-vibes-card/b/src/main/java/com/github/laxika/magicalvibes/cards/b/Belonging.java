@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECC", collectorNumber = "5")
 @CardRegistration(set = "ECC", collectorNumber = "25")
@@ -22,8 +21,8 @@ public class Belonging extends Card {
 
     public Belonging() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(3, "Shapeshifter", 1, 1, null,
-                        List.of(CardSubtype.SHAPESHIFTER), Set.of(Keyword.CHANGELING), Set.of()));
+                CreateTokenEffect.colorlessCreature("Shapeshifter", 1, 1, CardSubtype.SHAPESHIFTER).withAmount(3)
+                        .withKeywords(Keyword.CHANGELING));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

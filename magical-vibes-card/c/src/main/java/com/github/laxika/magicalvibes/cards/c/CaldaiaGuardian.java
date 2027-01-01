@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NCC", collectorNumber = "56")
 @CardRegistration(set = "NCC", collectorNumber = "156")
@@ -20,9 +19,10 @@ public class CaldaiaGuardian extends Card {
     public CaldaiaGuardian() {
         addCastingOption(AlternateHandCast.blitz("{2}{G}"));
 
-        CreateTokenEffect citizenTokens = new CreateTokenEffect(2, "Citizen", 1, 1,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.WHITE),
-                List.of(CardSubtype.CITIZEN));
+        CreateTokenEffect citizenTokens =
+                CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.CITIZEN)
+                        .withAmount(2);
         addTrigger(Triggers.creatureDies(
                         new PermanentMinManaValuePredicate(4),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),

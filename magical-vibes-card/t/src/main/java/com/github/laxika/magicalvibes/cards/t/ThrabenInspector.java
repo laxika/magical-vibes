@@ -18,6 +18,6 @@ public class ThrabenInspector extends Card {
 
     public ThrabenInspector() {
         // When this creature enters, investigate.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(1));
     }
 }

@@ -19,20 +19,12 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMC", collectorNumber = "19")
 public class RatKingPalePiper extends Card {
 
-    private static final CreateTokenEffect RAT_TOKEN = new CreateTokenEffect(
-            1,
-            "Rat",
-            1,
-            1,
-            CardColor.BLACK,
-            List.of(CardSubtype.RAT),
-            Set.of(),
-            Set.of());
+    private static final CreateTokenEffect RAT_TOKEN =
+            CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT);
 
     public RatKingPalePiper() {
         addTriggeredAbility(new TriggeredAbility(List.of(

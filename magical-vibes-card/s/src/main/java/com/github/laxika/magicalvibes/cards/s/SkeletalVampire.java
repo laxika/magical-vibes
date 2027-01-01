@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GPT", collectorNumber = "62")
 @CardRegistration(set = "DDD", collectorNumber = "46")
@@ -24,8 +23,9 @@ import java.util.Set;
 @CardRegistration(set = "C17", collectorNumber = "126")
 public class SkeletalVampire extends Card {
 
-    private static final CreateTokenEffect BAT_TOKENS = new CreateTokenEffect(
-            2, "Bat", 1, 1, CardColor.BLACK, List.of(CardSubtype.BAT), Set.of(Keyword.FLYING), Set.of());
+    private static final CreateTokenEffect BAT_TOKENS =
+            CreateTokenEffect.creature("Bat", 1, 1, CardColor.BLACK, CardSubtype.BAT).withAmount(2)
+                    .withKeywords(Keyword.FLYING);
 
     public SkeletalVampire() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), BAT_TOKENS);

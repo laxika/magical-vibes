@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "85")
 public class JoinTheMaestros extends Card {
@@ -21,8 +19,8 @@ public class JoinTheMaestros extends Card {
         addTrigger(Triggers.youCastThisSpell(), TriggerOptions.DEFAULT.withInterveningIf(new CasualtyCostPaid()),
                 new CopyTriggeringSpellEffect());
         addCastingCost(new CasualtyCost(2));
-        addSpellEffect(new CreateTokenEffect(
-                "Ogre Warrior", 4, 3, CardColor.BLACK,
-                List.of(CardSubtype.OGRE, CardSubtype.WARRIOR), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Ogre Warrior", 4, 3, CardColor.BLACK,
+                        CardSubtype.OGRE, CardSubtype.WARRIOR));
     }
 }

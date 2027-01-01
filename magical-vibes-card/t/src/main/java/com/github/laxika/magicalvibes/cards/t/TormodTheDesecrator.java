@@ -14,6 +14,6 @@ public class TormodTheDesecrator extends Card {
     public TormodTheDesecrator() {
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(null, ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE,
-                CreateTokenEffect.blackZombie(1).withTapped(true));
+                CreateTokenEffect.blackZombie(1).tapped());
     }
 }

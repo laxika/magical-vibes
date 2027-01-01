@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.LookAtHandEffect;
@@ -26,9 +24,7 @@ public class TheRavensWarning extends Card {
 
     public TheRavensWarning() {
         addTrigger(Triggers.chapter(1),
-                new CreateTokenEffect(
-                        1, "Bird", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()),
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.BLUE, CardSubtype.BIRD).withKeywords(Keyword.FLYING),
                 new GainLifeEffect(2));
 
         addTrigger(Triggers.chapter(2), new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(

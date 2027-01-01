@@ -47,10 +47,9 @@ public class NissaSageAnimist extends Card {
         // −2: Create Ashaya, the Awoken World, a legendary 4/4 green Elemental creature token.
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(CardType.CREATURE, 1, "Ashaya, the Awoken World", 4, 4,
-                        CardColor.GREEN, null, List.of(CardSubtype.ELEMENTAL),
-                        Set.of(), Set.of(),
-                        false, false, List.of(), List.of(), false, false, true, 0, Set.of())),
+                List.of(CreateTokenEffect.creature("Ashaya, the Awoken World", 4, 4, CardColor.GREEN,
+                        CardSubtype.ELEMENTAL)
+                        .legendary()),
                 "−2: Create Ashaya, the Awoken World, a legendary 4/4 green Elemental creature token."
         ));
 

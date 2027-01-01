@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "123")
 @CardRegistration(set = "HOC", collectorNumber = "123")
@@ -26,8 +24,7 @@ public class DancingFromDarkToDawn extends Card {
                         .withFilter(new CardTypePredicate(CardType.CREATURE)),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new TargetSpellManaValue()));
 
-        addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL), new CreateTokenEffect(
-                "Bear", 2, 2, CardColor.GREEN,
-                List.of(CardSubtype.BEAR), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
+                CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR));
     }
 }

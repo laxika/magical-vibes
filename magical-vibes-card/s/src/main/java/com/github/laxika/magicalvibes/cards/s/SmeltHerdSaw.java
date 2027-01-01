@@ -10,17 +10,15 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 /** Smelt // Herd // Saw, a three-face split spell with one mode for each face. */
 @CardRegistration(set = "MB1", collectorNumber = "100")
 public class SmeltHerdSaw extends Card {
 
     public SmeltHerdSaw() {
-        CreateTokenEffect elk = new CreateTokenEffect(3, "Elk", 2, 2, CardColor.GREEN,
-                List.of(CardSubtype.ELK), Set.of(), Set.of());
-        CreateTokenEffect half = new CreateTokenEffect(2, "Half", 1, 2, CardColor.RED,
-                List.of(CardSubtype.HALF), Set.of(), Set.of());
+        CreateTokenEffect elk = CreateTokenEffect.creature("Elk", 2, 2, CardColor.GREEN, CardSubtype.ELK).withAmount(3);
+        CreateTokenEffect half = CreateTokenEffect.creature("Half", 1, 2, CardColor.RED, CardSubtype.HALF)
+                .withAmount(2);
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

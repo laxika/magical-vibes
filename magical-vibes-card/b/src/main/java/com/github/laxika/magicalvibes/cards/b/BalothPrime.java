@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOC", collectorNumber = "13")
 @CardRegistration(set = "EOC", collectorNumber = "33")
@@ -32,8 +31,7 @@ public class BalothPrime extends Card {
 
         addTrigger(Triggers.sacrificed(new PermanentIsLandPredicate(), ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
-                        new CreateTokenEffect(1, "Beast", 4, 4, CardColor.GREEN,
-                                List.of(CardSubtype.BEAST), Set.of(), Set.of(), true),
+                        CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN, CardSubtype.BEAST).tapped(),
                         new UntapPermanentsEffect(Subjects.source())));
 
         addActivatedAbility(new ActivatedAbility(

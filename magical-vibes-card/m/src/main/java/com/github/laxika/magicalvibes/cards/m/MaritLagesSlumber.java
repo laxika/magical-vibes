@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -20,8 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "56")
 @CardRegistration(set = "HA4", collectorNumber = "6")
@@ -39,26 +36,8 @@ public class MaritLagesSlumber extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.controlsAtLeast(10, new PermanentHasSupertypePredicate(CardSupertype.SNOW))),
                 SequenceEffect.of(new SacrificeSelfEffect(),
-                        new ConditionalEffect(HappenedThisWay.sacrificed(), new CreateTokenEffect(
-                        CardType.CREATURE,
-                        1,
-                        "Marit Lage",
-                        20,
-                        20,
-                        CardColor.BLACK,
-                        null,
-                        List.of(CardSubtype.AVATAR),
-                        Set.of(Keyword.FLYING, Keyword.INDESTRUCTIBLE),
-                        Set.of(),
-                        false,
-                        false,
-                        List.of(),
-                        List.of(),
-                        false,
-                        false,
-                        true,
-                        0,
-                        Set.of(),
-                        Set.of()))));
+                        new ConditionalEffect(HappenedThisWay.sacrificed(),
+                                CreateTokenEffect.creature("Marit Lage", 20, 20, CardColor.BLACK, CardSubtype.AVATAR)
+                                        .legendary().withKeywords(Keyword.FLYING, Keyword.INDESTRUCTIBLE))));
     }
 }

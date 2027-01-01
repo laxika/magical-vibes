@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M15", collectorNumber = "201")
 @CardRegistration(set = "C19", collectorNumber = "182")
@@ -36,8 +35,6 @@ public class SoulOfZendikar extends Card {
     }
 
     private static CardEffect beastToken() {
-        return new CreateTokenEffect("Beast", 3, 3,
-                CardColor.GREEN, List.of(CardSubtype.BEAST),
-                Set.of(), Set.of());
+        return CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST);
     }
 }

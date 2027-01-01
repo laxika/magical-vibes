@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "6ED", collectorNumber = "266")
 @CardRegistration(set = "MIR", collectorNumber = "252")
@@ -23,12 +22,11 @@ public class WaitingInTheWeeds extends Card {
         // Each player creates a 1/1 green Cat creature token for each untapped Forest they control.
         // The creation reads the token count once per creating player, so the
         // CONTROLLER-scoped count reads each player's own untapped Forests.
-        addSpellEffect(new CreateTokenEffect(
-                        new PermanentCount(new PermanentAllOfPredicate(List.of(
+        addSpellEffect(CreateTokenEffect.creature("Cat", 1, 1, CardColor.GREEN, CardSubtype.CAT)
+                .withAmount(new PermanentCount(new PermanentAllOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.FOREST),
                                 new PermanentNotPredicate(new PermanentIsTappedPredicate()))),
-                                CountScope.CONTROLLER),
-                        "Cat", 1, 1, CardColor.GREEN, List.of(CardSubtype.CAT), Set.of(), Set.of())
-                                .forController(Subjects.eachPlayer()));
+                                CountScope.CONTROLLER))
+                .forController(Subjects.eachPlayer()));
     }
 }

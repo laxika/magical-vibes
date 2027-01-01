@@ -66,9 +66,8 @@ public class CreateTokenCopiesOfSacrificedAuraAttachedToOtherAttackingCreaturesE
                 gameData,
                 entry,
                 Collections.nCopies(otherAttackingCreatures.size(), sacrificedAura.getOriginalCard()),
-                null,
                 entry.getControllerId(),
-                new CreateTokenCopyOfTargetPermanentEffect(),
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                 otherAttackingCreatures,
                 null);
     }

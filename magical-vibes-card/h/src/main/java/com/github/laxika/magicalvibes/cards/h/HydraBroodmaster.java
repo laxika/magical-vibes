@@ -5,14 +5,12 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MonstrosityEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "JOU", collectorNumber = "128")
 @CardRegistration(set = "CP1", collectorNumber = "4")
@@ -28,25 +26,8 @@ public class HydraBroodmaster extends Card {
                 "{X}{X}{G}: Monstrosity X."
         ));
 
-        addTrigger(Triggers.becomesMonstrous(), new CreateTokenEffect(
-                CardType.CREATURE,
-                new XValue(),
-                "Hydra",
-                new XValue(),
-                new XValue(),
-                CardColor.GREEN,
-                null,
-                List.of(CardSubtype.HYDRA),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of()));
+        addTrigger(Triggers.becomesMonstrous(),
+                CreateTokenEffect.creature("Hydra", new XValue(), CardColor.GREEN, CardSubtype.HYDRA)
+                        .withAmount(new XValue()));
     }
 }

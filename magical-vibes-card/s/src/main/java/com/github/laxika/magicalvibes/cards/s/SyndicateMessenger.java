@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "25")
 @CardRegistration(set = "PIO", collectorNumber = "40")
@@ -18,9 +17,9 @@ import java.util.Set;
 public class SyndicateMessenger extends Card {
 
     public SyndicateMessenger() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Spirit", 1, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK),
-                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING));
     }
 }

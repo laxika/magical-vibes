@@ -14,6 +14,6 @@ public class FireNationRaider extends Card {
     public FireNationRaider() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Raid()),
-                CreateTokenEffect.ofClueToken(1).withInvestigate(false));
+                CreateTokenEffect.ofClueToken(1));
     }
 }

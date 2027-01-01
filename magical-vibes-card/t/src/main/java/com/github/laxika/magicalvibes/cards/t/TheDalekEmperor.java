@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "120")
 @CardRegistration(set = "WHO", collectorNumber = "406")
@@ -46,9 +45,8 @@ public class TheDalekEmperor extends Card {
                         new ChooseOneEffect.ChooseOneOption("That player sacrifices a creature",
                                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(),
                                         Subjects.facingPlayer())),
-                        new ChooseOneEffect.ChooseOneOption("You create a Dalek", new CreateTokenEffect(
-                                "Dalek", 3, 3, CardColor.BLACK,
-                                List.of(CardSubtype.DALEK), Set.of(Keyword.MENACE),
-                                Set.of(CardType.ARTIFACT))))));
+                        new ChooseOneEffect.ChooseOneOption("You create a Dalek",
+                                CreateTokenEffect.creature("Dalek", 3, 3, CardColor.BLACK, CardSubtype.DALEK)
+                                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.MENACE)))));
     }
 }

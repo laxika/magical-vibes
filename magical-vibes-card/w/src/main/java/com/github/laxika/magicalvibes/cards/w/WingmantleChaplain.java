@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "39")
 @CardRegistration(set = "TDC", collectorNumber = "141")
@@ -26,12 +25,12 @@ public class WingmantleChaplain extends Card {
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentHasKeywordPredicate(Keyword.DEFENDER))), CountScope.CONTROLLER);
-        CreateTokenEffect birdToken = new CreateTokenEffect(
-                "Bird", 1, 1, CardColor.WHITE, List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect birdToken = CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                .withKeywords(Keyword.FLYING);
 
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                defendersYouControl, "Bird", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                        .withAmount(defendersYouControl).withKeywords(Keyword.FLYING));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,

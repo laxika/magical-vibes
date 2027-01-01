@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "57")
 public class MegafloraJungle extends Card {
@@ -20,8 +18,8 @@ public class MegafloraJungle extends Card {
     public MegafloraJungle() {
         addStaticEffect(new StaticBoostEffect(2, 2, Subjects.otherCreatures(),
                 new PermanentMaxManaValuePredicate(2)));
-        addTrigger(Triggers.chaosEnsues(), new CreateTokenEffect(
-                "Butterfly", 1, 1, CardColor.GREEN, List.of(CardSubtype.INSECT),
-                Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.chaosEnsues(),
+                CreateTokenEffect.creature("Butterfly", 1, 1, CardColor.GREEN, CardSubtype.INSECT)
+                        .withKeywords(Keyword.FLYING));
     }
 }

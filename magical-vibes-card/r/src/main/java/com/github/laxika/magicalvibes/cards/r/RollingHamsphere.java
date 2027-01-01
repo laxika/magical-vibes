@@ -30,8 +30,7 @@ public class RollingHamsphere extends Card {
         addStaticEffect(BoostEffect.self(hamsters, hamsters));
 
         addTrigger(Triggers.attacks(), SequenceEffect.of(
-                new CreateTokenEffect(3, "Hamster", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.HAMSTER), false),
+                CreateTokenEffect.creature("Hamster", 1, 1, CardColor.RED, CardSubtype.HAMSTER).withAmount(3),
                 DealDamageEffect.toAnyTarget(hamsters)));
     }
 }

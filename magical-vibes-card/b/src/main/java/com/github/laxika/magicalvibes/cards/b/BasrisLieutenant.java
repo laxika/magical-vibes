@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M21", collectorNumber = "9")
 @CardRegistration(set = "M21", collectorNumber = "288")
@@ -39,7 +38,8 @@ public class BasrisLieutenant extends Card {
                                 new PermanentHasCountersPredicate(CounterType.PLUS_ONE_PLUS_ONE),
                                 ObjectRelation.ANOTHER_YOU_CONTROL))),
                 TriggerOptions.DEFAULT,
-                List.of(new EffectRegistration(new CreateTokenEffect(1, "Knight", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.KNIGHT), Set.of(Keyword.VIGILANCE), Set.of())))));
+                List.of(new EffectRegistration(
+                        CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                                .withKeywords(Keyword.VIGILANCE)))));
     }
 }

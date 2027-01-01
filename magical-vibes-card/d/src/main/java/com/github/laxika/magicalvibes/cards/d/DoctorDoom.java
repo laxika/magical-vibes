@@ -23,15 +23,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "95")
 public class DoctorDoom extends Card {
 
     public DoctorDoom() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Doombot", 3, 3, null,
-                List.of(CardSubtype.ROBOT, CardSubtype.VILLAIN), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Doombot", 3, 3, CardSubtype.ROBOT, CardSubtype.VILLAIN)
+                        .withAmount(2).withTypes(CardType.ARTIFACT));
 
         addStaticEffect(new ConditionalEffect(
                 new ControlsPermanent(new PermanentAnyOfPredicate(List.of(

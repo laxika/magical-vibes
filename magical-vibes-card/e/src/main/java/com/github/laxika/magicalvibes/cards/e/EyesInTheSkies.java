@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PopulateEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RTR", collectorNumber = "10")
 @CardRegistration(set = "MM3", collectorNumber = "5")
@@ -18,8 +16,8 @@ public class EyesInTheSkies extends Card {
 
     public EyesInTheSkies() {
         // Create a 1/1 white Bird creature token with flying, then populate.
-        addSpellEffect(new CreateTokenEffect("Bird", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                .withKeywords(Keyword.FLYING));
         addSpellEffect(new PopulateEffect());
     }
 }

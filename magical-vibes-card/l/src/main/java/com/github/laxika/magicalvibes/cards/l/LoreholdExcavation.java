@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "200")
 public class LoreholdExcavation extends Card {
@@ -42,26 +41,9 @@ public class LoreholdExcavation extends Card {
                 "{5}",
                 List.of(
                         ExileCardsFromGraveyardCost.one(CardType.CREATURE),
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                1,
-                                "Spirit",
-                                3,
-                                2,
-                                CardColor.RED,
-                                Set.of(CardColor.RED, CardColor.WHITE),
-                                List.of(CardSubtype.SPIRIT),
-                                Set.of(),
-                                Set.of(),
-                                false,
-                                true,
-                                List.of(),
-                                List.of(),
-                                false,
-                                false,
-                                false,
-                                0,
-                                Set.of())
+                        CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE),
+                                CardSubtype.SPIRIT)
+                                .tapped()
                 ),
                 "{5}, Exile a creature card from your graveyard: Create a tapped 3/2 red and white Spirit creature token."
         ));

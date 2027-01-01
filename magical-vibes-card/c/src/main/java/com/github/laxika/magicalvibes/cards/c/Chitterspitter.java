@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "153")
 @CardRegistration(set = "BLC", collectorNumber = "211")
@@ -36,9 +35,7 @@ public class Chitterspitter extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{G}",
-                List.of(new CreateTokenEffect(
-                        "Squirrel", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SQUIRREL), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)),
                 "{G}, {T}: Create a 1/1 green Squirrel creature token."));
     }
 }

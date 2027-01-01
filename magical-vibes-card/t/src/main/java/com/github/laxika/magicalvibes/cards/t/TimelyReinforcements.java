@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M12", collectorNumber = "40")
 @CardRegistration(set = "HA3", collectorNumber = "5")
@@ -25,7 +23,6 @@ public class TimelyReinforcements extends Card {
         // If you control fewer creatures than an opponent, create three 1/1 white Soldier creature tokens.
         addSpellEffect(new ConditionalEffect(
                 Conditions.anOpponentHasMore(PermanentCount.creaturesYouControl()),
-                new CreateTokenEffect(3, "Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER).withAmount(3)));
     }
 }

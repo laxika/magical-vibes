@@ -27,9 +27,9 @@ public class ElementalExpressionist extends Card {
         CardAnyOfPredicate instantOrSorcery = new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY)));
-        CreateTokenEffect elemental = new CreateTokenEffect(
-                "Elemental", 4, 4, CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
-                List.of(CardSubtype.ELEMENTAL));
+        CreateTokenEffect elemental =
+                CreateTokenEffect.creature("Elemental", 4, 4, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL);
         List<CardEffect> magecraft = List.of(
                 GrantEffectToTargetEffect.untilEndOfTurn(ExileIfLeavesBattlefieldEffect.ability()),
                 GrantEffectToTargetEffect.untilEndOfTurn(

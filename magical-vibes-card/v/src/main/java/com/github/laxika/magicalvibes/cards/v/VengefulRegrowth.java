@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTC", collectorNumber = "35")
 @CardRegistration(set = "OTC", collectorNumber = "71")
@@ -27,10 +25,10 @@ public class VengefulRegrowth extends Card {
         CardPredicate land = new CardTypePredicate(CardType.LAND);
         addSpellEffect(new PutCardsOntoBattlefieldEffect(
                 Subjects.targetGraveyardCards(land, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3)).enteringTapped());
-        addSpellEffect(new CreateTokenEffect(
-                new AmountThisWay(StepKind.RETURN), "Plant Warrior", 4, 2, CardColor.GREEN,
-                List.of(CardSubtype.PLANT, CardSubtype.WARRIOR),
-                Set.of(Keyword.REACH), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Plant Warrior", 4, 2, CardColor.GREEN,
+                        CardSubtype.PLANT, CardSubtype.WARRIOR)
+                        .withAmount(new AmountThisWay(StepKind.RETURN)).withKeywords(Keyword.REACH));
         addCastingOption(new FlashbackCast("{6}{G}{G}"));
     }
 }

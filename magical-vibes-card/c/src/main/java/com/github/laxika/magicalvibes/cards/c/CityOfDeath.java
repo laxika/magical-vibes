@@ -37,6 +37,6 @@ public class CityOfDeath extends Card {
         var filter = new ControlledPermanentPredicateTargetFilter(
                 TARGET, "Target must be a non-Saga token you control.");
         target(filter)
-                .addTrigger(Triggers.chapter(chapter), new CreateTokenCopyOfTargetPermanentEffect());
+                .addTrigger(Triggers.chapter(chapter), CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

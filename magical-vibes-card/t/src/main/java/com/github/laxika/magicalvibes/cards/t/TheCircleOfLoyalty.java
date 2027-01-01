@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "9")
 @CardRegistration(set = "ELD", collectorNumber = "336")
@@ -33,9 +32,8 @@ public class TheCircleOfLoyalty extends Card {
         // Creatures you control get +1/+1.
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl()));
 
-        CreateTokenEffect knightToken = new CreateTokenEffect(
-                "Knight", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.KNIGHT), Set.of(Keyword.VIGILANCE), Set.of());
+        CreateTokenEffect knightToken = CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                .withKeywords(Keyword.VIGILANCE);
 
         // Whenever you cast a legendary spell, create a 2/2 white Knight creature token with vigilance.
         addTrigger(Triggers.youCastSpell().withFilter(new CardSupertypePredicate(CardSupertype.LEGENDARY)),

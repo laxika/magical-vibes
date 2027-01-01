@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DGM", collectorNumber = "123")
 public class BeckCall extends Card {
@@ -26,9 +25,8 @@ public class BeckCall extends Card {
         CardEffect beck = new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
                 Triggers.enters(new PermanentIsCreaturePredicate(), ObjectRelation.ANY),
                 new MayEffect(new DrawCardEffect(), "Draw a card?")));
-        CardEffect call = new CreateTokenEffect(
-                4, "Bird", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of());
+        CardEffect call = CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD).withAmount(4)
+                .withKeywords(Keyword.FLYING);
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

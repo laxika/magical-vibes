@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.Keyword;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "175")
 public class NissaAscendedAnimist extends Card {
@@ -31,10 +30,8 @@ public class NissaAscendedAnimist extends Card {
         CountersOnSource loyalty = new CountersOnSource(CounterType.LOYALTY);
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect(
-                        "Phyrexian Horror", loyalty, loyalty, CardColor.GREEN,
-                        List.of(CardSubtype.PHYREXIAN, CardSubtype.HORROR), Set.of(), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Phyrexian Horror", loyalty, CardColor.GREEN,
+                        CardSubtype.PHYREXIAN, CardSubtype.HORROR)),
                 "+1: Create an X/X green Phyrexian Horror creature token, where X is Nissa's loyalty."
         ));
 

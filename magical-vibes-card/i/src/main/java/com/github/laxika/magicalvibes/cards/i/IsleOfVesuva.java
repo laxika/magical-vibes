@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "OHOP", collectorNumber = "18")
 @CardRegistration(set = "OPCA", collectorNumber = "39")
@@ -28,10 +26,8 @@ public class IsleOfVesuva extends Card {
                                 Triggers.CREATURE,
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                         ObjectRelation.ANOTHER),
-                new CreateTokenCopyOfTargetPermanentEffect(
-                        List.of(), Set.of(), null, null, Map.of(),
-                        false, false, false, false,
-                        false, true, null, Set.of()).ofTriggeringPermanent());
+                CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent()
+                        .forController(Subjects.controllerOf(Subjects.triggering())));
         target(TargetFilters.creature()).addTrigger(Triggers.chaosEnsues(),
                 new DestroyTargetPermanentEffect(Subjects.allOf(Subjects.target(),
                         Subjects.otherCreaturesSharing(Subjects.target(), SharedQuality.NAME))));

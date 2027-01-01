@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "3")
 @CardRegistration(set = "FIC", collectorNumber = "172")
@@ -34,8 +32,7 @@ public class GrahaTiaScionReborn extends Card {
 
     private static CreateXTokenWithXCountersEffect heroToken() {
         return new CreateXTokenWithXCountersEffect(
-                new CreateTokenEffect("Hero", 1, 1, null,
-                        List.of(CardSubtype.HERO), Set.of(), Set.of()),
+                CreateTokenEffect.colorlessCreature("Hero", 1, 1, CardSubtype.HERO),
                 new TargetSpellManaValue(),
                 CounterType.PLUS_ONE_PLUS_ONE);
     }

@@ -15,6 +15,6 @@ public class DisorderInTheCourt extends Card {
     public DisorderInTheCourt() {
         targetExactlyX(TargetFilters.creature(), 100)
                 .addSpellEffect(FlickerEffect.exileTargetReturnAtEndStep(true))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(new XValue()));
+                .addSpellEffect(CreateTokenEffect.investigate(new XValue()));
     }
 }

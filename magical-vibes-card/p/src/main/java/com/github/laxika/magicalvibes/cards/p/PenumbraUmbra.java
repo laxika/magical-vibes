@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.TotemArmorEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @CardRegistration(set = "MB2", collectorNumber = "342")
@@ -50,7 +50,7 @@ public class PenumbraUmbra extends Card {
         target(TargetFilters.creatureYouControl())
                 .addStaticEffect(new TotemArmorEffect())
                 .addTrigger(Triggers.putIntoGraveyardFrom(Zone.BATTLEFIELD, ObjectRelation.THIS),
-                        new CreateTokenCopyOfTargetPermanentEffect(
-                                List.of(), Set.of(), null, null, Map.of(), CardColor.BLACK, Set.of()).ofAttached());
+                        CreateTokenCopyOfTargetPermanentEffect.ofAttached()
+                                .except(CopyExceptions.ofColor(CardColor.BLACK)));
     }
 }

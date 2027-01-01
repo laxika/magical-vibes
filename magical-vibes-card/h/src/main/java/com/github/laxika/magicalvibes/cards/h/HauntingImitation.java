@@ -9,11 +9,9 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -31,9 +29,9 @@ public class HauntingImitation extends Card {
         addSpellEffect(SequenceEffect.of(
                 new RevealTopCardOfLibraryEffect(Subjects.eachPlayer()),
                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.REVEAL, CREATURE),
-                        new CreateTokenCopyOfTargetPermanentEffect(
-                                List.of(CardSubtype.SPIRIT), Set.of(), 1, 1, Map.of(), null,
-                                Set.of(Keyword.FLYING))),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                .except(CopyExceptions.withSubtypes(CardSubtype.SPIRIT).alsoWithBasePowerToughness(1, 1)
+                                .alsoWithKeywords(Keyword.FLYING))),
                 new ConditionalEffect(new NotCondition(HappenedThisWay.toACard(StepKind.REVEAL, CREATURE)),
                         ReturnToHandEffect.selfSpell())));
     }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
@@ -14,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "40")
 @CardRegistration(set = "MOM", collectorNumber = "349")
@@ -33,10 +31,6 @@ public class Sunfall extends Card {
                 List.of(new TransformSelfEffect()),
                 "{2}: Transform this token."
         );
-        return new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Incubator", 0, 0, null, null,
-                List.of(), Set.of(), Set.of(), false, false, List.of(), List.of(transform),
-                false, false, false, 0, Set.of()
-        );
+        return CreateTokenEffect.artifact("Incubator").withActivatedAbilities(List.of(transform));
     }
 }

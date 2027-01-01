@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M12", collectorNumber = "181")
 @CardRegistration(set = "DDH", collectorNumber = "7")
@@ -22,8 +21,7 @@ public class JadeMage extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{G}",
-                List.of(new CreateTokenEffect(1, "Saproling", 1, 1,
-                        CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)),
                 "{2}{G}: Create a 1/1 green Saproling creature token."
         ));
     }

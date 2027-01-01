@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "43")
 public class MesmerizingBenthid extends Card {
@@ -26,9 +25,9 @@ public class MesmerizingBenthid extends Card {
     public MesmerizingBenthid() {
         List<Ability> illusionTokenEffects = List.of(new TriggeredAbility(Triggers.blocks(),
                 new SkipNextUntapEffect(Subjects.target())));
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Illusion", 0, 2, CardColor.BLUE, List.of(CardSubtype.ILLUSION),
-                Set.of(), Set.of(), illusionTokenEffects));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Illusion", 0, 2, CardColor.BLUE, CardSubtype.ILLUSION).withAmount(2)
+                        .withAbilities(illusionTokenEffects));
         addStaticEffect(new ConditionalEffect(
                 new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ILLUSION)),
                 new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.source())));

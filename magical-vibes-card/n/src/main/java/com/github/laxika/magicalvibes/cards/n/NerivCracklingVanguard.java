@@ -15,15 +15,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import java.util.List;
 
 @CardRegistration(set = "TDC", collectorNumber = "6")
 public class NerivCracklingVanguard extends Card {
 
     public NerivCracklingVanguard() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Goblin", 1, 1, CardColor.RED,
-                        null, java.util.List.of(CardSubtype.GOBLIN)));
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(2));
 
         addTrigger(Triggers.attacks(),
                 new ExileTopCardsToSourceEffect(

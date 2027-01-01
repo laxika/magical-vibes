@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "230")
 @CardRegistration(set = "SOC", collectorNumber = "330")
@@ -34,10 +33,10 @@ public class ShadrixSilverquill extends Card {
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player.");
 
-        var tokenEffect = new CreateTokenEffect(
-                1, "Inkling", 2, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.INKLING),
-                Set.of(Keyword.FLYING), Set.of()).forController(Subjects.targetPlayer());
+        var tokenEffect =
+                CreateTokenEffect.creature("Inkling", 2, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.INKLING)
+                        .withKeywords(Keyword.FLYING).forController(Subjects.targetPlayer());
         var drawEffect = new DrawCardEffect(1, Subjects.targetPlayer());
         var loseLifeEffect = new LoseLifeEffect(1, Subjects.targetPlayer());
         var counterEffect = new PutCountersEffect(

@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "39")
 @CardRegistration(set = "MB2", collectorNumber = "18")
@@ -45,9 +44,8 @@ public class SkyclaveApparition extends Card {
         // "The exiled card's owner creates an X/X ... where X is the mana value of the exiled card": each owner of a card
         // exiled with it creates one token, sized by the total mana value of all those cards (the card's ruling).
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                new CreateTokenEffect("Illusion", new TotalManaValueOfCardsExiledWithSource(),
-                        new TotalManaValueOfCardsExiledWithSource(), CardColor.BLUE,
-                        List.of(CardSubtype.ILLUSION), Set.of(), Set.of())
+                CreateTokenEffect.creature("Illusion", new TotalManaValueOfCardsExiledWithSource(), CardColor.BLUE,
+                        CardSubtype.ILLUSION)
                         .forController(Subjects.ownersOf(Subjects.exiledWithSource())));
     }
 }

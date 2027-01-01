@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOR", collectorNumber = "127")
 @CardRegistration(set = "C14", collectorNumber = "200")
@@ -21,8 +20,9 @@ public class HuntingTriad extends Card {
 
     public HuntingTriad() {
         // Create three 1/1 green Elf Warrior creature tokens.
-        addSpellEffect(new CreateTokenEffect(3, "Elf Warrior", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR)
+                        .withAmount(3));
 
         // Reinforce 3—{3}{G} ({3}{G}, Discard this card: Put three +1/+1 counters on target creature.)
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{3}{G}",

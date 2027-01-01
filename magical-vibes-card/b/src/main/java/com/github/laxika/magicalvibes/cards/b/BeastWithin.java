@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NPH", collectorNumber = "103")
 @CardRegistration(set = "DDL", collectorNumber = "69")
@@ -48,8 +46,7 @@ public class BeastWithin extends Card {
 
     public BeastWithin() {
         addSpellEffect(new DestroyTargetPermanentEffect(false,
-                new CreateTokenEffect("Beast", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.BEAST), Set.of(), Set.of())
+                CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST)
         ));
     }
 }

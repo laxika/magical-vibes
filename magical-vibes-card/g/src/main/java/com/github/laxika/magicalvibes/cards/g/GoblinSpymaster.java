@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C16", collectorNumber = "19")
 public class GoblinSpymaster extends Card {
@@ -20,16 +19,9 @@ public class GoblinSpymaster extends Card {
     public GoblinSpymaster() {
         // At the beginning of each opponent's end step, that player creates a 1/1 red Goblin
         // creature token with "Creatures you control attack each combat if able."
-        addTrigger(Triggers.endStep(ActivePlayer.OPPONENT), new CreateTokenEffect(
-                        1,
-                        "Goblin",
-                        1,
-                        1,
-                        CardColor.RED,
-                        List.of(CardSubtype.GOBLIN),
-                        Set.of(),
-                        Set.of(),
-                        List.of(StaticAbility.of(new MustAttackEffect(Subjects.creaturesYouControl())))
-                ).forController(Subjects.activePlayer()));
+        addTrigger(Triggers.endStep(ActivePlayer.OPPONENT),
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                        .withAbilities(List.of(StaticAbility.of(new MustAttackEffect(Subjects.creaturesYouControl()))))
+                        .forController(Subjects.activePlayer()));
     }
 }

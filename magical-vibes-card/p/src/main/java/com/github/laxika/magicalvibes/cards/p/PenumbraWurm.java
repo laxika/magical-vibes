@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "APC", collectorNumber = "84")
 @CardRegistration(set = "VMA", collectorNumber = "224")
@@ -19,8 +17,8 @@ public class PenumbraWurm extends Card {
 
     public PenumbraWurm() {
         // When this creature dies, create a 6/6 black Wurm creature token with trample.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Wurm", 6, 6, CardColor.BLACK,
-                List.of(CardSubtype.WURM), Set.of(Keyword.TRAMPLE), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Wurm", 6, 6, CardColor.BLACK, CardSubtype.WURM)
+                        .withKeywords(Keyword.TRAMPLE));
     }
 }

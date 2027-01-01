@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class MessengerHawk extends Card {
 
     public MessengerHawk() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1).withInvestigate(false));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
         addStaticEffect(new ConditionalEffect(
                 Conditions.cardsDrawnThisTurnAtLeast(2),
                 new StaticBoostEffect(2, 0, Subjects.source())));

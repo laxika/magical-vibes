@@ -8,16 +8,13 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "62")
 public class Glimmerburst extends Card {
 
     public Glimmerburst() {
         addSpellEffect(new DrawCardEffect(2));
-        addSpellEffect(new CreateTokenEffect(
-                "Glimmer", 1, 1, CardColor.WHITE, List.of(CardSubtype.GLIMMER),
-                Set.of(), Set.of(CardType.ENCHANTMENT)));
+        addSpellEffect(CreateTokenEffect.creature("Glimmer", 1, 1, CardColor.WHITE, CardSubtype.GLIMMER)
+                .withTypes(CardType.ENCHANTMENT));
     }
 }

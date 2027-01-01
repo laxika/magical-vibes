@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALA", collectorNumber = "82")
 public class PuppetConjurer extends Card {
@@ -24,10 +23,8 @@ public class PuppetConjurer extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{U}",
-                List.of(new CreateTokenEffect(
-                        "Homunculus", 0, 1, CardColor.BLUE,
-                        List.of(CardSubtype.HOMUNCULUS),
-                        Set.of(), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.creature("Homunculus", 0, 1, CardColor.BLUE, CardSubtype.HOMUNCULUS)
+                        .withTypes(CardType.ARTIFACT)),
                 "{U}, {T}: Create a 0/1 blue Homunculus artifact creature token."
         ));
 

@@ -10,15 +10,13 @@ import com.github.laxika.magicalvibes.model.effect.ResolveEffectOnTargetDeathThi
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "204")
 public class MakeYourMark extends Card {
 
     public MakeYourMark() {
-        CreateTokenEffect spiritToken = new CreateTokenEffect(
-                "Spirit", 3, 2, CardColor.RED,
-                Set.of(CardColor.RED, CardColor.WHITE), List.of(CardSubtype.SPIRIT));
+        CreateTokenEffect spiritToken =
+                CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE), CardSubtype.SPIRIT);
 
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(1, 0))

@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AKH", collectorNumber = "183")
 @CardRegistration(set = "AKR", collectorNumber = "215")
@@ -28,7 +26,7 @@ public class SandwurmConvergence extends Card {
                 new PermanentNotPredicate(new PermanentHasKeywordPredicate(Keyword.FLYING)), true));
 
         // At the beginning of your end step, create a 5/5 green Wurm creature token.
-        addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect(
-                "Wurm", 5, 5, CardColor.GREEN, List.of(CardSubtype.WURM), Set.of(), Set.of()));
+        addTrigger(Triggers.endStep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Wurm", 5, 5, CardColor.GREEN, CardSubtype.WURM));
     }
 }

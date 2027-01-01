@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PLC", collectorNumber = "44")
 @CardRegistration(set = "2XM", collectorNumber = "62")
@@ -22,8 +20,7 @@ import java.util.Set;
 public class Pongify extends Card {
 
     public Pongify() {
-        target(TargetFilters.creature()).addSpellEffect(new DestroyTargetPermanentEffect(true, new CreateTokenEffect(
-                        "Ape", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.APE), Set.of(), Set.of())));
+        target(TargetFilters.creature()).addSpellEffect(new DestroyTargetPermanentEffect(true,
+                CreateTokenEffect.creature("Ape", 3, 3, CardColor.GREEN, CardSubtype.APE)));
     }
 }

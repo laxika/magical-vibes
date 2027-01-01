@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALA", collectorNumber = "191")
 @CardRegistration(set = "MMA", collectorNumber = "183")
@@ -49,9 +48,8 @@ public class SarkhanVol extends Card {
         // −6: Create five 4/4 red Dragon creature tokens with flying.
         addActivatedAbility(new ActivatedAbility(
                 -6,
-                List.of(new CreateTokenEffect(5, "Dragon", 4, 4,
-                        CardColor.RED, List.of(CardSubtype.DRAGON),
-                        Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Dragon", 4, 4, CardColor.RED, CardSubtype.DRAGON).withAmount(5)
+                        .withKeywords(Keyword.FLYING)),
                 "−6: Create five 4/4 red Dragon creature tokens with flying."
         ));
     }

@@ -28,7 +28,7 @@ public class ChromeDome extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{5}",
-                List.of(new CreateTokenCopyOfTargetPermanentEffect(true, false, true)),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget().gainingHaste().sacrificedAtNextEndStep()),
                 "{5}: Create a token that's a copy of another target artifact you control. That token gains haste. Sacrifice it at the beginning of the next end step.",
                 new ControlledPermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

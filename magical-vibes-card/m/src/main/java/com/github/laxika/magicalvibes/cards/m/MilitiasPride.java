@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "LRW", collectorNumber = "30")
 public class MilitiasPride extends Card {
@@ -20,7 +19,9 @@ public class MilitiasPride extends Card {
         // create a 1/1 white Kithkin Soldier creature token that's tapped and attacking.
         addTrigger(Triggers.creatureYouControlAttacks()
                         .withFilter(new PermanentNotPredicate(new PermanentIsTokenPredicate())),
-                UnlessPaysEffect.youMayPay("{W}", new CreateTokenEffect(1, "Kithkin Soldier", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.KITHKIN, CardSubtype.SOLDIER), true)).withPrompt("Pay {W} to create a 1/1 white Kithkin Soldier token that's tapped and attacking?"));
+                UnlessPaysEffect.youMayPay("{W}",
+                        CreateTokenEffect.creature("Kithkin Soldier", 1, 1, CardColor.WHITE,
+                                CardSubtype.KITHKIN, CardSubtype.SOLDIER)
+                                .tappedAndAttacking()).withPrompt("Pay {W} to create a 1/1 white Kithkin Soldier token that's tapped and attacking?"));
     }
 }

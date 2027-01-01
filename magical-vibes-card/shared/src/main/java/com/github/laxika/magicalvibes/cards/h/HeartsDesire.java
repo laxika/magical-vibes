@@ -5,20 +5,10 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 public class HeartsDesire extends Card {
 
     public HeartsDesire() {
-        addSpellEffect(new CreateTokenEffect(
-                1,
-                "Human",
-                1,
-                1,
-                CardColor.WHITE,
-                List.of(CardSubtype.HUMAN),
-                Set.of(),
-                Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN));
     }
 }

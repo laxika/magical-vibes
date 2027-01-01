@@ -20,7 +20,7 @@ public class PiperWrightPublickReporter extends Card {
 
     public PiperWrightPublickReporter() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                CreateTokenEffect.ofClueToken(new EventValue()));
+                CreateTokenEffect.investigate(new EventValue()));
 
         target(TargetFilters.creatureYouControl()).addTrigger(Triggers.sacrificed(
                         new PermanentHasSubtypePredicate(CardSubtype.CLUE),

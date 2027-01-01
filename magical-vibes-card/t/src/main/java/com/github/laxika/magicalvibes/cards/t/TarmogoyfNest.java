@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M3C", collectorNumber = "68")
 @CardRegistration(set = "M3C", collectorNumber = "120")
@@ -26,18 +25,12 @@ public class TarmogoyfNest extends Card {
     public TarmogoyfNest() {
         CardTypesAmongCardsInGraveyard cardTypes =
                 new CardTypesAmongCardsInGraveyard(CountScope.ANY_PLAYER);
-        CreateTokenEffect tarmogoyfToken = new CreateTokenEffect(
-                1,
-                "Tarmogoyf",
-                0,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.LHURGOYF),
-                Set.of(),
-                Set.of(),
-                List.of(
+        CreateTokenEffect tarmogoyfToken =
+                CreateTokenEffect.creature("Tarmogoyf", 0, 1, CardColor.GREEN, CardSubtype.LHURGOYF)
+                        .withAbilities(List.of(
                         StaticAbility.of(new SetPowerToughnessToAmountEffect(
-                        cardTypes, new Sum(cardTypes, new Fixed(1)))))).withManaCost("{1}{G}");
+                        cardTypes, new Sum(cardTypes, new Fixed(1))))))
+                        .withManaCost("{1}{G}");
 
         // Enchanted land has "{1}{G}, {T}: Create a Tarmogoyf token."
         target(TargetFilters.land()).addStaticEffect(new GrantActivatedAbilityEffect(

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C19", collectorNumber = "3")
 public class DoomedArtisan extends Card {
@@ -33,10 +32,9 @@ public class DoomedArtisan extends Card {
 
         // At the beginning of your end step, create a Sculpture whose P/T equal the number of
         // Sculptures you control.
-        addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect(
-                CardType.CREATURE, 1, "Sculpture", 0, 0, null, null,
-                List.of(CardSubtype.SCULPTURE), Set.of(), Set.of(CardType.ARTIFACT), false, false,
-                List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(sculpturesYouControl, sculpturesYouControl))),
-                List.of(), false, false, false, 0, Set.of()));
+        addTrigger(Triggers.endStep(ActivePlayer.YOU),
+                CreateTokenEffect.colorlessCreature("Sculpture", 0, 0, CardSubtype.SCULPTURE)
+                        .withTypes(CardType.ARTIFACT)
+                        .withAbilities(List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(sculpturesYouControl, sculpturesYouControl)))));
     }
 }

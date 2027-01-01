@@ -34,6 +34,6 @@ public class ThousandFacedShadow extends Card {
         )).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withEventCondition(new EnteredFromZone(Zone.HAND))
                         .withInterveningIf(new SourceIsAttacking()),
-                CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoice());
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().tappedAndAttacking());
     }
 }

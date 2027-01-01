@@ -9,16 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "181")
 public class EusocialEngineering extends Card {
 
     public EusocialEngineering() {
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Robot", 2, 2, null,
-                        List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT).withTypes(CardType.ARTIFACT));
         addCastingOption(new AlternateHandCast("{1}{G}"));
     }
 }

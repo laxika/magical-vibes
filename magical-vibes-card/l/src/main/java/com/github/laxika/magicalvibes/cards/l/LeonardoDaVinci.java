@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -23,8 +24,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "ACR", collectorNumber = "20")
 @CardRegistration(set = "ACR", collectorNumber = "118")
@@ -42,14 +41,10 @@ public class LeonardoDaVinci extends Card {
                 "{3}{U}{U}: Until end of turn, Thopters you control have base power and toughness X/X, "
                         + "where X is the number of cards in your hand."));
 
-        CreateTokenCopyOfTargetPermanentEffect thopterCopy = new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(CardSubtype.THOPTER),
-                Set.of(CardType.ARTIFACT, CardType.CREATURE),
-                0,
-                2,
-                Map.of(),
-                null,
-                Set.of(Keyword.FLYING));
+        CreateTokenCopyOfTargetPermanentEffect thopterCopy = CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                .except(CopyExceptions.stillA(CardType.ARTIFACT, CardType.CREATURE)
+                .alsoWithSubtypes(CardSubtype.THOPTER).alsoWithBasePowerToughness(0, 2)
+                .alsoWithKeywords(Keyword.FLYING));
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}{U}",

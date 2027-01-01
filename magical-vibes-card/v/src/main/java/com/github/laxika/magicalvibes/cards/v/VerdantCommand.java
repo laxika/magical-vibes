@@ -40,9 +40,8 @@ public class VerdantCommand extends Card {
                         new StackEntryIsLoyaltyAbilityPredicate(),
                         new StackEntryCardTypeInPredicate(Set.of(CardType.PLANESWALKER)))),
                 "Target must be a loyalty ability of a planeswalker.");
-        var squirrels = new CreateTokenEffect(
-                2, "Squirrel", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()).withTapped(true);
+        var squirrels = CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)
+                .withAmount(2).tapped();
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

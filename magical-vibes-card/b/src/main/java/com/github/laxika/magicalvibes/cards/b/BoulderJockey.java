@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtE
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MB2", collectorNumber = "324")
 @CardRegistration(set = "MB2", collectorNumber = "560")
@@ -24,26 +22,8 @@ public class BoulderJockey extends Card {
         // beginning of the next end step.
         addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay(new LandDropCost(),
                 SequenceEffect.of(
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                1,
-                                "Boulder",
-                                3,
-                                3,
-                                null,
-                                null,
-                                List.of(CardSubtype.CONSTRUCT),
-                                Set.of(),
-                                Set.of(CardType.ARTIFACT),
-                                true,
-                                false,
-                                List.of(),
-                                List.of(),
-                                false,
-                                false,
-                                false,
-                                0,
-                                Set.of()),
+                        CreateTokenEffect.colorlessCreature("Boulder", 3, 3, CardSubtype.CONSTRUCT)
+                                .withTypes(CardType.ARTIFACT).tappedAndAttacking(),
                         new SacrificeCreatedPermanentsAtEndStepEffect()))
                 .withPrompt("Pay {D} to create a Boulder?"));
     }

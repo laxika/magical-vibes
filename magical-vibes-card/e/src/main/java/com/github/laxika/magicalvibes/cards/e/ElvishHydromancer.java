@@ -18,6 +18,6 @@ public class ElvishHydromancer extends Card {
         target(TargetFilters.creatureYouControl())
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
-                        new CreateTokenCopyOfTargetPermanentEffect());
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

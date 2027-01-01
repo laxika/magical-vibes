@@ -10,15 +10,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GNT", collectorNumber = "1")
 public class MilitantAngel extends Card {
 
     public MilitantAngel() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new OpponentsAttackedThisTurn(), "Knight", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.KNIGHT), Set.of(Keyword.VIGILANCE), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                        .withAmount(new OpponentsAttackedThisTurn()).withKeywords(Keyword.VIGILANCE));
     }
 }

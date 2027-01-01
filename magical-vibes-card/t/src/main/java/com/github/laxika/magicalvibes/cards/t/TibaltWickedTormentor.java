@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YMID", collectorNumber = "43")
 public class TibaltWickedTormentor extends Card {
@@ -71,8 +70,8 @@ public class TibaltWickedTormentor extends Card {
         List<Ability> devilTokenEffects =
                 List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)));
         addActivatedAbility(ActivatedAbility.variableLoyaltyAbility(
-                List.of(new CreateTokenEffect(new XValue(), "Devil", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.DEVIL), Set.of(), Set.of()).withTokenEffects(devilTokenEffects)),
+                List.of(CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL)
+                        .withAmount(new XValue()).withAbilities(devilTokenEffects)),
                 "−X: Create X 1/1 red Devil creature tokens with \"When this creature dies, it deals "
                         + "1 damage to any target.\"",
                 null

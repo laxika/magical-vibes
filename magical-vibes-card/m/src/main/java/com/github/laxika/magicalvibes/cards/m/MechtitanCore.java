@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
@@ -28,29 +27,11 @@ import java.util.Set;
 public class MechtitanCore extends Card {
 
     public MechtitanCore() {
-        CreateTokenEffect mechtitan = new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Mechtitan",
-                10,
-                10,
-                null,
-                Set.of(CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN),
-                List.of(CardSubtype.CONSTRUCT),
-                Set.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.TRAMPLE,
-                        Keyword.LIFELINK, Keyword.HASTE),
-                Set.of(CardType.ARTIFACT),
-                false,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                true,
-                0,
-                Set.of(),
-                Set.of(CardSupertype.LEGENDARY)
-        );
+        CreateTokenEffect mechtitan =
+                CreateTokenEffect.creature("Mechtitan", 10, 10, List.of(CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN),
+                        CardSubtype.CONSTRUCT)
+                        .withTypes(CardType.ARTIFACT).legendary()
+                        .withKeywords(Keyword.FLYING, Keyword.VIGILANCE, Keyword.TRAMPLE, Keyword.LIFELINK, Keyword.HASTE);
 
         addActivatedAbility(new ActivatedAbility(
                 false,

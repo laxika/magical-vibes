@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ISD", collectorNumber = "189")
 @CardRegistration(set = "C15", collectorNumber = "187")
@@ -23,14 +21,8 @@ public class KessigCagebreakers extends Card {
     public KessigCagebreakers() {
         // Whenever Kessig Cagebreakers attacks, create a 2/2 green Wolf creature token
         // that's tapped and attacking for each creature card in your graveyard.
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                CardType.CREATURE,
-                new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER),
-                "Wolf", 2, 2, CardColor.GREEN, null, List.of(CardSubtype.WOLF),
-                Set.of(), Set.of(),
-                true,   // tappedAndAttacking
-                false,  // tapped
-                List.of(), List.of(), false, false, false, 0, Set.of()
-        ));
+        addTrigger(Triggers.attacks(), CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF)
+                .withAmount(new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER))
+                .tappedAndAttacking());
     }
 }

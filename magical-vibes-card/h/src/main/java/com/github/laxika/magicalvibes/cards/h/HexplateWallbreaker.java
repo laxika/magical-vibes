@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONC", collectorNumber = "14")
 @CardRegistration(set = "ONC", collectorNumber = "52")
@@ -30,8 +29,7 @@ public class HexplateWallbreaker extends Card {
 
     public HexplateWallbreaker() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Rebel", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.REBEL), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.creature("Rebel", 2, 2, CardColor.RED, CardSubtype.REBEL)));
         addStaticEffect(new AttachedBoostEffect(new Fixed(2), new Fixed(2), Subjects.attachedCreature()));
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(new FirstCombatPhase()),

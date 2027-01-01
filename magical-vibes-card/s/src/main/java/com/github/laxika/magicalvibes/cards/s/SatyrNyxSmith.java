@@ -10,16 +10,14 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BNG", collectorNumber = "109")
 public class SatyrNyxSmith extends Card {
 
     public SatyrNyxSmith() {
         addTrigger(Triggers.becomesUntapped(),
-                UnlessPaysEffect.youMayPay("{2}{R}", new CreateTokenEffect(
-                        "Elemental", 3, 1, CardColor.RED,
-                        List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.HASTE), Set.of(CardType.ENCHANTMENT))).withPrompt("Pay {2}{R} to create a 3/1 red Elemental enchantment creature token with haste?"));
+                UnlessPaysEffect.youMayPay("{2}{R}",
+                        CreateTokenEffect.creature("Elemental", 3, 1, CardColor.RED, CardSubtype.ELEMENTAL)
+                                .withTypes(CardType.ENCHANTMENT).withKeywords(Keyword.HASTE)).withPrompt("Pay {2}{R} to create a 3/1 red Elemental enchantment creature token with haste?"));
     }
 }

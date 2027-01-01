@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "JOU", collectorNumber = "40")
 public class HourOfNeed extends Card {
@@ -22,8 +20,8 @@ public class HourOfNeed extends Card {
         // Exile any number of target creatures. For each creature exiled this way, its controller
         // creates a 4/4 blue Sphinx creature token with flying.
         target(TargetFilters.creature(), 0, Integer.MAX_VALUE)
-                .addSpellEffect(new ExileTargetPermanentEffect(new CreateTokenEffect(
-                        "Sphinx", 4, 4, CardColor.BLUE, List.of(CardSubtype.SPHINX),
-                        Set.of(Keyword.FLYING), Set.of())));
+                .addSpellEffect(new ExileTargetPermanentEffect(
+                        CreateTokenEffect.creature("Sphinx", 4, 4, CardColor.BLUE, CardSubtype.SPHINX)
+                                .withKeywords(Keyword.FLYING)));
     }
 }

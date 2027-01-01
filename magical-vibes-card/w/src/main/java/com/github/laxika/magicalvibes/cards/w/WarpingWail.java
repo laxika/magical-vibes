@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -42,30 +41,13 @@ public class WarpingWail extends Card {
         var sorcerySpell = new StackEntryPredicateTargetFilter(
                 new StackEntryTypeInPredicate(Set.of(StackEntryType.SORCERY_SPELL)),
                 "Target must be a sorcery spell.");
-        var eldraziScion = new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Eldrazi Scion",
-                1,
-                1,
-                null,
-                Set.of(),
-                List.of(CardSubtype.ELDRAZI, CardSubtype.SCION),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(new ActivatedAbility(
+        var eldraziScion =
+                CreateTokenEffect.colorlessCreature("Eldrazi Scion", 1, 1, CardSubtype.ELDRAZI, CardSubtype.SCION)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                         false,
                         null,
                         List.of(new SacrificeSelfCost(), new AwardManaEffect(ManaColor.COLORLESS)),
-                        "Sacrifice this token: Add {C}.")),
-                false,
-                false,
-                false,
-                0,
-                Set.of());
+                        "Sacrifice this token: Add {C}.")));
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -15,8 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "239")
 @CardRegistration(set = "LCI", collectorNumber = "308")
@@ -35,9 +34,8 @@ public class SaheeliTheSunsBrilliance extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{U}{R}",
-                List.of(new CreateTokenCopyOfTargetPermanentEffect(
-                        List.of(), Set.of(CardType.ARTIFACT), null, null, Map.of(), true, false, true, false
-                )),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                        .except(CopyExceptions.stillA(CardType.ARTIFACT)).gainingHaste().sacrificedAtNextEndStep()),
                 "{U}{R}, {T}: Create a token that's a copy of another target creature or artifact you control, except it's an artifact in addition to its other types. It gains haste. Sacrifice it at the beginning of the next end step.",
                 new ControlledPermanentPredicateTargetFilter(
                         targetFilter,

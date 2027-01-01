@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "232")
 public class CameraLauncher extends Card {
@@ -22,8 +21,8 @@ public class CameraLauncher extends Card {
                 "{3}",
                 List.of(
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect("Thopter", 1, 1, null,
-                                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)
                 ),
                 "Exhaust — {3}: Put a +1/+1 counter on this creature. Create a 1/1 colorless Thopter artifact creature token with flying."
                         + " (Activate each exhaust ability only once.)"

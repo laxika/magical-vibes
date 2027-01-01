@@ -12,14 +12,12 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "74")
 public class RoostOfDrakes extends Card {
 
-    private static final CreateTokenEffect DRAKE_TOKEN = new CreateTokenEffect(
-            "Drake", 2, 2, CardColor.BLUE, List.of(CardSubtype.DRAKE), Set.of(Keyword.FLYING), Set.of());
+    private static final CreateTokenEffect DRAKE_TOKEN =
+            CreateTokenEffect.creature("Drake", 2, 2, CardColor.BLUE, CardSubtype.DRAKE).withKeywords(Keyword.FLYING);
 
     public RoostOfDrakes() {
         addStaticEffect(new KickerEffect("{2}{U}"));

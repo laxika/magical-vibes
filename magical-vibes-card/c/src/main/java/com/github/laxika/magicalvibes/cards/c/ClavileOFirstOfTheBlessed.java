@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCC", collectorNumber = "2")
 @CardRegistration(set = "LCC", collectorNumber = "18")
@@ -32,11 +31,10 @@ import java.util.Set;
 @CardRegistration(set = "LCC", collectorNumber = "122")
 public class ClavileOFirstOfTheBlessed extends Card {
 
-    private static final CreateTokenEffect VAMPIRE_DEMON_TOKEN = new CreateTokenEffect(
-            1, "Vampire Demon", 4, 3, CardColor.WHITE,
-            Set.of(CardColor.WHITE, CardColor.BLACK),
-            List.of(CardSubtype.VAMPIRE, CardSubtype.DEMON),
-            Set.of(Keyword.FLYING), Set.of()).withTapped(true);
+    private static final CreateTokenEffect VAMPIRE_DEMON_TOKEN =
+            CreateTokenEffect.creature("Vampire Demon", 4, 3, List.of(CardColor.WHITE, CardColor.BLACK),
+                    CardSubtype.VAMPIRE, CardSubtype.DEMON)
+                    .withKeywords(Keyword.FLYING).tapped();
 
     private static final SequenceEffect DEATH_TRIGGER = SequenceEffect.of(
             new DrawCardEffect(), VAMPIRE_DEMON_TOKEN);

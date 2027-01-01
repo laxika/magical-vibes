@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "77")
 public class CommandTheStage extends Card {
@@ -27,8 +26,7 @@ public class CommandTheStage extends Card {
     public CommandTheStage() {
         // Create a 2/2 colorless Wizard Soldier creature token named Cadet,
         // then put a +1/+1 counter on each other Wizard token you control.
-        addSpellEffect(new CreateTokenEffect(1, "Cadet", 2, 2, null,
-                List.of(CardSubtype.WIZARD, CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Cadet", 2, 2, CardSubtype.WIZARD, CardSubtype.SOLDIER));
         addSpellEffect(new PutCountersEffect(Subjects.except(
                 Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(List.of(
                         new PermanentIsTokenPredicate(),

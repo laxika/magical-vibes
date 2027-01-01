@@ -9,21 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "188")
 public class TwinSilkSpider extends Card {
 
     public TwinSilkSpider() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Spider",
-                1,
-                2,
-                CardColor.GREEN,
-                List.of(CardSubtype.SPIDER),
-                Set.of(Keyword.REACH),
-                Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spider", 1, 2, CardColor.GREEN, CardSubtype.SPIDER)
+                        .withKeywords(Keyword.REACH));
     }
 }

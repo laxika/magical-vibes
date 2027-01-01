@@ -35,7 +35,8 @@ public class BoscoJustABear extends Card {
                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))),
                 CountScope.CONTROLLER);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                CreateTokenEffect.ofArtifactToken(legendaryCreaturesYouControl, "Food", List.of(CardSubtype.FOOD), List.of(
+                CreateTokenEffect.artifact("Food", CardSubtype.FOOD).withAmount(legendaryCreaturesYouControl)
+                        .withActivatedAbilities(List.of(
                         new ActivatedAbility(
                                 true,
                                 "{2}",

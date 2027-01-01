@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 
 @CardRegistration(set = "WHO", collectorNumber = "21")
@@ -30,10 +29,10 @@ import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilit
 public class TheGirlInTheFireplace extends Card {
 
     public TheGirlInTheFireplace() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                1, "Human Noble", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.HUMAN, CardSubtype.NOBLE), Set.of(Keyword.VANISHING), Set.of(),
-                List.of(
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Human Noble", 1, 1, CardColor.WHITE, CardSubtype.HUMAN, CardSubtype.NOBLE)
+                        .withKeywords(Keyword.VANISHING)
+                        .withAbilities(List.of(
                         StaticAbility.of(new EnterWithCountersEffect(CounterType.TIME, new Fixed(3))),
                         new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                                 TriggerOptions.DEFAULT.withInterveningIf(
@@ -41,10 +40,8 @@ public class TheGirlInTheFireplace extends Card {
                                 RemoveCountersEffect.fromSelf(CounterType.TIME, 1)),
                         StaticAbility.of(PreventDamageEffect.to(Subjects.source())))));
 
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                1, "Horse", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.HORSE), Set.of(), Set.of(),
-                List.of(
+        addTrigger(Triggers.chapter(2), CreateTokenEffect.creature("Horse", 2, 2, CardColor.WHITE, CardSubtype.HORSE)
+                .withAbilities(List.of(
                         StaticAbility.of(new GrantKeywordEffect(
                         Keyword.HORSEMANSHIP, Subjects.creaturesYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.DOCTOR))))));

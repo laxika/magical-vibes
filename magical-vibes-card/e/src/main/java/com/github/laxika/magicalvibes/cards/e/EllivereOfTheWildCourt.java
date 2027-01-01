@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
@@ -28,7 +27,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOC", collectorNumber = "2")
 @CardRegistration(set = "WOC", collectorNumber = "36")
@@ -54,20 +52,8 @@ public class EllivereOfTheWildCourt extends Card {
     private static CreateTokenEffect virtuousRoleToken() {
         PermanentCount enchantmentsYouControl = new PermanentCount(
                 new PermanentIsEnchantmentPredicate(), CountScope.CONTROLLER);
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Virtuous",
-                0,
-                0,
-                null,
-                null,
-                List.of(CardSubtype.AURA, CardSubtype.ROLE),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Virtuous", CardSubtype.AURA, CardSubtype.ROLE)
+                .withAbilities(List.of(
                         StaticAbility.of(SequenceEffect.of(
                         new DynamicStaticBoostEffect(
                                 enchantmentsYouControl,
@@ -76,12 +62,6 @@ public class EllivereOfTheWildCourt extends Card {
                         new GrantTriggeredAbilityEffect(
                                 new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
                                 new DrawCardEffect(1)),
-                                Subjects.attachedCreature())))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.<Keyword>of());
+                                Subjects.attachedCreature())))));
     }
 }

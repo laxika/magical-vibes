@@ -52,7 +52,7 @@ public class VivienMonstersAdvocate extends Card {
 
     private static ChooseOneEffect.ChooseOneOption counterChoice(String label, CounterType counterType) {
         return new ChooseOneEffect.ChooseOneOption(label, List.of(
-                new CreateTokenEffect("Beast", 3, 3, CardColor.GREEN, List.of(CardSubtype.BEAST), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST),
                 new PutCountersEffect(Subjects.createdThisResolution(), counterType, new Fixed(1))));
     }
 }

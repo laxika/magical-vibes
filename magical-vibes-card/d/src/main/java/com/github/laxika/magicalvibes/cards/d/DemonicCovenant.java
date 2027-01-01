@@ -21,8 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "19")
 @CardRegistration(set = "DSC", collectorNumber = "49")
@@ -36,8 +34,8 @@ public class DemonicCovenant extends Card {
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 SequenceEffect.of(
-                        new CreateTokenEffect("Demon", 5, 5, CardColor.BLACK,
-                                List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of()),
+                        CreateTokenEffect.creature("Demon", 5, 5, CardColor.BLACK, CardSubtype.DEMON)
+                                .withKeywords(Keyword.FLYING),
                         new MillEffect(2, Subjects.you()),
                         new ConditionalEffect(
                                 HappenedThisWay.twoSharing(StepKind.MILL, HappenedThisWay.SharedTypes.ALL_CARD_TYPES),

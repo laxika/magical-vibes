@@ -13,16 +13,14 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "165")
 public class HerdMigration extends Card {
 
     public HerdMigration() {
         // Domain — Create a 3/3 green Beast creature token for each basic land type among lands you control.
-        addSpellEffect(new CreateTokenEffect(
-                new BasicLandTypesAmongControlledLands(),
-                "Beast", 3, 3, CardColor.GREEN, List.of(CardSubtype.BEAST), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST)
+                .withAmount(new BasicLandTypesAmongControlledLands()));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,

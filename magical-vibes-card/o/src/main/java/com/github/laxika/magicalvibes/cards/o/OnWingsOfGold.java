@@ -30,7 +30,6 @@ public class OnWingsOfGold extends Card {
                         new PermanentIsTokenPredicate()))));
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(null, ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE,
-                new CreateTokenEffect("Zombie", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Zombie", 1, 1, CardColor.WHITE, CardSubtype.ZOMBIE));
     }
 }

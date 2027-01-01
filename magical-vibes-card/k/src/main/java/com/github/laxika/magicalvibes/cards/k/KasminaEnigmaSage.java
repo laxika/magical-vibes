@@ -8,7 +8,9 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShareLoyaltyAbilitiesWithOtherPlaneswalkersEffect;
@@ -21,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithPermanents
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "196")
 public class KasminaEnigmaSage extends Card {
@@ -34,9 +35,8 @@ public class KasminaEnigmaSage extends Card {
         );
         ActivatedAbility fractalAbility = ActivatedAbility.variableLoyaltyAbility(
                 List.of(new CreateXTokenWithXCountersEffect(
-                        "Fractal", 0, 0,
-                        CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                        List.of(CardSubtype.FRACTAL), CounterType.PLUS_ONE_PLUS_ONE)),
+                        CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE), CardSubtype.FRACTAL)
+                        , new XValue(), CounterType.PLUS_ONE_PLUS_ONE)),
                 "−X: Create a 0/0 green and blue Fractal creature token. Put X +1/+1 counters on it.",
                 null
         );

@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "211")
 @CardRegistration(set = "INR", collectorNumber = "416")
@@ -33,9 +31,7 @@ public class PackGuardian extends Card {
                 SequenceEffect.of(
                         DiscardEffect.matching(1, Subjects.you(), new CardTypePredicate(CardType.LAND)),
                         new ConditionalEffect(HappenedThisWay.discarded(),
-                                new CreateTokenEffect("Wolf", 2, 2,
-                                        CardColor.GREEN, List.of(CardSubtype.WOLF),
-                                        Set.of(), Set.of()))),
+                                CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF))),
                 "Discard a land card to create a 2/2 green Wolf token?"
         ));
     }

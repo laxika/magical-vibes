@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALA", collectorNumber = "55")
 @CardRegistration(set = "C13", collectorNumber = "56")
@@ -32,9 +31,8 @@ public class ShardingSphinx extends Card {
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentIsCreaturePredicate()))),
                 new MayEffect(
-                        new CreateTokenEffect("Thopter", 1, 1, CardColor.BLUE,
-                                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING),
-                                Set.of(CardType.ARTIFACT)),
+                        CreateTokenEffect.creature("Thopter", 1, 1, CardColor.BLUE, CardSubtype.THOPTER)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING),
                         "create a 1/1 blue Thopter artifact creature token with flying"));
     }
 }

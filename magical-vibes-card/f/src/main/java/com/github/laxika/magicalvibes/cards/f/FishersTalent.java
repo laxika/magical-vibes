@@ -24,16 +24,12 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLC", collectorNumber = "36")
 public class FishersTalent extends Card {
 
     public FishersTalent() {
-        CreateTokenEffect fishToken = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Fish", 1, 1,
-                CardColor.BLUE, null, List.of(CardSubtype.FISH), Set.of(), Set.of(),
-                false, false, List.of(), List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect fishToken = CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH);
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new ConditionalEffect(
@@ -57,8 +53,7 @@ public class FishersTalent extends Card {
 
         addStaticEffect(new ReplaceTokenSubtypeCreationEffect(
                 CardSubtype.FISH,
-                new CreateTokenEffect(
-                        "Shark", 3, 3, CardColor.BLUE, List.of(CardSubtype.SHARK), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Shark", 3, 3, CardColor.BLUE, CardSubtype.SHARK),
                 2));
 
         addActivatedAbility(new ActivatedAbility(
@@ -75,8 +70,7 @@ public class FishersTalent extends Card {
 
         addStaticEffect(new ReplaceTokenSubtypeCreationEffect(
                 CardSubtype.SHARK,
-                new CreateTokenEffect(
-                        "Octopus", 8, 8, CardColor.BLUE, List.of(CardSubtype.OCTOPUS), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Octopus", 8, 8, CardColor.BLUE, CardSubtype.OCTOPUS),
                 3));
     }
 }

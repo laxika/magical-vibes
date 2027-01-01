@@ -20,7 +20,7 @@ public record CreateTokenWithSourceCounterPTEffect(
 
     @Override
     public CardType tokenType() {
-        return tokenTemplate.primaryType();
+        return tokenTemplate.profile().type();
     }
 
     @Override

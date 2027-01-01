@@ -36,8 +36,8 @@ public class QuestingPhelddagrif extends Card {
 
         addActivatedAbility(new ActivatedAbility(false, "{G}",
                 List.of(BoostEffect.self(1, 1),
-                        new CreateTokenEffect("Hippo", 1, 1, CardColor.GREEN, List.of(CardSubtype.HIPPO), Set.of(),
-                                Set.of()).forController(Subjects.targetPlayerDeclaredElsewhere())),
+                        CreateTokenEffect.creature("Hippo", 1, 1, CardColor.GREEN, CardSubtype.HIPPO)
+                                .forController(Subjects.targetPlayerDeclaredElsewhere())),
                 "{G}: Questing Phelddagrif gets +1/+1 until end of turn. Target opponent creates a 1/1 green Hippo creature token.",
                 targetOpponent));
 

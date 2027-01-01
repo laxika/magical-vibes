@@ -9,16 +9,14 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BNG", collectorNumber = "14")
 public class GodFavoredGeneral extends Card {
 
     public GodFavoredGeneral() {
         addTrigger(Triggers.becomesUntapped(),
-                UnlessPaysEffect.youMayPay("{2}{W}", new CreateTokenEffect(
-                        2, "Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER), Set.of(), Set.of(CardType.ENCHANTMENT))).withPrompt("Pay {2}{W} to create two 1/1 white Soldier enchantment creature tokens?"));
+                UnlessPaysEffect.youMayPay("{2}{W}",
+                        CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER).withAmount(2)
+                                .withTypes(CardType.ENCHANTMENT)).withPrompt("Pay {2}{W} to create two 1/1 white Soldier enchantment creature tokens?"));
     }
 }

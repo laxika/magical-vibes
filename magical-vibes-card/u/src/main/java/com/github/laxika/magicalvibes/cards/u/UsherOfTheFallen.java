@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "35")
 @CardRegistration(set = "KHM", collectorNumber = "401")
@@ -20,9 +19,8 @@ public class UsherOfTheFallen extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}{W}",
-                List.of(new CreateTokenEffect(
-                        1, "Human Warrior", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN, CardSubtype.WARRIOR), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Human Warrior", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.WARRIOR)),
                 "Boast — {1}{W}: Create a 1/1 white Human Warrior creature token. Activate only if this creature attacked this turn and only once each turn.",
                 1
         ).withActivationCondition(

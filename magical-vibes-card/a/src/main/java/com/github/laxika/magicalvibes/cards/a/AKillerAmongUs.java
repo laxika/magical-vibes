@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "167")
 public class AKillerAmongUs extends Card {
@@ -39,12 +38,9 @@ public class AKillerAmongUs extends Card {
 
     public AKillerAmongUs() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new CreateTokenEffect("Human", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN), Set.of(), Set.of()),
-                new CreateTokenEffect("Merfolk", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.MERFOLK), Set.of(), Set.of()),
-                new CreateTokenEffect("Goblin", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.GOBLIN), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN),
+                CreateTokenEffect.creature("Merfolk", 1, 1, CardColor.BLUE, CardSubtype.MERFOLK),
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN),
                 new ChooseSubtypeForSourceEffect(CHOOSABLE_TYPES)));
 
         addActivatedAbility(new ActivatedAbility(

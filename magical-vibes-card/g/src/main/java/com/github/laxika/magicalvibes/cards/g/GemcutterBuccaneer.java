@@ -23,7 +23,7 @@ public class GemcutterBuccaneer extends Card {
         addTrigger(Triggers.enters(
                         new PermanentHasSubtypePredicate(CardSubtype.PIRATE),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
-                CreateTokenEffect.ofTappedTreasureToken(1));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
 
         PermanentPredicate treasure = new PermanentHasSubtypePredicate(CardSubtype.TREASURE);
 

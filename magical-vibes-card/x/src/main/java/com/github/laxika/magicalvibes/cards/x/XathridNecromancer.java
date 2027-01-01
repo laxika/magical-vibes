@@ -4,15 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M14", collectorNumber = "123")
 @CardRegistration(set = "PIO", collectorNumber = "120")
@@ -29,7 +25,6 @@ public class XathridNecromancer extends Card {
     }
 
     private static CreateTokenEffect tappedZombie() {
-        return new CreateTokenEffect(1, "Zombie", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE), Set.<Keyword>of(), Set.<CardType>of(), true);
+        return CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).tapped();
     }
 }

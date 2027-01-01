@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.TokenInstructions;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.model.Ability;
@@ -15,7 +17,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ParkedTokenCopyCreation;
 import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
-import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.PendingTokenEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -27,7 +28,6 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
-import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
@@ -40,19 +40,17 @@ import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.replacement.TokenCopyBatch;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
-import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService;
 import java.util.ArrayList;
@@ -89,37 +87,41 @@ public class TokenCopySupport {
     private final ObjectProvider<CreateTokenCopyOfChosenCreatureEffectHandler> chosenCreatureCopyHandler;
     private final ObjectProvider<CreateTokenCopyOfTargetPermanentEffectHandler> targetCopyHandler;
 
+    /** Creates a copy of each of {@code sourceCards} for {@code entry}'s controller as one ordered event (CR 616.1). */
     public List<UUID> createTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                        Permanent sourcePermanent,
                                         CreateTokenCopyOfTargetPermanentEffect effect) {
-        return createTokenCopies(gameData, entry, sourceCards, sourcePermanent, entry.getControllerId(), effect,
-                null);
+        return createTokenCopies(gameData, entry, sourceCards, entry.getControllerId(), effect);
     }
 
+    /** Creates a copy of each of {@code sourceCards} for {@code tokenControllerId} as one ordered event (CR 616.1). */
     public List<UUID> createTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                        Permanent sourcePermanent, UUID tokenControllerId,
-                                        CreateTokenCopyOfTargetPermanentEffect effect) {
-        return createTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId, effect, null);
-    }
-
-    public List<UUID> createTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                        Permanent sourcePermanent, UUID tokenControllerId,
-                                        CreateTokenCopyOfTargetPermanentEffect effect,
-                                        List<UUID> attackTargetIds) {
-        return createTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId, effect,
-                attackTargetIds, null);
+                                        UUID tokenControllerId, CreateTokenCopyOfTargetPermanentEffect effect) {
+        return createTokenCopies(gameData, entry, sourceCards, tokenControllerId, effect, null);
     }
 
     /**
-     * Creates token copies while applying a copy exception to each copied token card before it
-     * enters. This keeps special copy exceptions on the shared token-copy pipeline.
+     * Creates a copy of each of {@code sourceCards} as one ordered token creation event (CR 616.1). Copies that enter
+     * attacking attack {@code attackTargetId}, the player the effect says; with {@code null} the creating player
+     * chooses for each of them as it enters, added tokens such as Queen Allenal's Soldier included (CR 508.4).
      */
-    public List<UUID> createTokenCopiesWithCopyException(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                                         Permanent sourcePermanent, UUID tokenControllerId,
-                                                         CreateTokenCopyOfTargetPermanentEffect effect,
-                                                         Consumer<Card> copyException) {
-        return createTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId, effect,
-                null, copyException);
+    public List<UUID> createTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
+                                        UUID tokenControllerId, CreateTokenCopyOfTargetPermanentEffect effect,
+                                        UUID attackTargetId) {
+        if (sourceCards == null || sourceCards.isEmpty()) {
+            return List.of();
+        }
+        return createOrderedTokenCopies(gameData, entry, sourceCards, tokenControllerId, effect,
+                allAttacking(sourceCards, attackTargetId), null, null, null, false, null, true);
+    }
+
+    /** {@code attackTargetId} as what the copies of each of {@code sourceCards} attack; {@code null} for none stated. */
+    private static Map<Card, UUID> allAttacking(List<Card> sourceCards, UUID attackTargetId) {
+        if (attackTargetId == null) {
+            return null;
+        }
+        Map<Card, UUID> attackTargets = new IdentityHashMap<>();
+        sourceCards.forEach(card -> attackTargets.put(card, attackTargetId));
+        return attackTargets;
     }
 
     /**
@@ -135,8 +137,8 @@ public class TokenCopySupport {
         if (sourceCards == null || sourceCards.isEmpty()) {
             return List.of();
         }
-        return createOrderedTokenCopies(gameData, entry, sourceCards, null, tokenControllerId, effect, null, null,
-                null, tokenRider, null, false, null);
+        return createOrderedTokenCopies(gameData, entry, sourceCards, tokenControllerId, effect, null, null,
+                tokenRider, null, false, null, true);
     }
 
     /**
@@ -144,8 +146,8 @@ public class TokenCopySupport {
      * token the event creates with {@code instructionRider} before it enters (given the card the token was created
      * for and its permanent, as {@link TokenCopyBatch#instructionRider()} describes: {@code null} for an added token,
      * the replaced copy's card for a Jinnie Fay substitute), and then running {@code afterEntry} with the game and
-     * every token the event created, added and substituted tokens included, once they have all entered. {@code afterEntry} is the continuation for the
-     * creating effect's follow-up work on its tokens, since the creation may pause for the replacement order,
+     * every token the event created, added and substituted tokens included, once they have all entered.
+     * {@code afterEntry} is the continuation for the creating effect's follow-up work on its tokens, since the creation may pause for the replacement order,
      * Jinnie Fay or an Aura attachment choice and then finish on another call; it runs exactly once, on whichever
      * call the tokens enter, and must look permanents up through the given game rather than capture them.
      */
@@ -156,52 +158,26 @@ public class TokenCopySupport {
         if (sourceCards == null || sourceCards.isEmpty()) {
             return;
         }
-        createOrderedTokenCopies(gameData, entry, sourceCards, null, tokenControllerId, effect, null, null,
-                null, null, instructionRider, false, afterEntry);
-    }
-
-    /**
-     * Creates {@code amount} copies of {@code sourceCard} (the creating effect's own source, such as an embalm or
-     * eternalize copy) as one ordered token creation event (CR 616.1). With {@code chooseAttackTargets}, the creating
-     * player chooses the defending player or planeswalker each creature token attacks as it enters, as
-     * {@link #createTokenCopiesChoosingAttackTargets} does.
-     */
-    public void createSourceTokenCopies(GameData gameData, StackEntry entry, Card sourceCard, int amount,
-                                        Permanent sourcePermanent, CreateTokenCopyOfTargetPermanentEffect effect,
-                                        boolean chooseAttackTargets) {
-        if (sourceCard == null || amount <= 0) {
-            return;
-        }
-        createOrderedTokenCopies(gameData, entry, Collections.nCopies(amount, sourceCard), sourcePermanent,
-                entry.getControllerId(), effect, null, null, null, null, null, chooseAttackTargets, null);
+        createOrderedTokenCopies(gameData, entry, sourceCards, tokenControllerId, effect, null, null, null,
+                instructionRider, false, afterEntry, true);
     }
 
     /**
      * Creates the {@code amount} copies of {@code sourceCard} a "create ... instead" replacement (Esix, Fractal Bloom,
      * Mirrormind Crown, Moonlit Meditation) creates in place of the replaced creation's tokens, as one ordered token
-     * creation event (CR 616.1), with that creation's {@code instructions}. Tapped and attacking substitutes attack
-     * the replaced tokens' attack target; with none named, the creating player chooses (CR 508.4) when the creation
-     * let them, else they attack what {@code sourcePermanent} attacks. The creation's follow-up runs once they entered.
+     * creation event (CR 616.1), with that creation's {@code instructions}. Attacking substitutes attack what the
+     * replaced creation says; with nothing said, the creating player chooses (CR 508.4). The creation's follow-up runs
+     * once they entered.
      */
     public void createSubstituteTokenCopies(GameData gameData, StackEntry entry, Card sourceCard, int amount,
-                                            Permanent sourcePermanent, UUID tokenControllerId,
-                                            SubstituteTokenInstructions instructions) {
+                                            UUID tokenControllerId, SubstituteTokenInstructions instructions) {
         if (sourceCard == null || amount <= 0) {
             return;
         }
-        CreateTokenCopyOfTargetPermanentEffect effect = instructions.copyEffect();
         List<Card> sourceCards = Collections.nCopies(amount, sourceCard);
-        Map<Card, UUID> attackTargets = null;
-        if (effect.tappedAndAttacking() && instructions.attackTargetId() != null) {
-            List<Card> copiedCards = new ArrayList<>();
-            attackTargets = keyCopiesByAttackTarget(sourceCards, List.of(instructions.attackTargetId()), copiedCards,
-                    new IdentityHashMap<>());
-            sourceCards = copiedCards;
-        }
-        createOrderedTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId, effect, null,
-                attackTargets, null, instructions.tokenRider(), instructions.instructionRider(),
-                attackTargets == null && effect.tappedAndAttacking() && instructions.chooseAttackTargets(),
-                instructions.afterEntry(), false);
+        createOrderedTokenCopies(gameData, entry, sourceCards, tokenControllerId, instructions.copyEffect(),
+                allAttacking(sourceCards, instructions.attackTargetId()), null, instructions.tokenRider(),
+                instructions.instructionRider(), false, instructions.afterEntry(), false);
     }
 
     /**
@@ -231,37 +207,8 @@ public class TokenCopySupport {
         }
         BiConsumer<Card, Permanent> instructionRider = (copiedCard, token) -> opponentInstruction.accept(
                 copiedCard == null ? opponentIds.getFirst() : opponentsByCard.get(copiedCard), token);
-        createOrderedTokenCopies(gameData, entry, copiedCards, null, tokenControllerId, effect, null, null, null,
-                tokenRider, instructionRider, false, null);
-    }
-
-    /**
-     * Creates a copy of each of {@code sourceCards}, tapped and attacking, as one ordered token creation event
-     * (CR 616.1). Once the replacements have fixed which tokens are created, the creating player chooses which
-     * defending player or planeswalker each creature token attacks as it enters (CR 508.4), added tokens such as
-     * Queen Allenal's Soldier included.
-     */
-    public void createTokenCopiesChoosingAttackTargets(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                                       Permanent sourcePermanent, UUID tokenControllerId,
-                                                       CreateTokenCopyOfTargetPermanentEffect effect) {
-        createTokenCopiesChoosingAttackTargets(gameData, entry, sourceCards, sourcePermanent, tokenControllerId,
-                effect, null);
-    }
-
-    /**
-     * Creates the copies as {@link #createTokenCopiesChoosingAttackTargets(GameData, StackEntry, List, Permanent,
-     * UUID, CreateTokenCopyOfTargetPermanentEffect)} does, setting up every token the event creates with
-     * {@code tokenRider} before it enters, as in {@link #createTokenCopiesWithTokenRider}.
-     */
-    public void createTokenCopiesChoosingAttackTargets(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                                       Permanent sourcePermanent, UUID tokenControllerId,
-                                                       CreateTokenCopyOfTargetPermanentEffect effect,
-                                                       Consumer<Permanent> tokenRider) {
-        if (sourceCards == null || sourceCards.isEmpty()) {
-            return;
-        }
-        createOrderedTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId, effect, null,
-                null, null, tokenRider, null, true, null);
+        createOrderedTokenCopies(gameData, entry, copiedCards, tokenControllerId, effect, null, null, tokenRider,
+                instructionRider, false, null, true);
     }
 
     /**
@@ -299,7 +246,7 @@ public class TokenCopySupport {
                                                   UUID tokenControllerId,
                                                   CreateTokenCopyOfTargetPermanentEffect effect,
                                                   List<UUID> opponentIds, Consumer<Permanent> tokenRider,
-                                                  boolean chooseAttackTargets) {
+                                                  boolean orTheirPlaneswalkers) {
         if (sourceCards == null || sourceCards.isEmpty() || opponentIds == null || opponentIds.isEmpty()) {
             return;
         }
@@ -314,21 +261,8 @@ public class TokenCopySupport {
                 attackTargets.put(copiedCard, opponentIds.get(i));
             }
         }
-        createOrderedTokenCopies(gameData, entry, copiedCards, null, tokenControllerId, effect, null,
-                attackTargets, null, tokenRider, null, chooseAttackTargets, null);
-    }
-
-    /**
-     * Creates token copies entering attacking {@code attackTargetIds} (when the copies are tapped and attacking; else
-     * {@code null}), applying {@code copyException} to each copied token card before it enters.
-     */
-    public List<UUID> createTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                        Permanent sourcePermanent, UUID tokenControllerId,
-                                        CreateTokenCopyOfTargetPermanentEffect effect,
-                                        List<UUID> attackTargetIds,
-                                        Consumer<Card> copyException) {
-        return createTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId,
-                effect, attackTargetIds, copyException, null);
+        createOrderedTokenCopies(gameData, entry, copiedCards, tokenControllerId, effect, attackTargets, null,
+                tokenRider, null, orTheirPlaneswalkers, null, true);
     }
 
     /**
@@ -340,7 +274,7 @@ public class TokenCopySupport {
      * {@code afterEntry}.
      */
     public void createTokenCopiesAttachedToThen(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                                Permanent sourcePermanent, UUID tokenControllerId,
+                                                UUID tokenControllerId,
                                                 CreateTokenCopyOfTargetPermanentEffect effect, List<Permanent> hosts,
                                                 BiConsumer<GameData, List<Permanent>> afterEntry) {
         // The event keys copy groups by copied card, so a card copied onto a further host comes from a runtime copy
@@ -350,7 +284,7 @@ public class TokenCopySupport {
         for (int i = 0; i < sourceCards.size(); i++) {
             Card sourceCard = sourceCards.get(i);
             Permanent host = hosts.get(i);
-            Card template = copyTemplate(entry, sourceCard, effect, null);
+            Card template = buildTokenCopyCard(sourceCard, effect, entry.getCard());
             if (template.isAura() && !template.isEnchantZone()
                     && !auraAttachmentService.canEnchant(gameData, template, tokenControllerId, host)) {
                 continue;
@@ -367,50 +301,8 @@ public class TokenCopySupport {
                 copy.setAttachedTo(hostIds.get(copiedCard));
             }
         };
-        createOrderedTokenCopies(gameData, entry, copiedCards, sourcePermanent, tokenControllerId, effect, null,
-                null, attachToHost, null, null, false, afterEntry);
-    }
-
-    /**
-     * Creates a copy of each of {@code sourceCards} as one ordered token creation event (CR 616.1). With
-     * {@code attackTargetIds}, each copy enters attacking the target named for its copied card, as
-     * {@link #keyCopiesByAttackTarget} maps them.
-     */
-    private List<UUID> createTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                         Permanent sourcePermanent, UUID tokenControllerId,
-                                         CreateTokenCopyOfTargetPermanentEffect effect,
-                                         List<UUID> attackTargetIds,
-                                         Consumer<Card> copyException,
-                                         BiConsumer<Card, Permanent> copyRider) {
-        if (sourceCards == null || sourceCards.isEmpty()) {
-            return List.of();
-        }
-        if (attackTargetIds == null) {
-            return createOrderedTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId,
-                    effect, copyException, null, copyRider, null, null, false, null);
-        }
-        List<Card> copiedCards = new ArrayList<>();
-        Map<Card, Card> originals = new IdentityHashMap<>();
-        Map<Card, UUID> attackTargets = keyCopiesByAttackTarget(sourceCards, attackTargetIds, copiedCards,
-                originals);
-        return createOrderedTokenCopies(gameData, entry, copiedCards, sourcePermanent, tokenControllerId,
-                effect, copyException, attackTargets,
-                copyRider == null ? null : (copiedCard, copy) -> copyRider.accept(originals.get(copiedCard), copy),
-                null, null, false, null);
-    }
-
-    private List<UUID> createOrderedTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                                Permanent sourcePermanent, UUID tokenControllerId,
-                                                CreateTokenCopyOfTargetPermanentEffect effect,
-                                                Consumer<Card> copyException, Map<Card, UUID> attackTargets,
-                                                BiConsumer<Card, Permanent> copyRider,
-                                                Consumer<Permanent> tokenRider,
-                                                BiConsumer<Card, Permanent> instructionRider,
-                                                boolean chooseAttackTargets,
-                                                BiConsumer<GameData, List<Permanent>> afterEntry) {
-        return createOrderedTokenCopies(gameData, entry, sourceCards, sourcePermanent, tokenControllerId, effect,
-                copyException, attackTargets, copyRider, tokenRider, instructionRider, chooseAttackTargets, afterEntry,
-                true);
+        createOrderedTokenCopies(gameData, entry, copiedCards, tokenControllerId, effect, null, attachToHost, null,
+                null, false, afterEntry, true);
     }
 
     /**
@@ -425,13 +317,13 @@ public class TokenCopySupport {
      * returned when it doesn't.
      */
     private List<UUID> createOrderedTokenCopies(GameData gameData, StackEntry entry, List<Card> sourceCards,
-                                                Permanent sourcePermanent, UUID tokenControllerId,
+                                                UUID tokenControllerId,
                                                 CreateTokenCopyOfTargetPermanentEffect effect,
-                                                Consumer<Card> copyException, Map<Card, UUID> attackTargets,
+                                                Map<Card, UUID> attackTargets,
                                                 BiConsumer<Card, Permanent> copyRider,
                                                 Consumer<Permanent> tokenRider,
                                                 BiConsumer<Card, Permanent> instructionRider,
-                                                boolean chooseAttackTargets,
+                                                boolean orTheirPlaneswalkers,
                                                 BiConsumer<GameData, List<Permanent>> afterEntry,
                                                 boolean offerFirstCreationReplacements) {
         List<Card> distinctCards = new ArrayList<>();
@@ -453,18 +345,18 @@ public class TokenCopySupport {
         }
         List<TokenCreationEvent.TokenGroup> copyGroups = new ArrayList<>();
         for (int i = 1; i < distinctCards.size(); i++) {
-            Card template = copyTemplate(entry, distinctCards.get(i), effect, copyException);
+            Card template = buildTokenCopyCard(distinctCards.get(i), effect, entry.getCard());
             copyGroups.add(TokenCreationEvent.TokenGroup.copies(TokenCreationReplacementSupport.copyKind(template),
                     counts.get(i), distinctCards.get(i), TokenCreationReplacementSupport.entersAsCreature(template)));
         }
         Card sourceCard = distinctCards.getFirst();
-        Card template = copyTemplate(entry, sourceCard, effect, copyException);
+        Card template = buildTokenCopyCard(sourceCard, effect, entry.getCard());
         TokenCreationEvent event = TokenCreationEvent.copies(tokenControllerId, counts.getFirst(), sourceCard,
                 TokenCreationReplacementSupport.copyKind(template),
                 TokenCreationReplacementSupport.entersAsCreature(template),
                 entry.getCard() == null ? null : entry.getCard().getSetCode(),
-                new TokenCopyBatch(entry, sourcePermanent, effect, copyException, attackTargets, copyRider,
-                        tokenRider, instructionRider, chooseAttackTargets, afterEntry))
+                new TokenCopyBatch(entry, effect, attackTargets, orTheirPlaneswalkers, copyRider, tokenRider,
+                        instructionRider, afterEntry))
                 .withAddedTokens(copyGroups);
         if (offerFirstCreationReplacements && waitsForFirstCreationReplacement(gameData, event)) {
             return List.of();
@@ -517,10 +409,9 @@ public class TokenCopySupport {
             return;
         }
         TokenCopyBatch batch = creation.copyBatch();
-        UUID attackTargetId = batch.attackTargetOf(creation.copyOf());
-        SubstituteTokenInstructions instructions = new SubstituteTokenInstructions(batch.effect(), attackTargetId,
-                batch.afterEntry(), batch.tokenRider(), batch.instructionRider(),
-                attackTargetId == null && batch.chooseAttackTargets());
+        SubstituteTokenInstructions instructions = new SubstituteTokenInstructions(batch.effect(),
+                batch.attackTargetOf(creation.copyOf()), batch.afterEntry(), batch.tokenRider(),
+                batch.instructionRider());
         PendingTokenCreationReplacement replacement = parked.replacement();
         if (replacement.copyChosenCreature()) {
             chosenCreatureCopyHandler.getObject().resolveFor(gameData, batch.entry(),
@@ -587,19 +478,14 @@ public class TokenCopySupport {
                 batch.instructionRider().accept(copiedCards.get(i), tokens.get(i));
             }
         }
-        boolean chooseAttackTargets = batch.chooseAttackTargets();
-        if (effect.tappedAndAttacking()) {
+        if (effect.instructions().attacking()) {
             // What each attacks is settled with its other as-enters choices (PreEntryChoiceSupport, CR 508.4).
             for (int i = 0; i < tokens.size(); i++) {
                 Permanent token = tokens.get(i);
                 token.enterAttacking(true);
-                if (batch.attackTargets() == null) {
-                    if (!chooseAttackTargets && batch.sourcePermanent() != null) {
-                        token.setAttackTarget(batch.sourcePermanent().getAttackTarget());
-                    }
-                } else if (chooseAttackTargets) {
+                if (batch.orTheirPlaneswalkers()) {
                     token.setEntryAttackSide(new AttackTargetRestriction.Side(attackTargets.get(i), true));
-                } else {
+                } else if (attackTargets.get(i) != null) {
                     token.setAttackTarget(attackTargets.get(i));
                 }
             }
@@ -640,93 +526,12 @@ public class TokenCopySupport {
         }
         CreateTokenEffect blueprint = group.blueprint();
         for (int i = 0; i < group.count(); i++) {
-            Card addedCard = TokenCardFactory.create(blueprint, fixedStat(blueprint.power()),
-                    fixedStat(blueprint.toughness()), event.sourceSetCode());
-            tokens.add(withGrantedHaste(gameData, batch.entry(), addedCard, addedCard, batch.effect()));
+            Card addedCard = TokenCardFactory.create(blueprint.profile(), blueprint.tokenPower(),
+                    blueprint.tokenToughness(), event.sourceSetCode());
+            tokens.add(newToken(gameData, batch, addedCard));
             attackTargets.add(firstAttackTarget);
             copiedCards.add(null);
         }
-    }
-
-    /**
-     * Fills {@code copiedCards} with the card each copy copies and returns the attack target of each such card's
-     * copies: {@code attackTargetIds} names either one target per copied card (a {@code null} or missing entry: the
-     * copy enters attacking with no target named) or a single target shared by all of them. The event keys copy
-     * groups and attack targets by copied card, so the copies of one card attacking another target come from a
-     * runtime copy of it: the same copiable values, but a group of its own with its own target. {@code originals}
-     * maps each card put into {@code copiedCards} back to the source card it stands for.
-     */
-    private static Map<Card, UUID> keyCopiesByAttackTarget(List<Card> sourceCards, List<UUID> attackTargetIds,
-                                                           List<Card> copiedCards, Map<Card, Card> originals) {
-        boolean perCard = attackTargetIds.size() == sourceCards.size();
-        boolean shared = !perCard && attackTargetIds.stream().distinct().count() == 1;
-        Map<Card, UUID> attackTargets = new IdentityHashMap<>();
-        for (int i = 0; i < sourceCards.size(); i++) {
-            Card sourceCard = sourceCards.get(i);
-            UUID attackTarget = shared ? attackTargetIds.getFirst()
-                    : i < attackTargetIds.size() ? attackTargetIds.get(i) : null;
-            Card copiedCard = null;
-            boolean sourceCardKeyed = false;
-            for (Card keyed : attackTargets.keySet()) {
-                if (originals.get(keyed) == sourceCard) {
-                    sourceCardKeyed = true;
-                    if (Objects.equals(attackTargets.get(keyed), attackTarget)) {
-                        copiedCard = keyed;
-                        break;
-                    }
-                }
-            }
-            if (copiedCard == null) {
-                copiedCard = sourceCardKeyed ? sourceCard.createRuntimeCopy() : sourceCard;
-                attackTargets.put(copiedCard, attackTarget);
-                originals.put(copiedCard, sourceCard);
-            }
-            copiedCards.add(copiedCard);
-        }
-        return attackTargets;
-    }
-
-    private Card copyTemplate(StackEntry entry, Card sourceCard, CreateTokenCopyOfTargetPermanentEffect effect,
-                              Consumer<Card> copyException) {
-        Card template = buildTokenCopyCard(
-                sourceCard, effect, entry.getCard(), true);
-        if (copyException != null) {
-            copyException.accept(template);
-        }
-        return template;
-    }
-
-    /**
-     * A copy exception for "except it's a [creature type]" without "in addition to its other types": replaces the
-     * copy's creature types with {@code creatureTypes}, keeping its other subtypes; the copy loses changeling and any
-     * "this is every creature type" ability, since the exception defines its creature types (CR 707.9d). The copy's
-     * back face, built by the same copy (CR 707.8a), gets the exception too; a prepare spell back face ignores it.
-     * Does nothing for no creature types.
-     */
-    public void replaceCreatureTypes(Card tokenCard, List<CardSubtype> creatureTypes) {
-        if (creatureTypes == null || creatureTypes.isEmpty()) {
-            return;
-        }
-        Card backFace = tokenCard.getBackFaceCard();
-        if (backFace != null && !tokenCard.isModalDoubleFaced()
-                && !backFace.hasType(CardType.INSTANT) && !backFace.hasType(CardType.SORCERY)) {
-            replaceCreatureTypes(backFace, creatureTypes);
-        }
-        List<CardSubtype> subtypes = new ArrayList<>();
-        if (tokenCard.getSubtypes() != null) {
-            for (CardSubtype subtype : tokenCard.getSubtypes()) {
-                if (!subtype.isCreatureType()) {
-                    subtypes.add(subtype);
-                }
-            }
-        }
-        for (CardSubtype creatureType : creatureTypes) {
-            if (!subtypes.contains(creatureType)) {
-                subtypes.add(creatureType);
-            }
-        }
-        tokenCard.setSubtypes(subtypes);
-        PermanentCopierService.removeCreatureTypeDefiningAbilities(tokenCard);
     }
 
     /** Builds {@code count} copies of {@code sourceCard} with the batch's exceptions and riders into {@code tokens}. */
@@ -734,8 +539,7 @@ public class TokenCopySupport {
                                    int count, List<Permanent> tokens) {
         CreateTokenCopyOfTargetPermanentEffect effect = batch.effect();
         for (int copy = 0; copy < count; copy++) {
-            Card tokenCard = copyTemplate(batch.entry(), sourceCard, effect, batch.copyException());
-            Permanent preparedToken = withGrantedDeathEffects(gameData, batch.entry(), withGrantedHaste(gameData, batch.entry(), tokenCard, sourceCard, effect), effect);
+            Permanent preparedToken = newToken(gameData, batch, buildTokenCopyCard(sourceCard, effect, batch.entry().getCard()));
             if (batch.copyRider() != null) {
                 batch.copyRider().accept(sourceCard, preparedToken);
             }
@@ -753,64 +557,26 @@ public class TokenCopySupport {
                                        TokenCreationEvent.TokenGroup group, String setCode, List<Permanent> tokens) {
         CreateTokenEffect blueprint = group.blueprint();
         for (int i = 0; i < group.count(); i++) {
-            Card substitute = TokenCardFactory.create(blueprint, fixedStat(blueprint.power()),
-                    fixedStat(blueprint.toughness()), setCode);
-            tokens.add(withGrantedDeathEffects(gameData, batch.entry(), withGrantedHaste(gameData, batch.entry(), substitute, substitute, batch.effect()),
-                    batch.effect()));
+            Card substitute = TokenCardFactory.create(blueprint.profile(), blueprint.tokenPower(),
+                    blueprint.tokenToughness(), setCode);
+            tokens.add(newToken(gameData, batch, substitute));
         }
-    }
-
-    private static int fixedStat(DynamicAmount stat) {
-        return stat instanceof Fixed fixed ? fixed.value() : 0;
     }
 
     /**
-     * Granted "when this token dies" abilities (CR 707.2: abilities added by an effect are not part of
-     * the copiable values) are stored on the token permanent rather than its copiable card, so a copy
-     * of the token does not inherit them.
+     * A token of {@code batch} with {@code tokenCard}, which has what the creating effect says it gains for as long as
+     * it exists ("it gains haste and 'When this token dies, draw a card'"). That isn't part of the copiable values, so
+     * it is an effect on the permanent a copy of the token won't pick up (CR 707.2).
      */
-    /** Whether {@code ability} is a "when this dies" ability. */
-    private static boolean isDeathAbility(Ability ability) {
-        return ability instanceof TriggeredAbility triggered
-                && triggered.hasTrigger(Triggers.dies(ObjectRelation.THIS));
-    }
-
-    private static Permanent withGrantedDeathEffects(GameData gameData, StackEntry entry, Permanent token,
-                                                     CreateTokenCopyOfTargetPermanentEffect effect) {
-        if (effect.additionalAbilities() != null) {
-            effect.additionalAbilities().stream()
-                    .filter(TokenCopySupport::isDeathAbility)
-                    .forEach(ability -> gameData.grantAbilityToPermanent(entry, ability, token.getId(),
-                            Duration.PERMANENT));
-        }
-        return token;
-    }
-
-    /**
-     * "It gains haste" is an effect granting the token haste, not an exception to the copy
-     * (CR 707.2), so it is moved off the copiable token card into a continuous effect on the permanent that a copy
-     * of the token won't pick up. A frozen token card is replaced by a mutable runtime copy first.
-     */
-    private static Permanent withGrantedHaste(GameData gameData, StackEntry entry, Card tokenCard, Card sourceCard,
-                                              CreateTokenCopyOfTargetPermanentEffect effect) {
-        if (!effect.grantHaste()) {
-            return new Permanent(tokenCard);
-        }
-        boolean copiedHaste = sourceCard.hasKeyword(Keyword.HASTE)
-                || (effect.additionalKeywords() != null && effect.additionalKeywords().contains(Keyword.HASTE));
-        Card copiableCard = tokenCard;
-        if (!copiedHaste && tokenCard.getKeywords() != null && tokenCard.getKeywords().contains(Keyword.HASTE)) {
-            Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
-            keywords.addAll(tokenCard.getKeywords());
-            keywords.remove(Keyword.HASTE);
-            copiableCard = tokenCard.createRuntimeCopy();
-            copiableCard.setKeywords(keywords);
-        }
-        Permanent token = new Permanent(copiableCard);
-        if (!effect.hasteUntilEndOfTurn()) {
-            gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()),
+    private static Permanent newToken(GameData gameData, TokenCopyBatch batch, Card tokenCard) {
+        Permanent token = new Permanent(tokenCard);
+        TokenInstructions instructions = batch.effect().instructions();
+        if (!instructions.gains().isEmpty() && instructions.gainsFor().equals(Duration.PERMANENT)) {
+            gameData.addEffectOnPermanent(batch.entry(), new GrantKeywordEffect(instructions.gains(), Subjects.target()),
                     token.getId(), Duration.PERMANENT);
         }
+        instructions.gainedAbilities().forEach(ability -> gameData.grantAbilityToPermanent(batch.entry(), ability,
+                token.getId(), Duration.PERMANENT));
         return token;
     }
 
@@ -849,15 +615,9 @@ public class TokenCopySupport {
         for (Permanent token : tokens) {
             // "Enters with an additional counter" (CR 122.6): the counters are there as it enters, so
             // entry triggers that read power or counters see them.
-            if (effect.initialCounters() != null) {
-                effect.initialCounters().forEach((type, count) -> {
-                    if (count > 0) {
-                        token.enterWithCounters(type, count);
-                    }
-                });
-            }
+            effect.instructions().measuredCounters().forEach(token::enterWithCounters);
             // An instruction, over which an "enters untapped" replacement applies (CR 614.1d).
-            if (effect.tapped() || effect.tappedAndAttacking()) {
+            if (effect.instructions().tapped()) {
                 token.tap();
             }
         }
@@ -914,50 +674,20 @@ public class TokenCopySupport {
                     request.withBatchState(tokenPermanent, enterTappedTypes, simultaneouslyEntered));
             entry.getCreatedPermanentIds().add(tokenPermanent.getId());
             createdIds.add(tokenPermanent.getId());
-            if (effect.trackWithSource() && entry.getSourcePermanentId() != null) {
+            if (effect.linkedToSource() && entry.getSourcePermanentId() != null) {
                 gameData.sourceCreatedTokens
                         .computeIfAbsent(entry.getSourcePermanentId(), ignored -> ConcurrentHashMap.newKeySet())
                         .add(tokenPermanent.getId());
             }
 
-            if (effect.exileAtEndStep()) {
-                // CR 603.7e: the ability that created the delayed exile keeps controlling it, even if the
-                // token changes control before the end step.
-                DelayedPermanentActions.schedule(gameData, entry,
-                        new DelayedPermanentAction(tokenPermanent.getId(),
-                                DelayedPermanentActionKind.EXILE_AT_END_STEP),
-                        ActivePlayer.ANY);
-            }
-            if (effect.exileAtEndOfCombat()) {
-                // One resolution's tokens share a single "exile them at end of combat" delayed trigger;
-                // the source card is the batching key. CR 603.7e: the ability that created the delayed
-                // trigger keeps controlling it and remains its source, even if a token changes control.
-                DelayedPermanentActions.schedule(gameData, entry,
-                        new DelayedPermanentAction(tokenPermanent.getId(),
-                                DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT),
-                        ActivePlayer.ANY);
-            }
-            if (effect.sacrificeAtEndStep()) {
-                // Only the player who created the token sacrifices it, and only while they control it
-                // The source card keys the batch: several tokens from one resolution share a single
-                // "sacrifice those tokens at the beginning of the next end step" delayed trigger.
-                DelayedPermanentActions.schedule(gameData, tokenControllerId, entry.getCard(),
-                        entry.getSourcePermanentId(),
-                        new DelayedPermanentAction(tokenPermanent.getId(),
-                                DelayedPermanentActionKind.SACRIFICE_AT_END_STEP),
-                        ActivePlayer.ANY);
-            }
-            if (effect.sacrificeAtNextUpkeep()) {
-                DelayedPermanentActions.schedule(gameData, entry,
-                        new DelayedPermanentAction(tokenPermanent.getId(),
-                                DelayedPermanentActionKind.SACRIFICE_AT_NEXT_UPKEEP),
-                        ActivePlayer.ANY);
-            }
-            if (effect.grantHaste() && effect.hasteUntilEndOfTurn()) {
-                gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                        entry.getCard().getName(), null, entry.getControllerId(),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.target()),
-                        tokenPermanent.getId(), null, null, Duration.UNTIL_END_OF_TURN, 0));
+            scheduleLater(gameData, entry, tokenControllerId, tokenPermanent, effect.instructions().later());
+            if (effect.instructions().gainsFor().equals(Duration.UNTIL_END_OF_TURN)) {
+                Set<Keyword> gained = GainableAbilities.keywords(gameQueryService, gameData, tokenPermanent,
+                        effect.instructions().gains());
+                if (!gained.isEmpty()) {
+                    gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(gained, Subjects.target()),
+                            tokenPermanent.getId(), Duration.UNTIL_END_OF_TURN);
+                }
             }
 
             Card sourceCard = tokenPermanent.getCard();
@@ -988,6 +718,26 @@ public class TokenCopySupport {
     }
 
     /**
+     * Sets up what happens to {@code token} later. One resolution's tokens share a single "exile them at end of combat"
+     * delayed trigger; the source card is the batching key. The ability that created a delayed trigger keeps
+     * controlling it and remains its source, even if a token changes control (CR 603.7e), but a sacrifice at the next
+     * end step is for the player who created the token, only while they control it.
+     */
+    private static void scheduleLater(GameData gameData, StackEntry entry, UUID tokenControllerId, Permanent token,
+                                      DelayedPermanentActionKind later) {
+        if (later == null) {
+            return;
+        }
+        DelayedPermanentAction action = new DelayedPermanentAction(token.getId(), later);
+        if (later == DelayedPermanentActionKind.SACRIFICE_AT_END_STEP) {
+            DelayedPermanentActions.schedule(gameData, tokenControllerId, entry.getCard(), entry.getSourcePermanentId(),
+                    action, ActivePlayer.ANY);
+        } else {
+            DelayedPermanentActions.schedule(gameData, entry, action, ActivePlayer.ANY);
+        }
+    }
+
+    /**
      * Applies the effect's post-entry animation to each token that is not a creature. The tokens have
      * already entered as plain copies, so entry triggers did not see the animation's types.
      */
@@ -1000,7 +750,7 @@ public class TokenCopySupport {
         }
         int power = ((Fixed) animation.power()).value();
         int toughness = ((Fixed) animation.toughness()).value();
-        String sourceName = entry.getCard() == null ? effect.nameOverride() : entry.getCard().getName();
+        String sourceName = entry.getCard() == null ? effect.exceptions().name() : entry.getCard().getName();
         for (Permanent token : tokens) {
             if (gameQueryService.findPermanentById(gameData, token.getId()) == null
                     || gameQueryService.isCreature(gameData, token)) {
@@ -1020,30 +770,25 @@ public class TokenCopySupport {
     }
 
     /**
-     * @param deathGrantsOnPermanent when true, granted "when this dies" abilities are left off the returned card;
-     *                               the caller attaches them to the token permanent instead
+     * The card of a token that's a copy of {@code sourceCard} with {@code effect}'s exceptions, all of them part of its
+     * copiable values (CR 707.9). The copy's back face or flipped half is built by the same copy (CR 707.8a) and gets
+     * the exceptions too; a prepare spell back face ignores them.
+     *
+     * @param targetingSourceCard the card whose target groups the targets of an added ability were declared in
      */
     private static Card buildTokenCopyCard(Card sourceCard, CreateTokenCopyOfTargetPermanentEffect effect,
-                                           Card targetingSourceCard, boolean deathGrantsOnPermanent) {
-        boolean hasPTOverride = effect.powerOverride() != null || effect.toughnessOverride() != null;
-        boolean colorless = effect.exceptions() != null && effect.exceptions().colorless();
+                                           Card targetingSourceCard) {
+        CopyExceptions exceptions = effect.exceptions();
+        boolean powerToughnessSet = exceptions.power() != null;
+        boolean creatureTypesSet = !exceptions.creatureTypes().isEmpty();
         // A copy given its color doesn't copy an ability that defines its color (CR 707.9d).
-        boolean colorSet = colorless || effect.colorOverride() != null;
-        // A copy that is a creature alone has no land, artifact or enchantment subtype left (CR 205.1a).
-        boolean creatureAlone = effect.replaceCardTypes() && Set.of(CardType.CREATURE).equals(effect.additionalTypes());
+        boolean colorSet = exceptions.colors() != null;
 
         Card tokenCard = new Card();
-        tokenCard.setName(effect.nameOverride() != null ? effect.nameOverride() : sourceCard.getName());
-        boolean creatureSubtypesReplaced = effect.creatureSubtypeOverride() != null
-                && !effect.creatureSubtypeOverride().isEmpty();
-        if (creatureSubtypesReplaced) {
-            tokenCard.setType(CardType.CREATURE);
-            tokenCard.setAdditionalTypes(EnumSet.noneOf(CardType.class));
-        } else {
-            tokenCard.setType(sourceCard.getType());
-            tokenCard.setAdditionalTypes(sourceCard.getAdditionalTypes());
-        }
-        tokenCard.setManaCost(sourceCard.getManaCost() != null ? sourceCard.getManaCost() : "");
+        tokenCard.setName(exceptions.name() != null ? exceptions.name() : sourceCard.getName());
+        setCopiedTypes(tokenCard, sourceCard, exceptions);
+        tokenCard.setManaCost(exceptions.noManaCost() || sourceCard.getManaCost() == null
+                ? "" : sourceCard.getManaCost());
         tokenCard.copyRoomDoorsFrom(sourceCard);
         tokenCard.setToken(true);
         // An inset frame stays part of the copy and ignores the copy exceptions (CR 723.3c).
@@ -1053,8 +798,7 @@ public class TokenCopySupport {
             if (backFace.hasType(CardType.INSTANT) || backFace.hasType(CardType.SORCERY)) {
                 tokenCard.setBackFaceCard(backFace);
             } else {
-                Card otherFace = buildTokenCopyCard(backFace, effect,
-                        targetingSourceCard, deathGrantsOnPermanent);
+                Card otherFace = buildTokenCopyCard(backFace, effect, targetingSourceCard);
                 if (sourceCard.isFlipCard()) {
                     tokenCard.setFlippedHalf(otherFace);
                 } else {
@@ -1062,193 +806,137 @@ public class TokenCopySupport {
                 }
             }
         }
-        CardColor color = colorless ? null
-                : effect.colorOverride() != null ? effect.colorOverride() : sourceCard.getColor();
-        tokenCard.setColor(color);
-        List<CardColor> colors = colorless ? new ArrayList<>()
-                : effect.colorOverride() != null
-                ? new ArrayList<>(List.of(effect.colorOverride()))
-                : sourceCard.getColors() == null
-                        ? new ArrayList<>()
-                        : new ArrayList<>(sourceCard.getColors());
-        if (effect.additionalColors() != null) {
-            for (CardColor additionalColor : effect.additionalColors()) {
-                if (!colors.contains(additionalColor)) {
-                    colors.add(additionalColor);
-                }
-            }
-        }
-        tokenCard.setColors(colors);
+        setCopiedColors(tokenCard, sourceCard, exceptions);
         EnumSet<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
         if (sourceCard.getSupertypes() != null) {
             supertypes.addAll(sourceCard.getSupertypes());
         }
-        if (effect.removeLegendary()) {
-            supertypes.remove(CardSupertype.LEGENDARY);
-        }
-        if (effect.additionalSupertypes() != null) {
-            supertypes.addAll(effect.additionalSupertypes());
-        }
+        supertypes.removeAll(exceptions.removedSupertypes());
+        supertypes.addAll(exceptions.addedSupertypes());
         tokenCard.setSupertypes(supertypes);
-        tokenCard.setPower(effect.powerOverride() != null ? effect.powerOverride() : sourceCard.getPower());
-        tokenCard.setToughness(effect.toughnessOverride() != null ? effect.toughnessOverride() : sourceCard.getToughness());
-        tokenCard.setLoyalty(sourceCard.getLoyalty());
+        tokenCard.setPower(powerToughnessSet ? exceptions.fixedPower() : sourceCard.getPower());
+        tokenCard.setToughness(powerToughnessSet ? exceptions.fixedToughness() : sourceCard.getToughness());
+        tokenCard.setLoyalty(exceptions.startingLoyalty() != null
+                ? exceptions.startingLoyalty() : sourceCard.getLoyalty());
         tokenCard.setAttachRestriction(sourceCard.getAttachRestriction());
         tokenCard.setCardText(sourceCard.getCardText());
         tokenCard.copyMorphFrom(sourceCard);
         tokenCard.setSetCode(sourceCard.getSetCode());
         tokenCard.setCollectorNumber(sourceCard.getCollectorNumber());
 
-        List<CardSubtype> subtypes = new ArrayList<>();
-        if (effect.creatureSubtypeOverride() != null && !effect.creatureSubtypeOverride().isEmpty()) {
-            if (sourceCard.getSubtypes() != null && !creatureAlone) {
-                for (CardSubtype subtype : sourceCard.getSubtypes()) {
-                    if (!subtype.isCreatureType()) {
-                        subtypes.add(subtype);
-                    }
-                }
-            }
-            for (CardSubtype subtype : effect.creatureSubtypeOverride()) {
-                if (!subtypes.contains(subtype)) {
-                    subtypes.add(subtype);
-                }
-            }
-        } else {
-            if (sourceCard.getSubtypes() != null) {
-                for (CardSubtype subtype : sourceCard.getSubtypes()) {
-                    if (!creatureAlone || subtype.isCreatureType()) {
-                        subtypes.add(subtype);
-                    }
-                }
-            }
-            if (effect.additionalSubtypes() != null) {
-                // CR 205.3d: a creature subtype can't be gained by an object that is not a creature
-                // (or kindred), e.g. a copied land.
-                boolean canGainCreatureSubtypes = sourceCard.hasType(CardType.CREATURE) || sourceCard.hasType(CardType.KINDRED)
-                        || (effect.additionalTypes() != null
-                        && (effect.additionalTypes().contains(CardType.CREATURE)
-                        || effect.additionalTypes().contains(CardType.KINDRED)));
-                for (CardSubtype subtype : effect.additionalSubtypes()) {
-                    if (!subtypes.contains(subtype)
-                            && (canGainCreatureSubtypes || !subtype.isCreatureType())) {
-                        subtypes.add(subtype);
-                    }
-                }
-            }
-        }
-        if (effect.replaceCardTypes() && effect.additionalTypes() != null && !effect.additionalTypes().isEmpty()) {
-            // "Except it's an artifact and it loses all other card types": the subtypes of a card type the copy lost
-            // go with it, unless they are subtypes of a type it keeps (CR 205.1a).
-            Set<CardType> kept = effect.additionalTypes();
-            boolean keepsCreatureTypes = kept.contains(CardType.CREATURE) || kept.contains(CardType.KINDRED);
-            subtypes.removeIf(subtype -> !keepsCreatureTypes && subtype.isCreatureType()
-                    || !kept.contains(CardType.LAND) && CardSubtype.landTypes().contains(subtype)
-                    || !kept.contains(CardType.PLANESWALKER) && CardSubtype.planeswalkerTypes().contains(subtype));
-        }
-        tokenCard.setSubtypes(subtypes);
-
-        if (effect.replaceCardTypes() && effect.additionalTypes() != null && !effect.additionalTypes().isEmpty()) {
-            Set<CardType> replacement = EnumSet.noneOf(CardType.class);
-            replacement.addAll(effect.additionalTypes());
-            CardType primaryType = replacement.iterator().next();
-            replacement.remove(primaryType);
-            tokenCard.setType(primaryType);
-            tokenCard.setAdditionalTypes(replacement);
-        } else if (effect.additionalTypes() != null && !effect.additionalTypes().isEmpty()) {
-            Set<CardType> merged = EnumSet.noneOf(CardType.class);
-            merged.addAll(tokenCard.getAdditionalTypes());
-            for (CardType additionalType : effect.additionalTypes()) {
-                if (additionalType != tokenCard.getType() && !merged.contains(additionalType)) {
-                    merged.add(additionalType);
-                }
-            }
-            tokenCard.setAdditionalTypes(merged);
-        }
-
         Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
         if (sourceCard.getKeywords() != null) {
             keywords.addAll(sourceCard.getKeywords());
         }
-        if (effect.grantHaste()) {
-            keywords.add(Keyword.HASTE);
-        }
-        if (effect.additionalKeywords() != null) {
-            keywords.addAll(effect.additionalKeywords());
-        }
-        if (creatureSubtypesReplaced) {
+        keywords.addAll(exceptions.addedKeywords());
+        if (creatureTypesSet) {
             keywords.remove(Keyword.CHANGELING);
         }
         if (colorSet) {
             keywords.remove(Keyword.DEVOID);
         }
+        keywords.removeAll(exceptions.withoutKeywords());
         if (!keywords.isEmpty()) {
             tokenCard.setKeywords(keywords);
         }
 
         tokenCard.addCastingCostsAndSpellEffectsFrom(sourceCard,
-                copied -> !hasPTOverride || !copied.isPowerToughnessDefining());
-        tokenCard.addStaticAbilitiesFrom(sourceCard, copied -> (!hasPTOverride || !copied.isPowerToughnessDefining())
+                copied -> !powerToughnessSet || !copied.isPowerToughnessDefining());
+        tokenCard.addStaticAbilitiesFrom(sourceCard, copied -> (!powerToughnessSet || !copied.isPowerToughnessDefining())
                 && !(colorSet && definesOwnColor(copied))
-                && !(creatureSubtypesReplaced && PermanentCopierService.definesOwnCreatureTypes(copied)));
+                && !(creatureTypesSet && PermanentCopierService.definesOwnCreatureTypes(copied)));
         for (TriggeredAbility ability : sourceCard.getTriggeredAbilities()) {
-            if (!hasPTOverride || ability.effects().stream()
+            if (!powerToughnessSet || ability.effects().stream()
                     .noneMatch(registration -> registration.effect().isPowerToughnessDefining())) {
                 tokenCard.addTriggeredAbility(ability);
             }
         }
         tokenCard.copyTargetingFrom(sourceCard);
-        if (effect.additionalAbilities() != null) {
-            for (Ability ability : effect.additionalAbilities()) {
-                if (ability instanceof StaticAbility statik) {
-                    statik.effects().forEach(additionalEffect -> tokenCard.addStaticEffect(statik.zones(), additionalEffect));
-                    continue;
-                }
-                if (deathGrantsOnPermanent && isDeathAbility(ability)) {
-                    tokenCard.appendSpellTargetingForEffectsFrom(targetingSourceCard, AbilityEffects.effectsOf(ability));
-                    continue;
-                }
-                if (ability instanceof TriggeredAbility triggered) {
-                    // The token's added abilities are its own objects on the stack, as every triggered ability is,
-                    // not part of the copied card's abilities (CR 603.3).
-                    tokenCard.addTriggeredAbilityWithTargetingFrom(targetingSourceCard, triggered);
-                }
+        for (Ability ability : exceptions.addedAbilities()) {
+            if (ability instanceof StaticAbility statik) {
+                statik.effects().forEach(added -> tokenCard.addStaticEffect(statik.zones(), added));
+            } else if (ability instanceof TriggeredAbility triggered) {
+                // The token's added abilities are its own objects on the stack, as every triggered ability is,
+                // not part of the copied card's abilities (CR 603.3).
+                tokenCard.addTriggeredAbilityWithTargetingFrom(targetingSourceCard, triggered);
             }
         }
         for (ActivatedAbility ability : sourceCard.getActivatedAbilities(Zone.BATTLEFIELD)) {
             tokenCard.addActivatedAbility(ability);
         }
-        applyCopyExceptions(tokenCard, effect.exceptions());
+        if (!exceptions.withoutEffects().isEmpty()) {
+            tokenCard.removeEffectsIf(copied -> exceptions.withoutEffects().contains(copied.getClass()));
+        }
         return tokenCard;
+    }
+
+    /** Gives the copy the copied colors with the exceptions to them. */
+    private static void setCopiedColors(Card tokenCard, Card sourceCard, CopyExceptions exceptions) {
+        List<CardColor> given = exceptions.colors();
+        tokenCard.setColor(given == null ? sourceCard.getColor() : given.isEmpty() ? null : given.getFirst());
+        List<CardColor> colors = new ArrayList<>();
+        if (given != null) {
+            colors.addAll(given);
+        } else if (sourceCard.getColors() != null) {
+            colors.addAll(sourceCard.getColors());
+        }
+        for (CardColor added : exceptions.addedColors()) {
+            if (!colors.contains(added)) {
+                colors.add(added);
+            }
+        }
+        tokenCard.setColors(colors);
+    }
+
+    /**
+     * Gives the copy the copied card types and subtypes with the exceptions to them. Card types it is given replace the
+     * copied ones, and the subtypes of a type it lost go with it (CR 205.1a); creature types it is given replace only
+     * its creature types. A subtype it is given in addition is one it can have (CR 205.3d): a copied land becomes no
+     * Zombie.
+     */
+    private static void setCopiedTypes(Card tokenCard, Card sourceCard, CopyExceptions exceptions) {
+        Set<CardType> given = exceptions.cardTypes();
+        tokenCard.setType(sourceCard.getType());
+        Set<CardType> additional = EnumSet.noneOf(CardType.class);
+        if (given.isEmpty()) {
+            additional.addAll(sourceCard.getAdditionalTypes());
+            additional.addAll(exceptions.addedCardTypes());
+            additional.remove(sourceCard.getType());
+        } else {
+            additional.addAll(given);
+            CardType primary = additional.iterator().next();
+            additional.remove(primary);
+            tokenCard.setType(primary);
+        }
+        tokenCard.setAdditionalTypes(additional);
+
+        List<CardSubtype> subtypes = new ArrayList<>();
+        if (sourceCard.getSubtypes() != null) {
+            subtypes.addAll(sourceCard.getSubtypes());
+        }
+        if (!exceptions.creatureTypes().isEmpty()) {
+            subtypes.removeIf(CardSubtype::isCreatureType);
+            subtypes.addAll(exceptions.creatureTypes());
+        }
+        boolean canHaveCreatureTypes = tokenCard.hasType(CardType.CREATURE) || tokenCard.hasType(CardType.KINDRED);
+        for (CardSubtype added : exceptions.addedSubtypes()) {
+            if (!subtypes.contains(added) && (canHaveCreatureTypes || !added.isCreatureType())) {
+                subtypes.add(added);
+            }
+        }
+        if (given.equals(Set.of(CardType.CREATURE))) {
+            subtypes.removeIf(subtype -> !subtype.isCreatureType());
+        } else if (!given.isEmpty()) {
+            subtypes.removeIf(subtype -> !canHaveCreatureTypes && subtype.isCreatureType()
+                    || !given.contains(CardType.LAND) && CardSubtype.landTypes().contains(subtype)
+                    || !given.contains(CardType.PLANESWALKER) && CardSubtype.planeswalkerTypes().contains(subtype));
+        }
+        tokenCard.setSubtypes(subtypes);
     }
 
     /** "This is [color]" or "this is all colors": a static ability of the copied card defining its own color. */
     private static boolean definesOwnColor(CardEffect effect) {
         return effect instanceof GrantColorEffect grant && grant.subject() instanceof PermanentSubject.Source
                 && grant.filter() == null && !grant.ofChosenColor();
-    }
-
-    /**
-     * Applies the copy exceptions the flat components of the effect don't spell (CR 707.9b): no mana cost, a starting
-     * loyalty, and the copied effects and keywords the copy doesn't have ("except it doesn't have this ability").
-     */
-    private static void applyCopyExceptions(Card tokenCard, CreateTokenCopyOfTargetPermanentEffect.CopyExceptions exceptions) {
-        if (exceptions == null || exceptions.isNone()) {
-            return;
-        }
-        if (exceptions.noManaCost()) {
-            tokenCard.setManaCost("");
-        }
-        if (exceptions.startingLoyalty() != null) {
-            tokenCard.setLoyalty(exceptions.startingLoyalty());
-        }
-        if (!exceptions.withoutKeywords().isEmpty() && tokenCard.getKeywords() != null) {
-            Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
-            keywords.addAll(tokenCard.getKeywords());
-            keywords.removeAll(exceptions.withoutKeywords());
-            tokenCard.setKeywords(keywords);
-        }
-        if (!exceptions.withoutEffects().isEmpty()) {
-            tokenCard.removeEffectsIf(copied -> exceptions.withoutEffects().contains(copied.getClass()));
-        }
     }
 }

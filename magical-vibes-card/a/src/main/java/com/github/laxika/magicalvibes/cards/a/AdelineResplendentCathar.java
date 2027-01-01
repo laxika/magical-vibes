@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffe
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "MID", collectorNumber = "1")
 @CardRegistration(set = "FCA", collectorNumber = "1")
@@ -27,8 +26,8 @@ public class AdelineResplendentCathar extends Card {
                 new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER);
         addStaticEffect(new SetPowerToughnessToAmountEffect(creaturesYouControl, new Fixed(4)));
 
-        CreateTokenEffect humanToken = new CreateTokenEffect(
-                1, "Human", 1, 1, CardColor.WHITE, List.of(CardSubtype.HUMAN), true);
+        CreateTokenEffect humanToken = CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN)
+                .tappedAndAttacking();
         addTrigger(Triggers.youAttack(),
                 CreateTokensAttackingEachOpponentEffect.orTheirPlaneswalkers(humanToken));
     }

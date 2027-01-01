@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "16")
 @CardRegistration(set = "NCC", collectorNumber = "199")
@@ -30,8 +29,8 @@ public class FelidarRetreat extends Card {
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL), new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 2/2 white Cat Beast creature token.",
-                        new CreateTokenEffect("Cat Beast", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.CAT, CardSubtype.BEAST), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Cat Beast", 2, 2, CardColor.WHITE,
+                                CardSubtype.CAT, CardSubtype.BEAST)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put a +1/+1 counter on each creature you control. Those creatures gain vigilance until end of turn.",
                         List.of(

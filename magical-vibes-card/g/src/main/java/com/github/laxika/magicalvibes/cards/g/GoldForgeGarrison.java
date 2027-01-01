@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 public class GoldForgeGarrison extends Card {
 
@@ -23,15 +22,8 @@ public class GoldForgeGarrison extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}",
-                List.of(new CreateTokenEffect(
-                        "Golem",
-                        4,
-                        4,
-                        null,
-                        List.of(CardSubtype.GOLEM),
-                        Set.of(),
-                        Set.of(CardType.ARTIFACT)
-                )),
+                List.of(CreateTokenEffect.colorlessCreature("Golem", 4, 4, CardSubtype.GOLEM)
+                        .withTypes(CardType.ARTIFACT)),
                 "{4}, {T}: Create a 4/4 colorless Golem artifact creature token."
         ));
     }

@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "36")
 @CardRegistration(set = "ELD", collectorNumber = "341")
@@ -19,6 +17,6 @@ public class WorthyKnight extends Card {
     public WorthyKnight() {
         // Whenever you cast a Knight spell, create a 1/1 white Human creature token.
         addTrigger(Triggers.youCastSpell().withFilter(new CardSubtypePredicate(CardSubtype.KNIGHT)),
-                new CreateTokenEffect("Human", 1, 1, CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN));
     }
 }

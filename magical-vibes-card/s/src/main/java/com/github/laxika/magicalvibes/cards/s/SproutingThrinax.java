@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALA", collectorNumber = "197")
 @CardRegistration(set = "MM3", collectorNumber = "189")
@@ -20,9 +18,7 @@ public class SproutingThrinax extends Card {
 
     public SproutingThrinax() {
         // When this creature dies, create three 1/1 green Saproling creature tokens.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                3, "Saproling", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING), Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING).withAmount(3));
     }
 }

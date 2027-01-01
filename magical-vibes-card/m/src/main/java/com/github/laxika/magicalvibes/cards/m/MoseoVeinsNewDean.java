@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "91")
 @CardRegistration(set = "SOS", collectorNumber = "326")
@@ -34,13 +33,9 @@ public class MoseoVeinsNewDean extends Card {
 
         // When Moseo enters, create a 1/1 black and green Pest creature token with
         // "Whenever this token attacks, you gain 1 life."
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                CardType.CREATURE, 1, "Pest", 1, 1,
-                CardColor.BLACK, Set.of(CardColor.BLACK, CardColor.GREEN),
-                List.of(CardSubtype.PEST), Set.of(), Set.of(),
-                false, false,
-                List.of(new TriggeredAbility(Triggers.attacks(), new GainLifeEffect(1))),
-                List.of(), false, false, false, 0, Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Pest", 1, 1, List.of(CardColor.BLACK, CardColor.GREEN), CardSubtype.PEST)
+                        .withAbilities(List.of(new TriggeredAbility(Triggers.attacks(), new GainLifeEffect(1)))));
 
         // Infusion — At the beginning of your end step, if you gained life this turn, return up to
         // one target creature card with mana value X or less from your graveyard to the battlefield,

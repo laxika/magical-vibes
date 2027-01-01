@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class BriarbridgeTracker extends Card {
 
     public BriarbridgeTracker() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(1));
         addStaticEffect(new ConditionalEffect(
                 new ControlsPermanent(new PermanentIsTokenPredicate()),
                 new StaticBoostEffect(2, 0, Subjects.source())));

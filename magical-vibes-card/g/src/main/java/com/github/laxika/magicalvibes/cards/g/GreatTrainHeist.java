@@ -56,7 +56,7 @@ public class GreatTrainHeist extends Card {
                         new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
                                 Triggers.creatureYouControlDealsCombatDamage()
                                         .to(Recipient.player(DamagedPlayer.THAT_PLAYER)),
-                                CreateTokenEffect.ofTappedTreasureToken(1))),
+                                CreateTokenEffect.ofTreasureToken(1).tapped())),
                         opponentFilter)
         )));
     }

@@ -13,14 +13,13 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "126")
 public class TheCaveOfTwoLovers extends Card {
 
     public TheCaveOfTwoLovers() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                2, "Ally", 1, 1, CardColor.WHITE, List.of(CardSubtype.ALLY), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY)
+                .withAmount(2));
 
         addTrigger(Triggers.chapter(2), new SearchLibraryEffect(
                 new CardAnyOfPredicate(List.of(

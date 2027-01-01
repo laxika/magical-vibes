@@ -57,6 +57,6 @@ public class CreateTokenCopyOfEachOtherControlledPermanentEffectHandler
             }
         }
 
-        tokenCopySupport.createTokenCopies(gameData, entry, sourceCards, null, copyEffect.copyEffect());
+        tokenCopySupport.createTokenCopies(gameData, entry, sourceCards, copyEffect.copyEffect());
     }
 }

@@ -22,8 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "APC", collectorNumber = "107")
 @CardRegistration(set = "PC2", collectorNumber = "100")
@@ -41,9 +39,9 @@ public class LastStand extends Card {
         target(TargetFilters.creature()).addSpellEffect(DealDamageEffect.toTargetCreature(new PermanentCount(
                         new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN), CountScope.CONTROLLER)));
 
-        addSpellEffect(new CreateTokenEffect(new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.FOREST), CountScope.CONTROLLER),
-                "Saproling", 1, 1, CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                .withAmount(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.FOREST), CountScope.CONTROLLER)));
         addSpellEffect(new GainLifeEffect(new Scaled(new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.PLAINS), CountScope.CONTROLLER), 2)));
 

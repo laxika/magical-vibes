@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "USG", collectorNumber = "258")
 public class GreenerPastures extends Card {
@@ -21,8 +19,7 @@ public class GreenerPastures extends Card {
     public GreenerPastures() {
         addTrigger(Triggers.upkeep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.activePlayer(Conditions.eachOpponentHasLess(PermanentCount.landsYouControl()))),
-                new CreateTokenEffect(
-                        "Saproling", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SAPROLING), Set.of(), Set.of()).forController(Subjects.activePlayer()));
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                        .forController(Subjects.activePlayer()));
     }
 }

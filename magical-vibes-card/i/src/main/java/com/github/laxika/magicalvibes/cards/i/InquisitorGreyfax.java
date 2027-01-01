@@ -28,7 +28,7 @@ public class InquisitorGreyfax extends Card {
                 "{1}",
                 List.of(
                         new TapPermanentsEffect(Subjects.target()),
-                        CreateTokenEffect.ofClueToken(1)
+                        CreateTokenEffect.investigate(1)
                 ),
                 "{1}, {T}: Tap target creature an opponent controls. Investigate.",
                 TargetFilters.creatureAnOpponentControls()

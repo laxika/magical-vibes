@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "XLN", collectorNumber = "232")
 public class VraskaRelicSeeker extends Card {
@@ -29,9 +28,8 @@ public class VraskaRelicSeeker extends Card {
         // +2: Create a 2/2 black Pirate creature token with menace.
         addActivatedAbility(new ActivatedAbility(
                 +2,
-                List.of(new CreateTokenEffect("Pirate", 2, 2,
-                        CardColor.BLACK, List.of(CardSubtype.PIRATE),
-                        Set.of(Keyword.MENACE), Set.of())),
+                List.of(CreateTokenEffect.creature("Pirate", 2, 2, CardColor.BLACK, CardSubtype.PIRATE)
+                        .withKeywords(Keyword.MENACE)),
                 "+2: Create a 2/2 black Pirate creature token with menace."
         ));
 

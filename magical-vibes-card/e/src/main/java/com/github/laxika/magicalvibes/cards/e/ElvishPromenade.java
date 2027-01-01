@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "208")
 @CardRegistration(set = "DD1", collectorNumber = "20")
@@ -21,9 +19,8 @@ public class ElvishPromenade extends Card {
 
     public ElvishPromenade() {
         // Create a 1/1 green Elf Warrior creature token for each Elf you control.
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.ELF), CountScope.CONTROLLER),
-                "Elf Warrior", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR)
+                        .withAmount(new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.ELF), CountScope.CONTROLLER)));
     }
 }

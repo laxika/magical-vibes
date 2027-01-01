@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredica
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "THS", collectorNumber = "53")
@@ -27,8 +26,8 @@ public class MasterOfWaves extends Card {
         addStaticEffect(new ProtectionFromColorsEffect(Set.of(CardColor.RED)));
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.ELEMENTAL))));
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new Devotion(ManaColor.BLUE),
-                "Elemental", 1, 0, CardColor.BLUE, List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Elemental", 1, 0, CardColor.BLUE, CardSubtype.ELEMENTAL)
+                        .withAmount(new Devotion(ManaColor.BLUE)));
     }
 }

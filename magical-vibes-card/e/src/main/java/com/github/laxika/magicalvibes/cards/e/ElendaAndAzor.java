@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "6")
 @CardRegistration(set = "MOC", collectorNumber = "90")
@@ -24,8 +22,9 @@ public class ElendaAndAzor extends Card {
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(2));
 
         addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPayX("{X}{W}{U}{B}", new DrawCardEffect(new XValue())));
-        addTrigger(Triggers.endStep(ActivePlayer.ANY), UnlessPaysEffect.youMayPayLife(4, new CreateTokenEffect(
-                        new CardsDrawnThisTurn(), "Vampire Knight", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.VAMPIRE, CardSubtype.KNIGHT), Set.of(Keyword.LIFELINK), Set.of())).withPrompt("Pay 4 life to create Vampire Knight tokens?"));
+        addTrigger(Triggers.endStep(ActivePlayer.ANY), UnlessPaysEffect.youMayPayLife(4,
+                CreateTokenEffect.creature("Vampire Knight", 1, 1, CardColor.BLACK,
+                        CardSubtype.VAMPIRE, CardSubtype.KNIGHT)
+                        .withAmount(new CardsDrawnThisTurn()).withKeywords(Keyword.LIFELINK)).withPrompt("Pay 4 life to create Vampire Knight tokens?"));
     }
 }

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M15", collectorNumber = "108")
 public class NecromancersStockpile extends Card {
@@ -34,8 +33,7 @@ public class NecromancersStockpile extends Card {
                         new ConditionalEffect(
                                 new ImprintedCardMatches(new CardSubtypePredicate(CardSubtype.ZOMBIE), "a Zombie card",
                                         "discarded card"),
-                                new CreateTokenEffect(1, "Zombie", 2, 2, CardColor.BLACK,
-                                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(), true)
+                                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).tapped()
                         )
                 ),
                 "{1}{B}, Discard a creature card: Draw a card. If the discarded card was a Zombie card, "

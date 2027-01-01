@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "IKO", collectorNumber = "61")
 public class OminousSeas extends Card {
@@ -25,8 +24,7 @@ public class OminousSeas extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(8, CounterType.FORESHADOW),
-                        new CreateTokenEffect("Kraken", 8, 8, CardColor.BLUE,
-                                List.of(CardSubtype.KRAKEN), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Kraken", 8, 8, CardColor.BLUE, CardSubtype.KRAKEN)
                 ),
                 "Remove eight foreshadow counters from Ominous Seas: Create an 8/8 blue Kraken creature token."
         ));

@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "143")
 @CardRegistration(set = "DRC", collectorNumber = "108")
@@ -27,8 +26,8 @@ public class ArchitectOfTheUntamed extends Card {
                 null,
                 List.of(
                         new PayEnergyCost(8),
-                        new CreateTokenEffect("Beast", 6, 6, null,
-                                List.of(CardSubtype.BEAST), Set.of(), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Beast", 6, 6, CardSubtype.BEAST)
+                                .withTypes(CardType.ARTIFACT)
                 ),
                 "Pay eight {E}: Create a 6/6 colorless Beast artifact creature token."
         ).withActivationCondition(Conditions.energyAtLeast(8),

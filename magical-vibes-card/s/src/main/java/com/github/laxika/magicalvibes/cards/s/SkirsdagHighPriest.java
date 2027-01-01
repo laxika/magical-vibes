@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ISD", collectorNumber = "117")
 @CardRegistration(set = "INR", collectorNumber = "132")
@@ -28,11 +27,8 @@ public class SkirsdagHighPriest extends Card {
                 true, null,
                 List.of(
                         new TapMultiplePermanentsCost(2, new PermanentIsCreaturePredicate(), true),
-                        new CreateTokenEffect(
-                                "Demon", 5, 5, CardColor.BLACK,
-                                List.of(CardSubtype.DEMON),
-                                Set.of(Keyword.FLYING), Set.of()
-                        )
+                        CreateTokenEffect.creature("Demon", 5, 5, CardColor.BLACK, CardSubtype.DEMON)
+                                .withKeywords(Keyword.FLYING)
                 ),
                 "Morbid — {T}, Tap two untapped creatures you control: Create a 5/5 black Demon creature token with flying. Activate only if a creature died this turn.",
                 ActivationTimingRestriction.MORBID

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEventTriggerEffect;
@@ -14,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CHR", collectorNumber = "86")
 @CardRegistration(set = "LEG", collectorNumber = "260")
@@ -23,26 +21,10 @@ import java.util.Set;
 public class Stangg extends Card {
 
     public Stangg() {
-        CreateTokenEffect twin = new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Stangg Twin",
-                3,
-                4,
-                CardColor.RED,
-                Set.of(CardColor.RED, CardColor.GREEN),
-                List.of(CardSubtype.HUMAN, CardSubtype.WARRIOR),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                true,
-                0,
-                Set.of());
+        CreateTokenEffect twin =
+                CreateTokenEffect.creature("Stangg Twin", 3, 4, List.of(CardColor.RED, CardColor.GREEN),
+                        CardSubtype.HUMAN, CardSubtype.WARRIOR)
+                        .legendary();
 
         // "Exile that token when Stangg leaves the battlefield. Sacrifice Stangg when that token leaves the
         // battlefield." Both are delayed triggered abilities created by the enters trigger, so they stay under

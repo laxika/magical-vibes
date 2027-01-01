@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTC", collectorNumber = "211")
 @CardRegistration(set = "C18", collectorNumber = "35")
@@ -28,8 +27,7 @@ public class TurntimberSower extends Card {
         addTrigger(new TriggerCondition(Triggers.putIntoGraveyardFromAnywhere(Triggers.LAND_CARD,
                 ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE,
-                new CreateTokenEffect("Plant", 0, 1, CardColor.GREEN,
-                        List.of(CardSubtype.PLANT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Plant", 0, 1, CardColor.GREEN, CardSubtype.PLANT));
 
         // {G}, Sacrifice three creatures: Return target land card from your graveyard to your hand.
         addActivatedAbility(new ActivatedAbility(

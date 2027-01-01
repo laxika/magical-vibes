@@ -8,16 +8,12 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "14")
 public class GuardedHeir extends Card {
 
     public GuardedHeir() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Knight", 3, 3, CardColor.WHITE,
-                List.of(CardSubtype.KNIGHT), Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Knight", 3, 3, CardColor.WHITE, CardSubtype.KNIGHT).withAmount(2));
     }
 }

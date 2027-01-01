@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HA6", collectorNumber = "3")
 @CardRegistration(set = "SOC", collectorNumber = "118")
@@ -28,7 +26,7 @@ public class Ophiomancer extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.controlsAtMost(0, new PermanentHasSubtypePredicate(CardSubtype.SNAKE))),
-                new CreateTokenEffect("Snake", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.SNAKE), Set.of(Keyword.DEATHTOUCH), Set.of()));
+                CreateTokenEffect.creature("Snake", 1, 1, CardColor.BLACK, CardSubtype.SNAKE)
+                        .withKeywords(Keyword.DEATHTOUCH));
     }
 }

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "61")
 public class Scuttletide extends Card {
@@ -25,8 +24,7 @@ public class Scuttletide extends Card {
                 "{1}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenEffect("Crab", 0, 3, CardColor.BLUE,
-                                List.of(CardSubtype.CRAB), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Crab", 0, 3, CardColor.BLUE, CardSubtype.CRAB)),
                 "{1}, Discard a card: Create a 0/3 blue Crab creature token."
         ));
         addStaticEffect(new ConditionalEffect(

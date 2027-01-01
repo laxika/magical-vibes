@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicat
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KTK", collectorNumber = "12")
 public class HeraldOfAnafenza extends Card {
@@ -22,7 +20,6 @@ public class HeraldOfAnafenza extends Card {
         addTrigger(Triggers.youActivateAbility()
                         .withKind(AbilityTrigger.AbilityKind.OUTLAST)
                         .withSource(new PermanentIsSourceCardPredicate()),
-                new CreateTokenEffect("Warrior", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.WARRIOR), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR));
     }
 }

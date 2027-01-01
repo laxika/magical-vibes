@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Feed the Pack — {5}{G} Enchantment
@@ -36,9 +35,9 @@ public class FeedThePack extends Card {
                 new SacrificePermanentsEffect(1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentIsTokenPredicate()))), Subjects.you()),
-                new ConditionalEffect(HappenedThisWay.sacrificed(), new CreateTokenEffect("Wolf", 2, 2,
-                        CardColor.GREEN, List.of(CardSubtype.WOLF), Set.of(), Set.of())
-                        .withAmount(AmountThisWay.sacrificedToughness()))),
+                new ConditionalEffect(HappenedThisWay.sacrificed(),
+                        CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF)
+                                .withAmount(AmountThisWay.sacrificedToughness()))),
                 "Sacrifice a nontoken creature to create Wolf tokens?"));
     }
 }

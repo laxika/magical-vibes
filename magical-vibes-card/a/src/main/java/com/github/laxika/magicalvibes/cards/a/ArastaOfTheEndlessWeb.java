@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "165")
 @CardRegistration(set = "THB", collectorNumber = "325")
@@ -32,7 +31,7 @@ public class ArastaOfTheEndlessWeb extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)))),
-                new CreateTokenEffect(1, "Spider", 1, 2, CardColor.GREEN,
-                        List.of(CardSubtype.SPIDER), Set.of(Keyword.REACH), Set.of()));
+                CreateTokenEffect.creature("Spider", 1, 2, CardColor.GREEN, CardSubtype.SPIDER)
+                        .withKeywords(Keyword.REACH));
     }
 }

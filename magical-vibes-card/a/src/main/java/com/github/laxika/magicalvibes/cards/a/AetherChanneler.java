@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "42")
 @CardRegistration(set = "BLC", collectorNumber = "160")
@@ -35,8 +34,8 @@ public class AetherChanneler extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 1/1 white Bird creature token with flying",
-                        new CreateTokenEffect("Bird", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())),
+                        CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                                .withKeywords(Keyword.FLYING)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return another target nonland permanent to its owner's hand",
                         ReturnToHandEffect.target(),

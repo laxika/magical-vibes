@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "131")
 @CardRegistration(set = "KHM", collectorNumber = "357")
@@ -32,9 +31,8 @@ public class DragonkinBerserker extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{4}{R}",
-                List.of(new CreateTokenEffect(
-                        "Dragon", 5, 5, CardColor.RED,
-                        List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING)),
                 "Boast — {4}{R}: Create a 5/5 red Dragon creature token with flying. Activate only if this creature attacked this turn and only once each turn.",
                 1
         ).withActivationCondition(

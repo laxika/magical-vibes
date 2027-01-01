@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ARB", collectorNumber = "133")
 @CardRegistration(set = "2XM", collectorNumber = "222")
@@ -35,9 +34,8 @@ public class ThopterFoundry extends Card {
                                         new PermanentIsArtifactPredicate(),
                                         new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                                 "Sacrifice a nontoken artifact", false),
-                        new CreateTokenEffect("Thopter", 1, 1, CardColor.BLUE,
-                                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING),
-                                Set.of(CardType.ARTIFACT)),
+                        CreateTokenEffect.creature("Thopter", 1, 1, CardColor.BLUE, CardSubtype.THOPTER)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING),
                         new GainLifeEffect(1)),
                 "{1}, Sacrifice a nontoken artifact: Create a 1/1 blue Thopter artifact "
                         + "creature token with flying. You gain 1 life."));

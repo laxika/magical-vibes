@@ -12,6 +12,6 @@ public class CunningManeuver extends Card {
     public CunningManeuver() {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(3, 1))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1).withInvestigate(false));
+                .addSpellEffect(CreateTokenEffect.ofClueToken(1));
     }
 }

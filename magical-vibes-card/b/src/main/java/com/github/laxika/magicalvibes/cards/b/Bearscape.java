@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ODY", collectorNumber = "229")
 @CardRegistration(set = "SLD", collectorNumber = "702")
@@ -23,8 +22,7 @@ public class Bearscape extends Card {
                 "{1}{G}",
                 List.of(
                         new ExileCardsFromGraveyardCost(2, null),
-                        new CreateTokenEffect("Bear", 2, 2, CardColor.GREEN,
-                                List.of(CardSubtype.BEAR), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR)
                 ),
                 "{1}{G}, Exile two cards from your graveyard: Create a 2/2 green Bear creature token."
         ));

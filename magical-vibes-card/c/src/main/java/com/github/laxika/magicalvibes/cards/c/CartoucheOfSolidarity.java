@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AKH", collectorNumber = "7")
 @CardRegistration(set = "AKR", collectorNumber = "8")
@@ -33,9 +32,9 @@ public class CartoucheOfSolidarity extends Card {
                 "Target must be a creature you control"
         ))
                 // When this Aura enters, create a 1/1 white Warrior creature token with vigilance.
-                .addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                        "Warrior", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.WARRIOR), Set.of(Keyword.VIGILANCE), Set.of()))
+                .addTrigger(Triggers.enters(ObjectRelation.THIS),
+                        CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR)
+                                .withKeywords(Keyword.VIGILANCE))
                 // Enchanted creature gets +1/+1 and has first strike.
                 .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.attachedCreature()))
                 .addStaticEffect(new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.attachedCreature()));

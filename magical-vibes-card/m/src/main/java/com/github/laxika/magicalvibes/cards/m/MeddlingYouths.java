@@ -14,6 +14,6 @@ public class MeddlingYouths extends Card {
     public MeddlingYouths() {
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(3)),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

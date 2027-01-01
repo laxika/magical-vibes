@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C14", collectorNumber = "50")
 @CardRegistration(set = "MH2", collectorNumber = "287")
@@ -28,8 +26,6 @@ public class TitaniaProtectorOfArgoth extends Card {
                 new CardTypePredicate(CardType.LAND)));
 
         addTrigger(Triggers.dies(new PermanentIsLandPredicate(), ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Elemental", 5, 3,
-                        CardColor.GREEN, List.of(CardSubtype.ELEMENTAL),
-                        Set.of(), Set.of()));
+                CreateTokenEffect.creature("Elemental", 5, 3, CardColor.GREEN, CardSubtype.ELEMENTAL));
     }
 }

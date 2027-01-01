@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "RIX", collectorNumber = "121")
 public class TilonallisSummoner extends Card {
@@ -27,8 +26,9 @@ public class TilonallisSummoner extends Card {
     public TilonallisSummoner() {
         addStaticEffect(new AscendEffect());
 
-        CreateTokenEffect elementalToken = new CreateTokenEffect(
-                1, "Elemental", 1, 1, CardColor.RED, List.of(CardSubtype.ELEMENTAL), true);
+        CreateTokenEffect elementalToken =
+                CreateTokenEffect.creature("Elemental", 1, 1, CardColor.RED, CardSubtype.ELEMENTAL)
+                        .tappedAndAttacking();
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 UnlessPaysEffect.youMayPayX("{X}{R}", elementalToken.withAmount(new XValue())),
                 new ConditionalEffect(HappenedThisWay.created(),

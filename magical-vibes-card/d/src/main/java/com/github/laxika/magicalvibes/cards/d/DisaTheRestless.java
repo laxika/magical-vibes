@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
@@ -38,16 +37,9 @@ public class DisaTheRestless extends Card {
 
         CardTypesAmongCardsInGraveyard cardTypes =
                 new CardTypesAmongCardsInGraveyard(CountScope.ANY_PLAYER);
-        CreateTokenEffect tarmogoyfToken = new CreateTokenEffect(
-                1,
-                "Tarmogoyf",
-                0,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.LHURGOYF),
-                Set.of(),
-                Set.of(),
-                List.of(
+        CreateTokenEffect tarmogoyfToken =
+                CreateTokenEffect.creature("Tarmogoyf", 0, 1, CardColor.GREEN, CardSubtype.LHURGOYF)
+                        .withAbilities(List.of(
                         StaticAbility.of(new SetPowerToughnessToAmountEffect(
                         cardTypes, new Sum(cardTypes, new Fixed(1))))));
         addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(), tarmogoyfToken);

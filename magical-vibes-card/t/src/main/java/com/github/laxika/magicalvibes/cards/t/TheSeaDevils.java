@@ -14,16 +14,15 @@ import com.github.laxika.magicalvibes.model.filter.PermanentControlledByTriggeri
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "108")
 @CardRegistration(set = "WHO", collectorNumber = "713")
 public class TheSeaDevils extends Card {
 
-    private static final CreateTokenEffect SALAMANDER_TOKEN = new CreateTokenEffect(
-        1, "Alien Salamander", 2, 2, CardColor.GREEN,
-            List.of(CardSubtype.ALIEN, CardSubtype.SALAMANDER), Set.of(Keyword.ISLANDWALK), Set.of());
+    private static final CreateTokenEffect SALAMANDER_TOKEN =
+            CreateTokenEffect.creature("Alien Salamander", 2, 2, CardColor.GREEN,
+                    CardSubtype.ALIEN, CardSubtype.SALAMANDER)
+                    .withKeywords(Keyword.ISLANDWALK);
 
     public TheSeaDevils() {
         addTrigger(Triggers.chapter(1), SALAMANDER_TOKEN);

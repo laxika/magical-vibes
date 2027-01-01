@@ -56,7 +56,8 @@ public class NahiriTheUnforgiving extends Card {
                 List.of(ExileCardsEffect.cards(Subjects.targetCard(GRAVEYARD_TARGET,
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                                new CreateTokenCopyOfTargetPermanentEffect(true, true))),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget().gainingHaste()
+                                        .exiledAtNextEndStep())),
                 "0: Exile target creature or Equipment card with mana value less than Nahiri's loyalty "
                         + "from your graveyard. Create a token that's a copy of it. That token gains haste. "
                         + "Exile it at the beginning of the next end step."));

@@ -7,23 +7,15 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOM", collectorNumber = "115")
 @CardRegistration(set = "ONC", collectorNumber = "106")
 public class CarrionCall extends Card {
 
     public CarrionCall() {
-        addSpellEffect(new CreateTokenEffect(
-                2,
-                "Phyrexian Insect",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.INSECT),
-                Set.of(Keyword.INFECT),
-                Set.of()
-        ));
+        addSpellEffect(
+                CreateTokenEffect.creature("Phyrexian Insect", 1, 1, CardColor.GREEN,
+                        CardSubtype.PHYREXIAN, CardSubtype.INSECT)
+                        .withAmount(2).withKeywords(Keyword.INFECT));
     }
 }

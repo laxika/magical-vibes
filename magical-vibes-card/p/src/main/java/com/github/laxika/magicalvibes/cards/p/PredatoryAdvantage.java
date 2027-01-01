@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ARB", collectorNumber = "58")
 public class PredatoryAdvantage extends Card {
@@ -25,7 +23,6 @@ public class PredatoryAdvantage extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.OPPONENT),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.activePlayer(
                         new NotCondition(Conditions.castSpellThisTurn(new CardTypePredicate(CardType.CREATURE))))),
-                new CreateTokenEffect("Lizard", 2, 2, CardColor.GREEN,
-                        List.of(CardSubtype.LIZARD), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Lizard", 2, 2, CardColor.GREEN, CardSubtype.LIZARD));
     }
 }

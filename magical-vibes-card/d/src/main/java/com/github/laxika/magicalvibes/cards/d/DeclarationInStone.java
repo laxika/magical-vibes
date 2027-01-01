@@ -27,7 +27,7 @@ public class DeclarationInStone extends Card {
                                 OtherPermanentsSharing.SharedQuality.NAME, new PermanentIsCreaturePredicate()))))
                 // "That player investigates for each nontoken creature exiled this way", each judged as it last
                 // existed on the battlefield.
-                .addSpellEffect(CreateTokenEffect.ofClueToken(new AmountThisWay(StepKind.EXILE)
+                .addSpellEffect(CreateTokenEffect.investigate(new AmountThisWay(StepKind.EXILE)
                                 .matching(new PermanentNotPredicate(new PermanentIsTokenPredicate())))
                         .forController(Subjects.controllerOf(Subjects.target())));
     }

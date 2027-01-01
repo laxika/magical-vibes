@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "270")
 public class JasmineDragonTeaShop extends Card {
@@ -29,8 +28,7 @@ public class JasmineDragonTeaShop extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{5}",
-                List.of(new CreateTokenEffect("Ally", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.ALLY), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY)),
                 "{5}, {T}: Create a 1/1 white Ally creature token."
         ));
     }

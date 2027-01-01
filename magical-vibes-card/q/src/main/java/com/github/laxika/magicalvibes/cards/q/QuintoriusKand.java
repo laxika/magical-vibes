@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryCastFromZonePredica
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "238")
 @CardRegistration(set = "LCI", collectorNumber = "307")
@@ -37,8 +36,8 @@ public class QuintoriusKand extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect("Spirit", 3, 2, CardColor.RED,
-                        Set.of(CardColor.RED, CardColor.WHITE), List.of(CardSubtype.SPIRIT))),
+                List.of(CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE),
+                        CardSubtype.SPIRIT)),
                 "+1: Create a 3/2 red and white Spirit creature token."
         ));
 

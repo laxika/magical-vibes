@@ -16,15 +16,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "172")
 public class TheEarthKing extends Card {
 
     public TheEarthKing() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Bear", 4, 4, CardColor.GREEN,
-                        List.of(CardSubtype.BEAR), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Bear", 4, 4, CardColor.GREEN, CardSubtype.BEAR));
 
         addTrigger(Triggers.youAttack().withFilter(new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.Collections;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +24,6 @@ public class CreateTokenCopyOfSacrificedPermanentEffectHandler implements Normal
 
     private static final String TOKEN_SACRIFICE_COST = "{W}{U}{B}{R}{G}";
 
-    private final GameQueryService gameQueryService;
     private final TokenCopySupport tokenCopySupport;
 
     @Override
@@ -49,12 +47,8 @@ public class CreateTokenCopyOfSacrificedPermanentEffectHandler implements Normal
             if (sacrificed == null) {
                 return;
             }
-            Permanent sourcePermanent = entry.getSourcePermanentId() == null
-                    ? entry.getSourcePermanentSnapshot()
-                    : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
             tokenCopySupport.createTokenCopies(gameData, entry,
-                    Collections.nCopies(copyEffect.amount(), PermanentCopierService.cardToCopy(sacrificed)),
-                    sourcePermanent, new CreateTokenCopyOfTargetPermanentEffect());
+                    Collections.nCopies(copyEffect.amount(), PermanentCopierService.cardToCopy(sacrificed)), CreateTokenCopyOfTargetPermanentEffect.ofTarget());
             return;
         }
 
@@ -63,7 +57,7 @@ public class CreateTokenCopyOfSacrificedPermanentEffectHandler implements Normal
         UUID controllerId = entry.getControllerId();
         tokenCopySupport.createTokenCopiesWithTokenRider(gameData, entry,
                 Collections.nCopies(copyEffect.amount(), PermanentCopierService.cardToCopy(sacrificedByTrigger)), controllerId,
-                new CreateTokenCopyOfTargetPermanentEffect(true, false).withHasteUntilEndOfTurn(),
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().gainingHasteUntilEndOfTurn(),
                 token -> gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                         Triggers.endStep(ActivePlayer.YOU), controllerId, entry.getCard(),
                         token.getId(), token.getId(),

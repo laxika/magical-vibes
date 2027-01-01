@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "20")
 public class IcingdeathFrostTyrant extends Card {
@@ -29,17 +28,16 @@ public class IcingdeathFrostTyrant extends Card {
     }
 
     private static CreateTokenEffect frostTongueToken() {
-        return new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Icingdeath, Frost Tongue", 0, 0, CardColor.WHITE, null,
-                List.of(CardSubtype.EQUIPMENT), Set.of(), Set.of(), false, false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ARTIFACT, "Icingdeath, Frost Tongue", List.of(CardColor.WHITE),
+                CardSubtype.EQUIPMENT)
+                .legendary()
+                .withAbilities(List.of(
                         StaticAbility.of(new StaticBoostEffect(2, 0, Subjects.attachedCreature())),
                         new TriggeredAbility(Triggers.attacks(), new TapPermanentsEffect(
                                 Subjects.target(),
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
-                                        new PermanentControlledByDefendingPlayerPredicate()))))),
-                List.of(new EquipActivatedAbility("{2}")),
-                false, false, true, 0, Set.of());
+                                        new PermanentControlledByDefendingPlayerPredicate()))))))
+                .withActivatedAbilities(List.of(new EquipActivatedAbility("{2}")));
     }
 }

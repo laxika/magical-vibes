@@ -16,16 +16,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M20", collectorNumber = "151")
 public class MaskOfImmolation extends Card {
 
     public MaskOfImmolation() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect(
-                        "Elemental", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of())));
+                new LivingWeaponEffect(
+                        CreateTokenEffect.creature("Elemental", 1, 1, CardColor.RED, CardSubtype.ELEMENTAL)));
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 new ActivatedAbility(

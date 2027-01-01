@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.OpponentsCantCastOrActivateDu
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "18")
 @CardRegistration(set = "SLC", collectorNumber = "13")
@@ -21,8 +19,8 @@ public class MyrelShieldOfArgive extends Card {
 
     public MyrelShieldOfArgive() {
         addStaticEffect(new OpponentsCantCastOrActivateDuringYourTurnEffect());
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.SOLDIER), CountScope.CONTROLLER),
-                "Soldier", 1, 1, null, List.of(CardSubtype.SOLDIER), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.attacks(), CreateTokenEffect.colorlessCreature("Soldier", 1, 1, CardSubtype.SOLDIER)
+                .withAmount(new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.SOLDIER), CountScope.CONTROLLER))
+                .withTypes(CardType.ARTIFACT));
     }
 }

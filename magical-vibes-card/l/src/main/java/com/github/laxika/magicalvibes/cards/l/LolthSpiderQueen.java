@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "112")
 public class LolthSpiderQueen extends Card {
@@ -45,9 +44,8 @@ public class LolthSpiderQueen extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new CreateTokenEffect(
-                        2, "Spider", 2, 1, CardColor.BLACK,
-                        List.of(CardSubtype.SPIDER), Set.of(Keyword.REACH, Keyword.MENACE), Set.of())),
+                List.of(CreateTokenEffect.creature("Spider", 2, 1, CardColor.BLACK, CardSubtype.SPIDER).withAmount(2)
+                        .withKeywords(Keyword.REACH, Keyword.MENACE)),
                 "−3: Create two 2/1 black Spider creature tokens with reach and menace."));
 
         addActivatedAbility(new ActivatedAbility(

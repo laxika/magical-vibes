@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "223")
 public class InquisitivePuppet extends Card {
@@ -25,8 +24,7 @@ public class InquisitivePuppet extends Card {
                 null,
                 List.of(
                         new ExileSelfCost(),
-                        new CreateTokenEffect("Human", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.HUMAN), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN)
                 ),
                 "Exile this creature: Create a 1/1 white Human creature token."
         ));

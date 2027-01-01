@@ -51,11 +51,10 @@ public class TheCurseOfFenric extends Card {
         target(TargetFilters.creature(), 0, 99)
                 .addTrigger(Triggers.chapter(1),
                         DestroyTargetPermanentEffect.eachTarget(),
-                        new CreateTokenEffect("Mutant", 3, 3, CardColor.GREEN,
-                                List.of(CardSubtype.MUTANT),
-                                Set.of(com.github.laxika.magicalvibes.model.Keyword.DEATHTOUCH), Set.of())
+                        CreateTokenEffect.creature("Mutant", 3, 3, CardColor.GREEN, CardSubtype.MUTANT)
                                 .withAmount(new AmountThisWay(StepKind.DESTROY).controlledByYou())
-                                        .forController(Subjects.eachPlayer()));
+                                .withKeywords(com.github.laxika.magicalvibes.model.Keyword.DEATHTOUCH)
+                                .forController(Subjects.eachPlayer()));
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
 
         target(new PermanentPredicateTargetFilter(NONTOKEN_CREATURE, "Target must be a nontoken creature"))

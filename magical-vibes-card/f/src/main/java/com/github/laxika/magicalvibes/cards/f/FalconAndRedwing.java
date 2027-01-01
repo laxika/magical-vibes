@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "14")
 @CardRegistration(set = "MSC", collectorNumber = "304")
@@ -21,9 +19,8 @@ public class FalconAndRedwing extends Card {
 
     public FalconAndRedwing() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
-                new CreateTokenEffect(
-                        new EventValue(), "Bird", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()),
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD).withAmount(new EventValue())
+                        .withKeywords(Keyword.FLYING),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)));
     }
 }

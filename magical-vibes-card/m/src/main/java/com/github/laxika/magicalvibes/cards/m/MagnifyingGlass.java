@@ -21,7 +21,7 @@ public class MagnifyingGlass extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}",
-                List.of(CreateTokenEffect.ofClueToken(1)),
+                List.of(CreateTokenEffect.investigate(1)),
                 "{4}, {T}: Investigate."
         ));
     }

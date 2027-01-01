@@ -36,7 +36,7 @@ public record AddTokenCreationEffect(List<CreateTokenEffect> tokens, TokenKind w
     /** Treasure: "{T}, Sacrifice this artifact: Add one mana of any color." */
     public static final CreateTokenEffect TREASURE = CreateTokenEffect.ofTreasureToken(1);
     /** Clue: "{2}, Sacrifice this token: Draw a card." */
-    public static final CreateTokenEffect CLUE = CreateTokenEffect.ofClueToken(1).withInvestigate(false);
+    public static final CreateTokenEffect CLUE = CreateTokenEffect.ofClueToken(1);
     /** Food: "{2}, {T}, Sacrifice this token: You gain 3 life." */
     public static final CreateTokenEffect FOOD = CreateTokenEffect.ofFoodToken(1);
     /** Map: "{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery." */
@@ -45,25 +45,25 @@ public record AddTokenCreationEffect(List<CreateTokenEffect> tokens, TokenKind w
      * Mutagen: "{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a
      * sorcery."
      */
-    public static final CreateTokenEffect MUTAGEN = CreateTokenEffect.ofArtifactToken(1, "Mutagen",
-            List.of(CardSubtype.MUTAGEN),
-            List.of(new ActivatedAbility(true, "{1}",
+    public static final CreateTokenEffect MUTAGEN = CreateTokenEffect.artifact("Mutagen", CardSubtype.MUTAGEN)
+            .withActivatedAbilities(List.of(new ActivatedAbility(true, "{1}",
                     List.of(new SacrificeSelfCost(), new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)),
                     "{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. "
                             + "Activate only as a sorcery.",
                     TargetFilters.creature(), null, null, ActivationTimingRestriction.SORCERY_SPEED)));
     /** A 1/1 colorless Thopter artifact creature token with flying. */
-    public static final CreateTokenEffect THOPTER = new CreateTokenEffect("Thopter", 1, 1, null,
-            List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT));
+    public static final CreateTokenEffect THOPTER =
+            CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withTypes(CardType.ARTIFACT)
+                    .withKeywords(Keyword.FLYING);
     /** A 1/1 green Frog creature token. */
-    public static final CreateTokenEffect FROG = new CreateTokenEffect("Frog", 1, 1, CardColor.GREEN,
-            List.of(CardSubtype.FROG), Set.of(), Set.of());
+    public static final CreateTokenEffect FROG =
+            CreateTokenEffect.creature("Frog", 1, 1, CardColor.GREEN, CardSubtype.FROG);
     /** A 1/1 green Squirrel creature token. */
-    public static final CreateTokenEffect SQUIRREL = new CreateTokenEffect("Squirrel", 1, 1, CardColor.GREEN,
-            List.of(CardSubtype.SQUIRREL), Set.of(), Set.of());
+    public static final CreateTokenEffect SQUIRREL =
+            CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL);
     /** A 1/1 white Soldier creature token. */
-    public static final CreateTokenEffect SOLDIER = new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
-            List.of(CardSubtype.SOLDIER), Set.of(), Set.of());
+    public static final CreateTokenEffect SOLDIER =
+            CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER);
 
     /** How many tokens of each blueprint the replacement adds. */
     public enum Count {
@@ -118,12 +118,12 @@ public record AddTokenCreationEffect(List<CreateTokenEffect> tokens, TokenKind w
             if (type == CardType.CREATURE && !creature) {
                 return false;
             }
-            if (type != null && type != CardType.CREATURE && blueprint.primaryType() != type
-                    && (blueprint.additionalTypes() == null || !blueprint.additionalTypes().contains(type))) {
+            if (type != null && type != CardType.CREATURE && blueprint.profile().type() != type
+                    && (blueprint.profile().additionalTypes() == null || !blueprint.profile().additionalTypes().contains(type))) {
                 return false;
             }
-            return subtypes.isEmpty() || (blueprint.subtypes() != null
-                    && blueprint.subtypes().stream().anyMatch(subtypes::contains));
+            return subtypes.isEmpty() || (blueprint.profile().subtypes() != null
+                    && blueprint.profile().subtypes().stream().anyMatch(subtypes::contains));
         }
     }
 

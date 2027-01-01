@@ -19,15 +19,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "725")
 public class TeyoGeometricTactician extends Card {
 
     public TeyoGeometricTactician() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Wall", 0, 4, CardColor.WHITE, List.of(CardSubtype.WALL),
-                Set.of(Keyword.DEFENDER, Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Wall", 0, 4, CardColor.WHITE, CardSubtype.WALL)
+                        .withKeywords(Keyword.DEFENDER, Keyword.FLYING));
 
         addActivatedAbility(new ActivatedAbility(
                 +1,

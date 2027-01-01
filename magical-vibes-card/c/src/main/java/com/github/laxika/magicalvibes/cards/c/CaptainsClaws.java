@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "OGW", collectorNumber = "162")
 public class CaptainsClaws extends Card {
@@ -18,8 +17,8 @@ public class CaptainsClaws extends Card {
     public CaptainsClaws() {
         addStaticEffect(new StaticBoostEffect(1, 0, Subjects.attachedCreature()));
         addTrigger(Triggers.attacks(),
-                new CreateTokenEffect(1, "Kor Ally", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.KOR, CardSubtype.ALLY), true));
+                CreateTokenEffect.creature("Kor Ally", 1, 1, CardColor.WHITE, CardSubtype.KOR, CardSubtype.ALLY)
+                        .tappedAndAttacking());
         addActivatedAbility(new EquipActivatedAbility("{1}"));
     }
 }

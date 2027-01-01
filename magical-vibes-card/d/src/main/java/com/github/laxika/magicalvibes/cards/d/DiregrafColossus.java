@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOI", collectorNumber = "107")
 @CardRegistration(set = "MIC", collectorNumber = "112")
@@ -30,7 +28,6 @@ public class DiregrafColossus extends Card {
 
         // Whenever you cast a Zombie spell, create a tapped 2/2 black Zombie creature token.
         addTrigger(Triggers.youCastSpell().withFilter(new CardSubtypePredicate(CardSubtype.ZOMBIE)),
-                new CreateTokenEffect(1, "Zombie", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(), true));
+                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).tapped());
     }
 }

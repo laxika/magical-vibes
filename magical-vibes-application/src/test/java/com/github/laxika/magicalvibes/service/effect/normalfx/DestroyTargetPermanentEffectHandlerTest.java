@@ -41,7 +41,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.ObjectProvider;
@@ -316,9 +315,7 @@ class DestroyTargetPermanentEffectHandlerTest {
 
                 Card beastWithinCard = createCard("Beast Within");
                 StackEntry entry = instantEntry(beastWithinCard, player1Id, bears.getId());
-                CreateTokenEffect token = new CreateTokenEffect(
-                        "Beast", 3, 3, CardColor.GREEN, List.of(CardSubtype.BEAST),
-                        Set.of(), Set.of());
+                CreateTokenEffect token = CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST);
                 DestroyTargetPermanentEffect effect = new DestroyTargetPermanentEffect(false, token);
 
                 when(gameQueryService.findPermanentById(gd, bears.getId())).thenReturn(bears);
@@ -346,7 +343,7 @@ class DestroyTargetPermanentEffectHandlerTest {
                 destroyTargetPermanentHandler.resolve(gd, entry, effect);
 
                 verify(permanentControlSupport).applyCreateToken(
-                        eq(gd), eq(player2Id), argThat(CreateTokenEffect::tapped), eq(1), any());
+                        eq(gd), eq(player2Id), argThat(token -> token.instructions().tapped()), eq(1), any());
             }
 
             @Test
@@ -356,9 +353,9 @@ class DestroyTargetPermanentEffectHandlerTest {
 
                 Card demolitionCard = createCard("Gleeful Demolition");
                 StackEntry entry = sorceryEntry(demolitionCard, player1Id, bears.getId());
-                CreateTokenEffect token = new CreateTokenEffect(
-                        "Phyrexian Goblin", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.PHYREXIAN, CardSubtype.GOBLIN), Set.of(), Set.of());
+                CreateTokenEffect token =
+                        CreateTokenEffect.creature("Phyrexian Goblin", 1, 1, CardColor.RED,
+                                CardSubtype.PHYREXIAN, CardSubtype.GOBLIN);
                 DestroyTargetPermanentEffect effect = new DestroyTargetPermanentEffect(false, token, true);
 
                 when(gameQueryService.findPermanentById(gd, bears.getId())).thenReturn(bears);

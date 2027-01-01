@@ -29,8 +29,8 @@ public class WarrenWarleader extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 1/1 white Rabbit creature token that's tapped and attacking.",
                         List.of(
-                                new CreateTokenEffect(1, "Rabbit", 1, 1, CardColor.WHITE,
-                                        List.of(CardSubtype.RABBIT), true))),
+                                CreateTokenEffect.creature("Rabbit", 1, 1, CardColor.WHITE, CardSubtype.RABBIT)
+                                        .tappedAndAttacking())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Attacking creatures you control get +1/+1 until end of turn.",
                         BoostEffect.creaturesYouControl(1, 1, new PermanentIsAttackingPredicate()))

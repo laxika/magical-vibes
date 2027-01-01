@@ -9,16 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "221")
 public class MadameHydra extends Card {
 
     public MadameHydra() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardSubtypePredicate(CardSubtype.VILLAIN)),
-                new CreateTokenEffect(
-                        1, "Villain", 2, 1, CardColor.BLACK,
-                        List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of()));
+                CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                        .withKeywords(Keyword.MENACE));
     }
 }

@@ -11,15 +11,14 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "12")
 public class HexhavenBattalion extends Card {
 
     public HexhavenBattalion() {
         // Create three 2/2 colorless Wizard Soldier creature tokens named Cadet. Empower Jace 2.
-        addSpellEffect(new CreateTokenEffect(3, "Cadet", 2, 2, null,
-                List.of(CardSubtype.WIZARD, CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Cadet", 2, 2, CardSubtype.WIZARD, CardSubtype.SOLDIER)
+                .withAmount(3));
         addSpellEffect(new EmpowerJaceEffect(2));
 
         // Basic landcycling {2} — discard cost is intrinsic.

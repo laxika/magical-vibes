@@ -7,15 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Retrace;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EVE", collectorNumber = "75")
 public class SavageConception extends Card {
 
     public SavageConception() {
-        addSpellEffect(new CreateTokenEffect(1, "Beast", 3, 3, CardColor.GREEN,
-                List.of(CardSubtype.BEAST), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST));
         addCastingOption(new Retrace());
     }
 }

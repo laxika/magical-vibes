@@ -12,22 +12,14 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHC", collectorNumber = "14")
 public class WolverineRiders extends Card {
 
     public WolverineRiders() {
         // At the beginning of each upkeep, create a 1/1 green Elf Warrior creature token.
-        addTrigger(Triggers.upkeep(ActivePlayer.ANY), new CreateTokenEffect(
-                "Elf Warrior",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.ELF, CardSubtype.WARRIOR),
-                Set.of(),
-                Set.of()));
+        addTrigger(Triggers.upkeep(ActivePlayer.ANY),
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR));
 
         // Whenever another Elf you control enters, you gain life equal to its toughness.
         addTrigger(Triggers.enters(

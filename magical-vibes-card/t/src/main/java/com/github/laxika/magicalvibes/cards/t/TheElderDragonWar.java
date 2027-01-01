@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberEffect;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.StepKind;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "121")
 @CardRegistration(set = "FDC", collectorNumber = "156")
@@ -36,8 +34,7 @@ public class TheElderDragonWar extends Card {
         addTrigger(Triggers.chapter(2), SequenceEffect.of(
                 new DiscardAnyNumberEffect(), new DrawCardEffect(new AmountThisWay(StepKind.DISCARD))));
 
-        addTrigger(Triggers.chapter(3), new CreateTokenEffect(
-                "Dragon", 4, 4, CardColor.RED, List.of(CardSubtype.DRAGON),
-                Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.chapter(3), CreateTokenEffect.creature("Dragon", 4, 4, CardColor.RED, CardSubtype.DRAGON)
+                .withKeywords(Keyword.FLYING));
     }
 }

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledCr
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1137")
 @CardRegistration(set = "2X2", collectorNumber = "216")
@@ -32,9 +31,7 @@ public class GhaveGuruOfSpores extends Card {
                 "{1}",
                 List.of(
                         new RemoveCounterFromControlledCreatureCost(1, CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect(
-                                "Saproling", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                 ),
                 "{1}, Remove a +1/+1 counter from a creature you control: Create a 1/1 green Saproling creature token."
         ));

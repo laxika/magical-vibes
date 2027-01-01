@@ -19,8 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EMN", collectorNumber = "87")
 @CardRegistration(set = "SIR", collectorNumber = "105")
@@ -31,10 +29,8 @@ public class DarkSalvation extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"))
-                .addSpellEffect(new CreateTokenEffect(
-                                new XValue(),
-                                "Zombie", 2, 2, CardColor.BLACK,
-                                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()).forController(Subjects.targetPlayer()));
+                .addSpellEffect(CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                        .withAmount(new XValue()).forController(Subjects.targetPlayer()));
 
         DynamicAmount perZombieThatPlayerControls = new Scaled(new OfTargetGroup(0, new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE), CountScope.TARGET_PLAYER)), -1);

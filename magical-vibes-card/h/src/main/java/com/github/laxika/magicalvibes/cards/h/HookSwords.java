@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "TLE", collectorNumber = "147")
@@ -23,8 +22,7 @@ public class HookSwords extends Card {
 
     public HookSwords() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Ally", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.ALLY), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY)));
         addStaticEffect(new ConditionalEffect(new ControllerTurn(),
                 new StaticBoostEffect(1, 1, Set.of(Keyword.FIRST_STRIKE), Subjects.attachedCreature())));
         addActivatedAbility(new EquipActivatedAbility("{3}"));

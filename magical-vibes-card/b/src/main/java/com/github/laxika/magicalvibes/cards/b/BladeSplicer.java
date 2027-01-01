@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NPH", collectorNumber = "4")
 @CardRegistration(set = "MM3", collectorNumber = "3")
@@ -24,9 +22,9 @@ public class BladeSplicer extends Card {
 
     public BladeSplicer() {
         // When Blade Splicer enters the battlefield, create a 3/3 colorless Phyrexian Golem artifact creature token.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Phyrexian Golem", 3, 3, null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Phyrexian Golem", 3, 3, CardSubtype.PHYREXIAN, CardSubtype.GOLEM)
+                        .withTypes(CardType.ARTIFACT));
 
         // Golems you control have first strike.
         addStaticEffect(new GrantKeywordEffect(

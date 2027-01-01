@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "8")
 @CardRegistration(set = "PIP", collectorNumber = "425")
@@ -37,28 +36,11 @@ public class PrestonGarveyMinuteman extends Card {
     }
 
     private static CreateTokenEffect settlementToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Settlement",
-                0,
-                0,
-                CardColor.GREEN,
-                Set.of(CardColor.GREEN),
-                List.of(CardSubtype.AURA),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Settlement", List.of(CardColor.GREEN),
+                CardSubtype.AURA)
+                .withAbilities(List.of(
                         StaticAbility.of(new GrantActivatedAbilityEffect(
-                        ManaAbilities.tapForAnyColor(), Subjects.attached()))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of())
-                .withTokenTargetFilter(TargetFilters.land());
+                        ManaAbilities.tapForAnyColor(), Subjects.attached()))))
+                .enchanting(TargetFilters.land());
     }
 }

@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "1")
 @CardRegistration(set = "M10", collectorNumber = "1")
@@ -50,15 +49,10 @@ public class AjaniGoldmane extends Card {
         //     toughness are each equal to your life total."
         addActivatedAbility(new ActivatedAbility(
                 -6,
-                List.of(new CreateTokenEffect(
-                        1, "Avatar", 0, 0,
-                        CardColor.WHITE, List.of(CardSubtype.AVATAR),
-                        Set.of(), Set.of(),
-                        // CDA: "This creature's power and toughness are each equal to your life total."
-                        List.of(
+                List.of(CreateTokenEffect.creature("Avatar", 0, 0, CardColor.WHITE, CardSubtype.AVATAR)
+                        .withAbilities(List.of(
                                 StaticAbility.of(new SetPowerToughnessToAmountEffect(
-                                new ControllerLifeTotal(), new ControllerLifeTotal())))
-                )),
+                                new ControllerLifeTotal(), new ControllerLifeTotal()))))),
                 "\u22126: Create a white Avatar creature token. It has \"This creature's power and toughness are each equal to your life total.\""
         ));
     }

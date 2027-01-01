@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "70")
 public class UrzasCommand extends Card {
@@ -26,11 +25,10 @@ public class UrzasCommand extends Card {
     public UrzasCommand() {
         PermanentCount artifactsYouControl =
                 new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER);
-        CreateTokenEffect constructToken = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Construct", 0, 0, null, null,
-                List.of(CardSubtype.CONSTRUCT), Set.of(), Set.of(CardType.ARTIFACT), false, true,
-                List.of(StaticAbility.of(BoostEffect.self(artifactsYouControl, artifactsYouControl))), List.of(),
-                false, false, false, 0, Set.of());
+        CreateTokenEffect constructToken = CreateTokenEffect.colorlessCreature("Construct", 0, 0, CardSubtype.CONSTRUCT)
+                .withTypes(CardType.ARTIFACT)
+                .withAbilities(List.of(StaticAbility.of(BoostEffect.self(artifactsYouControl, artifactsYouControl))))
+                .tapped();
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

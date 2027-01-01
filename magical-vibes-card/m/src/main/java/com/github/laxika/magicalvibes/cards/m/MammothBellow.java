@@ -7,15 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.HarmonizeCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "205")
 public class MammothBellow extends Card {
 
     public MammothBellow() {
-        addSpellEffect(new CreateTokenEffect(
-                "Elephant", 5, 5, CardColor.GREEN, List.of(CardSubtype.ELEPHANT), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Elephant", 5, 5, CardColor.GREEN, CardSubtype.ELEPHANT));
         addCastingOption(new HarmonizeCast("{5}{G}{U}{R}"));
     }
 }

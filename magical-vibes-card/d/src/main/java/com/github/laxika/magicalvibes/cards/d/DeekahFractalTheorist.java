@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -20,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "193")
 @CardRegistration(set = "C21", collectorNumber = "26")
@@ -31,14 +31,8 @@ public class DeekahFractalTheorist extends Card {
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY)));
         CardEffect createFractal = new CreateXTokenWithXCountersEffect(
-                "Fractal",
-                0,
-                0,
-                CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.BLUE),
-                List.of(CardSubtype.FRACTAL),
-                CounterType.PLUS_ONE_PLUS_ONE,
-                new TargetSpellManaValue());
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE), CardSubtype.FRACTAL)
+                , new TargetSpellManaValue(), CounterType.PLUS_ONE_PLUS_ONE);
 
         // Magecraft — Whenever you cast or copy an instant or sorcery spell, create a Fractal
         // token and put +1/+1 counters on it equal to that spell's mana value.

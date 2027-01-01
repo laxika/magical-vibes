@@ -14,26 +14,18 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "153")
 public class RelicRobber extends Card {
 
     public RelicRobber() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new CreateTokenEffect(
-                        1,
-                        "Goblin Construct",
-                        0,
-                        1,
-                        null,
-                        List.of(CardSubtype.GOBLIN, CardSubtype.CONSTRUCT),
-                        Set.of(),
-                        Set.of(CardType.ARTIFACT),
-                        List.of(
+                CreateTokenEffect.colorlessCreature("Goblin Construct", 0, 1, CardSubtype.GOBLIN, CardSubtype.CONSTRUCT)
+                        .withTypes(CardType.ARTIFACT)
+                        .withAbilities(List.of(
                                 StaticAbility.of(new CantBlockEffect()),
                                 new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
-                                        DealDamageEffect.to(Subjects.you(), 1)))
-                ).forController(Subjects.triggeringPlayer()));
+                                        DealDamageEffect.to(Subjects.you(), 1))))
+                        .forController(Subjects.triggeringPlayer()));
     }
 }

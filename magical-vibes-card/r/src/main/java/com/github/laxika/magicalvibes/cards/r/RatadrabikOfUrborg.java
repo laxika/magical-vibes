@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -16,38 +16,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicat
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "213")
 public class RatadrabikOfUrborg extends Card {
 
     private static final CreateTokenCopyOfTargetPermanentEffect LEGENDARY_DEATH_COPY =
-            new CreateTokenCopyOfTargetPermanentEffect(
-                    List.of(CardSubtype.ZOMBIE),
-                    Set.of(),
-                    2,
-                    2,
-                    Map.of(),
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    null,
-                    Set.of(),
-                    false,
-                    List.of(),
-                    List.of(),
-                    false,
-                    true,
-                    new Fixed(1),
-                    false,
-                    Set.of(),
-                    false,
-                    List.of(CardColor.BLACK));
+            CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent().except(CopyExceptions.withSubtypes(CardSubtype.ZOMBIE)
+                    .alsoNotLegendary().alsoWithBasePowerToughness(2, 2).alsoColored(CardColor.BLACK));
 
     public RatadrabikOfUrborg() {
         // Ward {2}.
@@ -60,6 +35,6 @@ public class RatadrabikOfUrborg extends Card {
         addTrigger(Triggers.creatureDies(
                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
-                LEGENDARY_DEATH_COPY.ofTriggeringPermanent());
+                LEGENDARY_DEATH_COPY);
     }
 }

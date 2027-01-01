@@ -13,17 +13,16 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "42")
 public class SummonTheSchool extends Card {
 
     public SummonTheSchool() {
         // Create two 1/1 blue Merfolk Wizard creature tokens.
-        addSpellEffect(new CreateTokenEffect(
-                2, "Merfolk Wizard", 1, 1, CardColor.BLUE,
-                List.of(CardSubtype.MERFOLK, CardSubtype.WIZARD),
-                Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Merfolk Wizard", 1, 1, CardColor.BLUE,
+                        CardSubtype.MERFOLK, CardSubtype.WIZARD)
+                        .withAmount(2));
 
         // Tap four untapped Merfolk you control: Return this card from your graveyard to your hand.
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(

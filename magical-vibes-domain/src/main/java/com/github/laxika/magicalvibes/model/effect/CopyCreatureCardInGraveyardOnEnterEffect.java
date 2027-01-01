@@ -33,6 +33,7 @@ public record CopyCreatureCardInGraveyardOnEnterEffect(
     public CopyCreatureCardInGraveyardOnEnterEffect {
         Objects.requireNonNull(candidates, "candidates");
         Objects.requireNonNull(exceptions, "exceptions");
+        exceptions.requireNoneForTokensOnly();
         if (!(candidates instanceof CardSubject.InGraveyards || candidates instanceof CardSubject.InExile)) {
             throw new IllegalArgumentException("A copy as it enters chooses among graveyard or exiled cards: "
                     + candidates);

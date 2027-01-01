@@ -14,6 +14,6 @@ public class TrueAncestry extends Card {
     public TrueAncestry() {
         addSpellEffect(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
                 new CardIsPermanentPredicate(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)));
-        addSpellEffect(CreateTokenEffect.ofClueToken(1).withInvestigate(false));
+        addSpellEffect(CreateTokenEffect.ofClueToken(1));
     }
 }

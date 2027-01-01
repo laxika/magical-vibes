@@ -28,8 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PermanentControlSupportTokenOrderTest {
 
     private final UUID playerId = UUID.randomUUID();
-    private final CreateTokenEffect token = new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
-            List.of(CardSubtype.SOLDIER), Set.of(), Set.of());
+    private final CreateTokenEffect token =
+            CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER);
     private GameData gd;
     private StackEntry entry;
 

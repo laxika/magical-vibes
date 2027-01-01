@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "A25", collectorNumber = "70")
 @CardRegistration(set = "C14", collectorNumber = "16")
@@ -21,16 +20,13 @@ public class ReefWorm extends Card {
         // When Reef Worm dies, create a 3/3 blue Fish token.
         // It has "When this token dies, create a 6/6 blue Whale token."
         // That token has "When this token dies, create a 9/9 blue Kraken token."
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Fish", 3, 3, CardColor.BLUE, List.of(CardSubtype.FISH), Set.of(), Set.of(),
-                List.of(
-                        new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                        1, "Whale", 6, 6, CardColor.BLUE, List.of(CardSubtype.WHALE), Set.of(), Set.of(),
-                        List.of(
-                                new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                                "Kraken", 9, 9, CardColor.BLUE, List.of(CardSubtype.KRAKEN), Set.of(), Set.of()
-                        )))
-                )))
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Fish", 3, 3, CardColor.BLUE, CardSubtype.FISH)
+                        .withAbilities(List.of(
+                        new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
+                                CreateTokenEffect.creature("Whale", 6, 6, CardColor.BLUE, CardSubtype.WHALE)
+                                        .withAbilities(List.of(
+                                new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
+                                        CreateTokenEffect.creature("Kraken", 9, 9, CardColor.BLUE, CardSubtype.KRAKEN))))))));
     }
 }

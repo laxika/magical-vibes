@@ -23,7 +23,8 @@ public class ZurgoThundersDecree extends Card {
 
     public ZurgoThundersDecree() {
         addTrigger(Triggers.attacks(),
-                new CreateTokenEffect(2, "Warrior", 1, 1, CardColor.RED, List.of(CardSubtype.WARRIOR), true),
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR).withAmount(2)
+                        .tappedAndAttacking(),
                 new SacrificeCreatedPermanentsAtEndStepEffect());
         addStaticEffect(new ConditionalEffect(new ControllerEndStep(),
                 new GrantEffectEffect(new CantBeSacrificedEffect(), Subjects.permanentsYouControl(),

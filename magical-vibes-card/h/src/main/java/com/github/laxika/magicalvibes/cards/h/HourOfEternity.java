@@ -8,15 +8,13 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "HOU", collectorNumber = "36")
 @CardRegistration(set = "MIC", collectorNumber = "102")
@@ -29,8 +27,8 @@ public class HourOfEternity extends Card {
                 Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new XValue()).exactly()));
         addSpellEffect(CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                        new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), 4, 4, Map.of(),
-                                false, false, false, false, false, false, CardColor.BLACK, Set.of()))
-                .withCreatureTypesInstead(List.of(CardSubtype.ZOMBIE)));
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                .except(CopyExceptions.withBasePowerToughness(4, 4)
+                                .alsoOfCreatureTypes(CardSubtype.ZOMBIE).alsoOfColor(CardColor.BLACK))));
     }
 }

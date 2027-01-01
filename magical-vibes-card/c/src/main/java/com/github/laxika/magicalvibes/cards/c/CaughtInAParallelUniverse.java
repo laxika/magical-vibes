@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -22,9 +23,8 @@ public class CaughtInAParallelUniverse extends Card {
                 ChoosePermanentsEffect.eachChoosesOneTheyDontControl(Subjects.eachPlayer(),
                         Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsCreaturePredicate()),
                         "a creature controlled by the player to your left"),
-                new CreateTokenCopyOfTargetPermanentEffect()
-                        .withSubject(Subjects.thisWay(StepKind.CHOOSE))
-                        .withAddedKeywords(Keyword.MENACE)
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.thisWay(StepKind.CHOOSE))
+                        .except(CopyExceptions.withKeywords(Keyword.MENACE))
                         .forController(Subjects.itsChooser()));
     }
 }

@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "33")
 public class SoulOfMigration extends Card {
@@ -21,8 +19,8 @@ public class SoulOfMigration extends Card {
         addCastingOption(new AlternateHandCast("{3}{W}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
 
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Bird", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD).withAmount(2)
+                        .withKeywords(Keyword.FLYING));
     }
 }

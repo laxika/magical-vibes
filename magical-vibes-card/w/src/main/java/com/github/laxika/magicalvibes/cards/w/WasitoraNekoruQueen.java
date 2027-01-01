@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "2253")
 @CardRegistration(set = "2X2", collectorNumber = "293")
@@ -26,9 +25,8 @@ public class WasitoraNekoruQueen extends Card {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.triggeringPlayer()),
                 new ConditionalEffect(new NotCondition(HappenedThisWay.sacrificed()),
-                        new CreateTokenEffect(1, "Cat Dragon", 3, 3, CardColor.BLACK,
-                                Set.of(CardColor.BLACK, CardColor.RED, CardColor.GREEN),
-                                List.of(CardSubtype.CAT, CardSubtype.DRAGON),
-                                Set.of(Keyword.FLYING), Set.of())));
+                        CreateTokenEffect.creature("Cat Dragon", 3, 3, List.of(CardColor.BLACK, CardColor.RED, CardColor.GREEN),
+                                CardSubtype.CAT, CardSubtype.DRAGON)
+                                .withKeywords(Keyword.FLYING)));
     }
 }

@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FUT", collectorNumber = "33")
 @CardRegistration(set = "TSR", collectorNumber = "57")
@@ -25,16 +24,9 @@ public class Cloudseeder extends Card {
                 "{U}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenEffect(
-                                1,
-                                "Cloud Sprite",
-                                1,
-                                1,
-                                CardColor.BLUE,
-                                List.of(CardSubtype.FAERIE),
-                                Set.of(Keyword.FLYING),
-                                Set.of(),
-                                List.of(
+                        CreateTokenEffect.creature("Cloud Sprite", 1, 1, CardColor.BLUE, CardSubtype.FAERIE)
+                                .withKeywords(Keyword.FLYING)
+                                .withAbilities(List.of(
                                         StaticAbility.of(new CanBlockOnlyIfAttackerMatchesPredicateEffect(
                                         new PermanentHasKeywordPredicate(Keyword.FLYING),
                                         "creatures with flying"))))

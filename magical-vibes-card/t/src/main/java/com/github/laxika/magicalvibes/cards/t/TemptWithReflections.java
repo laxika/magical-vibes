@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class TemptWithReflections extends Card {
 
     public TemptWithReflections() {
-        CreateTokenCopyOfTargetPermanentEffect copy = new CreateTokenCopyOfTargetPermanentEffect();
+        CreateTokenCopyOfTargetPermanentEffect copy = CreateTokenCopyOfTargetPermanentEffect.ofTarget();
         target(TargetFilters.creatureYouControl()).addSpellEffect(copy);
         addSpellEffect(TemptingOfferEffect.of(
                 "Create a token that's a copy of that creature? If you do, its controller creates another one.",

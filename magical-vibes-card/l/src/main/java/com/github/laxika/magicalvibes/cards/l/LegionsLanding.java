@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "XLN", collectorNumber = "22")
 public class LegionsLanding extends Card {
@@ -24,8 +22,8 @@ public class LegionsLanding extends Card {
 
         // When Legion's Landing enters, create a 1/1 white Vampire creature token with lifelink.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Vampire", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.VAMPIRE), Set.of(Keyword.LIFELINK), Set.of()));
+                CreateTokenEffect.creature("Vampire", 1, 1, CardColor.WHITE, CardSubtype.VAMPIRE)
+                        .withKeywords(Keyword.LIFELINK));
 
         // When you attack with three or more creatures, transform Legion's Landing.
         addTrigger(Triggers.youAttack(),

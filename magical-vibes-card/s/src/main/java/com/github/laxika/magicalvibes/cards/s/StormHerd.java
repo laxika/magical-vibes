@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GPT", collectorNumber = "19")
 @CardRegistration(set = "CMD", collectorNumber = "34")
@@ -19,8 +17,7 @@ import java.util.Set;
 public class StormHerd extends Card {
 
     public StormHerd() {
-        addSpellEffect(new CreateTokenEffect(new ControllerLifeTotal(),
-                "Pegasus", 1, 1, CardColor.WHITE, List.of(CardSubtype.PEGASUS),
-                Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Pegasus", 1, 1, CardColor.WHITE, CardSubtype.PEGASUS)
+                .withAmount(new ControllerLifeTotal()).withKeywords(Keyword.FLYING));
     }
 }

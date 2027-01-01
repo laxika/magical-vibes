@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STH", collectorNumber = "129")
 @CardRegistration(set = "TPR", collectorNumber = "211")
@@ -17,8 +16,7 @@ public class SliverQueen extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}",
-                List.of(new CreateTokenEffect("Sliver", 1, 1, null,
-                        List.of(CardSubtype.SLIVER), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.colorlessCreature("Sliver", 1, 1, CardSubtype.SLIVER)),
                 "{2}: Create a 1/1 colorless Sliver creature token."
         ));
     }

@@ -20,22 +20,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "216")
 public class TotentanzSwarmPiper extends Card {
 
     private static CreateTokenEffect ratToken() {
-        return new CreateTokenEffect(
-                1,
-                "Rat",
-                1,
-                1,
-                CardColor.BLACK,
-                List.of(CardSubtype.RAT),
-                Set.of(),
-                Set.of(),
-                List.of(StaticAbility.of(new CantBlockEffect())));
+        return CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                .withAbilities(List.of(StaticAbility.of(new CantBlockEffect())));
     }
 
     public TotentanzSwarmPiper() {

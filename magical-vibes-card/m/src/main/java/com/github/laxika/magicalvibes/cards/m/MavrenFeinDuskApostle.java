@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "XLN", collectorNumber = "24")
 @CardRegistration(set = "LCC", collectorNumber = "133")
@@ -30,7 +29,7 @@ public class MavrenFeinDuskApostle extends Card {
                                         new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE),
                                         new PermanentNotPredicate(new PermanentIsTokenPredicate())
                                 )))),
-                new CreateTokenEffect("Vampire", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.VAMPIRE), Set.of(Keyword.LIFELINK), Set.of()));
+                CreateTokenEffect.creature("Vampire", 1, 1, CardColor.WHITE, CardSubtype.VAMPIRE)
+                        .withKeywords(Keyword.LIFELINK));
     }
 }

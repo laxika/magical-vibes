@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "108")
 public class IlluminateHistory extends Card {
@@ -23,7 +22,7 @@ public class IlluminateHistory extends Card {
         addSpellEffect(SequenceEffect.of(new DiscardAnyNumberEffect(), new DrawCardEffect(new AmountThisWay(StepKind.DISCARD))));
         addSpellEffect(new ConditionalEffect(
                 Conditions.cardsInGraveyardAtLeast(7),
-                new CreateTokenEffect("Spirit", 3, 2, CardColor.RED,
-                        Set.of(CardColor.RED, CardColor.WHITE), List.of(CardSubtype.SPIRIT))));
+                CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE),
+                        CardSubtype.SPIRIT)));
     }
 }

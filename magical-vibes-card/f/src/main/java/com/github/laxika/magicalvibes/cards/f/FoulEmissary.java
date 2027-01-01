@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "EMN", collectorNumber = "158")
 public class FoulEmissary extends Card {
@@ -22,7 +21,6 @@ public class FoulEmissary extends Card {
                 LookAtTopCardsEffect.mayRevealOneToHandRestOnBottom(
                         4, new CardTypePredicate(CardType.CREATURE)));
         addTrigger(Triggers.sacrificed(ObjectRelation.THIS).whileCasting(new CardKeywordPredicate(Keyword.EMERGE)),
-                new CreateTokenEffect(1, "Eldrazi Horror", 3, 2, null,
-                        List.of(CardSubtype.ELDRAZI, CardSubtype.HORROR), false));
+                CreateTokenEffect.colorlessCreature("Eldrazi Horror", 3, 2, CardSubtype.ELDRAZI, CardSubtype.HORROR));
     }
 }

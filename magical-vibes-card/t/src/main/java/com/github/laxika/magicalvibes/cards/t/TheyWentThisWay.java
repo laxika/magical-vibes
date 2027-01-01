@@ -12,6 +12,6 @@ public class TheyWentThisWay extends Card {
 
     public TheyWentThisWay() {
         addSpellEffect(new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED));
-        addSpellEffect(CreateTokenEffect.ofClueToken(1));
+        addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

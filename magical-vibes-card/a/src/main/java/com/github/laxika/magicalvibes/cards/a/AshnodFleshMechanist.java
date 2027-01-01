@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "84")
 public class AshnodFleshMechanist extends Card {
@@ -41,11 +40,8 @@ public class AshnodFleshMechanist extends Card {
                 "{5}",
                 List.of(
                         ExileCardsFromGraveyardCost.one(CardType.CREATURE),
-                        new CreateTokenEffect(
-                                1, "Zombie", 3, 3, null,
-                                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(CardType.ARTIFACT),
-                                true
-                        )
+                        CreateTokenEffect.colorlessCreature("Zombie", 3, 3, CardSubtype.ZOMBIE)
+                                .withTypes(CardType.ARTIFACT).tapped()
                 ),
                 "{5}, Exile a creature card from your graveyard: Create a tapped 3/3 colorless Zombie artifact creature token."
         ));

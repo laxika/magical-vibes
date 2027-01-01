@@ -11,19 +11,16 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "14")
 public class GoShintaiOfSharedPurpose extends Card {
 
     public GoShintaiOfSharedPurpose() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                UnlessPaysEffect.youMayPay("{1}", new CreateTokenEffect(
-                                new PermanentCount(
+                UnlessPaysEffect.youMayPay("{1}",
+                        CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT)
+                                .withAmount(new PermanentCount(
                                         new PermanentHasSubtypePredicate(CardSubtype.SHRINE),
-                                        CountScope.CONTROLLER),
-                                "Spirit", 1, 1, null,
-                                List.of(CardSubtype.SPIRIT), Set.of(), Set.of())).withPrompt("Pay {1} to create a Spirit token for each Shrine you control?"));
+                                        CountScope.CONTROLLER))).withPrompt("Pay {1} to create a Spirit token for each Shrine you control?"));
     }
 }

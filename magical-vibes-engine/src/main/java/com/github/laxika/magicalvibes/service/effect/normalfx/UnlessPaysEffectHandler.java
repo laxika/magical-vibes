@@ -1036,8 +1036,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             }
             case OpponentCreatesTokensCost tokens -> {
                 String what = tokens.count() == 1
-                        ? CountWords.withArticle(tokens.tokenTemplate().tokenName() + " token")
-                        : CountWords.of(tokens.count()) + " " + tokens.tokenTemplate().tokenName() + " tokens";
+                        ? CountWords.withArticle(tokens.tokenTemplate().profile().name() + " token")
+                        : CountWords.of(tokens.count()) + " " + tokens.tokenTemplate().profile().name() + " tokens";
                 yield new Ransom(cost, "Have an opponent create " + what, "has an opponent create " + what,
                         "have an opponent create " + what);
             }

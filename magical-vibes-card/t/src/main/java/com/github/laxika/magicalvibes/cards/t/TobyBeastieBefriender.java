@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "35")
 public class TobyBeastieBefriender extends Card {
@@ -29,9 +28,9 @@ public class TobyBeastieBefriender extends Card {
         PermanentPredicate creatureToken = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(), new PermanentIsTokenPredicate()));
 
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Beast", 4, 4, CardColor.WHITE, List.of(CardSubtype.BEAST), Set.of(), Set.of(),
-                List.of(StaticAbility.of(new CantAttackOrBlockAloneEffect()))));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Beast", 4, 4, CardColor.WHITE, CardSubtype.BEAST)
+                        .withAbilities(List.of(StaticAbility.of(new CantAttackOrBlockAloneEffect()))));
         addStaticEffect(new ConditionalEffect(
                 Conditions.controlsAtLeast(4, creatureToken),
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.creaturesYouControl(), creatureToken)));

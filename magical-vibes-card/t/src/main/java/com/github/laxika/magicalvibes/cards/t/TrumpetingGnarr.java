@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "IKO", collectorNumber = "213")
 public class TrumpetingGnarr extends Card {
@@ -24,7 +23,6 @@ public class TrumpetingGnarr extends Card {
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.HUMAN)))),
                 "Mutate requires a non-Human creature with the spell's owner")));
-        addTrigger(Triggers.mutates(), new CreateTokenEffect(
-                "Beast", 3, 3, CardColor.GREEN, List.of(CardSubtype.BEAST), Set.of(), Set.of()));
+        addTrigger(Triggers.mutates(), CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST));
     }
 }

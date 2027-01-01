@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "224")
 public class TuraKennerDSkyknight extends Card {
@@ -22,10 +21,6 @@ public class TuraKennerDSkyknight extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)))),
-                new CreateTokenEffect("Soldier", 1, 1,
-                        CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER),
-                        Set.of(),
-                        Set.of()));
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER));
     }
 }

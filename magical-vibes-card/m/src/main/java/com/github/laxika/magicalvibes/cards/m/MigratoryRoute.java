@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "336")
 @CardRegistration(set = "C20", collectorNumber = "222")
@@ -23,9 +22,8 @@ import java.util.Set;
 public class MigratoryRoute extends Card {
 
     public MigratoryRoute() {
-        addSpellEffect(new CreateTokenEffect(
-                4, "Bird", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD).withAmount(4)
+                .withKeywords(Keyword.FLYING));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,

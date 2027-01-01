@@ -30,8 +30,8 @@ public class WernogRidersChaplain extends Card {
     private static CardEffect opponentsMayInvestigate() {
         return SequenceEffect.of(
                 EachPlayerMayEffect.of(Subjects.eachOpponent(), "Investigate? If you don't, you lose 1 life.",
-                        players -> CreateTokenEffect.ofClueToken(1).forController(players)),
+                        players -> CreateTokenEffect.investigate(1).forController(players)),
                 new LoseLifeEffect(1, Subjects.except(Subjects.eachOpponent(), Subjects.acceptedPlayers())),
-                CreateTokenEffect.ofClueToken(new Sum(new Fixed(1), new PlayerCount(Subjects.acceptedPlayers()))));
+                CreateTokenEffect.investigate(new Sum(new Fixed(1), new PlayerCount(Subjects.acceptedPlayers()))));
     }
 }

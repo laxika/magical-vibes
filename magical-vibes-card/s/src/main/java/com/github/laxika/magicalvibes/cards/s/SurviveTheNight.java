@@ -16,6 +16,6 @@ public class SurviveTheNight extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(1, 0))
                 .addSpellEffect(new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.target()))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1));
+                .addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

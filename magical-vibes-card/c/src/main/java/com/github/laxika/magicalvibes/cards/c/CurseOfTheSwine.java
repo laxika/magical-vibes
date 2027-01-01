@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THS", collectorNumber = "46")
 @CardRegistration(set = "SOC", collectorNumber = "192")
@@ -22,7 +20,7 @@ import java.util.Set;
 public class CurseOfTheSwine extends Card {
 
     public CurseOfTheSwine() {
-        targetExactlyX(TargetFilters.creature(), 100).addSpellEffect(new ExileTargetPermanentEffect(new CreateTokenEffect(
-                        "Boar", 2, 2, CardColor.GREEN, List.of(CardSubtype.BOAR), Set.of(), Set.of())));
+        targetExactlyX(TargetFilters.creature(), 100).addSpellEffect(new ExileTargetPermanentEffect(
+                CreateTokenEffect.creature("Boar", 2, 2, CardColor.GREEN, CardSubtype.BOAR)));
     }
 }

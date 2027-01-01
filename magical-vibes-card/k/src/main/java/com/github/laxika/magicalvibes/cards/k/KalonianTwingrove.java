@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M15", collectorNumber = "182")
 public class KalonianTwingrove extends Card {
@@ -27,11 +26,9 @@ public class KalonianTwingrove extends Card {
         // The token carries the same CDA, evaluated for its own controller.
         PermanentCount tokenForests =
                 new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.FOREST), CountScope.CONTROLLER);
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Treefolk Warrior", 0, 0,
-                CardColor.GREEN, List.of(CardSubtype.TREEFOLK, CardSubtype.WARRIOR),
-                Set.of(), Set.of(),
-                List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(tokenForests, tokenForests)))
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Treefolk Warrior", 0, 0, CardColor.GREEN,
+                        CardSubtype.TREEFOLK, CardSubtype.WARRIOR)
+                        .withAbilities(List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(tokenForests, tokenForests)))));
     }
 }

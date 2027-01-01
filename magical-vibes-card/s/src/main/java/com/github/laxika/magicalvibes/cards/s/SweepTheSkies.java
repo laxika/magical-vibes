@@ -8,14 +8,12 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ColorsSpentToCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "70")
 public class SweepTheSkies extends Card {
 
     public SweepTheSkies() {
-        addSpellEffect(new CreateTokenEffect(new ColorsSpentToCast(), "Thopter", 1, 1, null,
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                .withAmount(new ColorsSpentToCast()).withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING));
     }
 }

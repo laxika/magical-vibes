@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "207")
 public class SwarmShambler extends Card {
@@ -23,8 +22,7 @@ public class SwarmShambler extends Card {
         addStaticEffect(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1)));
         addTrigger(Triggers.creatureYouControlBecomesTargetOfOpponentSpell()
                         .withFilter(new PermanentHasCountersPredicate(CounterType.PLUS_ONE_PLUS_ONE)),
-                new CreateTokenEffect("Insect", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.INSECT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT));
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}",

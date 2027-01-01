@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "146")
 @CardRegistration(set = "WOE", collectorNumber = "351")
@@ -33,9 +32,8 @@ public class RedcapGutterDweller extends Card {
 
     public RedcapGutterDweller() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(
-                        2, "Rat", 1, 1, CardColor.BLACK, List.of(CardSubtype.RAT),
-                        Set.of(), Set.of(), List.of(StaticAbility.of(new CantBlockEffect()))));
+                CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT).withAmount(2)
+                        .withAbilities(List.of(StaticAbility.of(new CantBlockEffect()))));
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(
                 SequenceEffect.of(new SacrificePermanentsEffect(1, new PermanentAllOfPredicate(List.of(

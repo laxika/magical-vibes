@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "164")
 public class WarmWelcome extends Card {
@@ -18,7 +17,8 @@ public class WarmWelcome extends Card {
     public WarmWelcome() {
         addSpellEffect(LookAtTopCardsEffect.mayRevealOneToHandRestOnBottomRandom(
                         5, new CardTypePredicate(CardType.CREATURE)));
-        addSpellEffect(new CreateTokenEffect("Citizen", 1, 1,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.CITIZEN));
     }
 }

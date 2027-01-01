@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenThenPutCountersEffect;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -26,8 +25,8 @@ public class Oversimplify extends Card {
         addSpellEffect(SequenceEffect.of(
                 ExileTargetPermanentEffect.all(new PermanentIsCreaturePredicate()),
                 new CreateTokenThenPutCountersEffect(
-                        new CreateTokenEffect("Fractal", 0, 0, CardColor.GREEN,
-                                Set.of(CardColor.GREEN, CardColor.BLUE), List.of(CardSubtype.FRACTAL))
+                        CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                                CardSubtype.FRACTAL)
                                 .forController(Subjects.eachPlayer()),
                         CounterType.PLUS_ONE_PLUS_ONE,
                         AmountThisWay.exiledPower().controlledByYou())));

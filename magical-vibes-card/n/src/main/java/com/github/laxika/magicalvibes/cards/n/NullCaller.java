@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OGW", collectorNumber = "88")
 public class NullCaller extends Card {
@@ -21,11 +20,7 @@ public class NullCaller extends Card {
                 "{3}{B}",
                 List.of(
                         ExileCardsFromGraveyardCost.one(CardType.CREATURE),
-                        new CreateTokenEffect(
-                                1, "Zombie", 2, 2,
-                                CardColor.BLACK, List.of(CardSubtype.ZOMBIE),
-                                Set.of(), Set.of(), true
-                        )
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).tapped()
                 ),
                 "{3}{B}, Exile a creature card from your graveyard: Create a tapped 2/2 black Zombie creature token."
         ));

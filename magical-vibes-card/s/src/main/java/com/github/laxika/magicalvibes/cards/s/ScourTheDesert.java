@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "28")
 public class ScourTheDesert extends Card {
@@ -24,8 +22,7 @@ public class ScourTheDesert extends Card {
         // tokens with flying, where X is the exiled card's toughness.
         addSpellEffect(ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
-        addSpellEffect(new CreateTokenEffect("Bird", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())
-                .withAmount(AmountThisWay.exiledToughness()));
+        addSpellEffect(CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                .withAmount(AmountThisWay.exiledToughness()).withKeywords(Keyword.FLYING));
     }
 }

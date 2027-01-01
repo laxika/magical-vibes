@@ -11,6 +11,14 @@ premises, tests and rulings. The plan is in git: `git show 3b0d60d42d4:effect-cl
 runs D24 to D26), `git show ef0278a44e:effect-cleanup-refactor.md` (step 9 run 41 to step 10 run U3b') and
 `git show 6728593a9a:effect-cleanup-refactor.md` (before 2026-11-23); grep it for the tag's heading.
 
+## The form of a record
+
+A record with many components has one constructor, the canonical one, which cards don't call: a factory names each common form
+(`DealDamageEffect.toAnyTarget(2)`, `CreateTokenEffect.creature(...)`) and a method adds each further part of the wording
+(`.tappedAndAttacking()`). Components that belong together are a record of their own, which every effect with that wording shares:
+`TokenProfile` (what a token is), `TokenInstructions` (how tokens enter and what happens to them later), `CopyExceptions` ("except
+..." of a copy). A new wording is a new method, never a further constructor. Short constructors are for records of a few components.
+
 ## Subjects and the one resolver
 
 Three sealed interfaces of small records in `model/effect`, built through one factory class, `Subjects`; they compose
@@ -735,7 +743,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `Subjects.targetExiledCard(filter)` with `CardThisWayPredicate(EXILE)` in the filter, judged against the step results the
   made ability carries as it goes on the stack and as it resolves: Espers to Magicite is `ExileCardsEffect(ALL_OPPONENTS)` +
   `ConditionalEffect(HappenedThisWay(EXILE), QueueReflexiveAbilityEffect.of(CreateTokenCopyOfCardEffect.of(
-  targetExiledCard(creature + CardThisWayPredicate(EXILE)), artifact copy .withReplacedCardTypes()), true))`; `RepeatEffect(n, effect)` (`addingUp(n, kind, effect)`: the repetitions' steps add up to one; `forEachTarget(effect)`: "for each of them", each target `target()` in turn order, for every unbound step of its repetition, spliced-in ones too (a villainous choice faced by `controllerOf(target())`, its options on `target()` and "that player" `facingPlayer()`: Hunted by The Family); `youMayRepeat(effect, prompt, offeredWhile)`: asked after each repetition; `forEachPlayer(players, effect)`: "each player [does A and B]" with each player doing all of it before the next starts, one run per player in turn order from the active player, that player `triggeringPlayer()` in their run, each run reading only the steps before the loop and its own, and after the last run each step kind the runs recorded added up for the steps after it (Grave Sifter, Protection Racket; a name each player chose, Conundrum Sphinx; a cast each player is offered, Guff Rewrites History); `untilNoOne(kind, effect)`: "repeat this process until no one [does it]", again after each repetition whose `kind` step happened, the repetitions' steps added up (Plague of Vermin)); `SeparateIntoPilesEffect`;
+  targetExiledCard(creature + CardThisWayPredicate(EXILE)), artifact copy .except(onlyA(ARTIFACT))), true))`; `RepeatEffect(n, effect)` (`addingUp(n, kind, effect)`: the repetitions' steps add up to one; `forEachTarget(effect)`: "for each of them", each target `target()` in turn order, for every unbound step of its repetition, spliced-in ones too (a villainous choice faced by `controllerOf(target())`, its options on `target()` and "that player" `facingPlayer()`: Hunted by The Family); `youMayRepeat(effect, prompt, offeredWhile)`: asked after each repetition; `forEachPlayer(players, effect)`: "each player [does A and B]" with each player doing all of it before the next starts, one run per player in turn order from the active player, that player `triggeringPlayer()` in their run, each run reading only the steps before the loop and its own, and after the last run each step kind the runs recorded added up for the steps after it (Grave Sifter, Protection Racket; a name each player chose, Conundrum Sphinx; a cast each player is offered, Guff Rewrites History); `untilNoOne(kind, effect)`: "repeat this process until no one [does it]", again after each repetition whose `kind` step happened, the repetitions' steps added up (Plague of Vermin)); `SeparateIntoPilesEffect`;
   `TemptingOfferEffect.of` / `.offeredOnlyTo` (all decide, then act; CR 608.2d); `EachPlayerMayEffect.of` ("each player may", CR 101.4); `IntuitionEffect` (`.andGraveyard()`: one search over the library and graveyard, found cards revealed where they are, CR 701.20b); `RollTwoDiceChooseOneEffect` and
   `DiceRollService.rollDice` (CR 706.6).
 - `EffectResolutionService.resolveNestedInCurrentResolution(gameData, nested)`: steps resolved inside whatever is resolving, without the
@@ -967,10 +975,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   become-a-copy record onto it, the optional ones as a `MayEffect` around it); `PermanentCopierService.copiableCard` / `lastKnownCopiableCard` (a departed
   permanent's copiable values from its departure snapshot, CR 707.2, 608.2h); `of(cardsOf(triggeringSpell()))` copies "that spell" as it
   is or last was on the stack (`SubjectResolutionService.cardsToDuplicate`, CR 608.2h); `CopyCreatureCardInGraveyardOnEnterEffect`.
-- `CreateTokenCopyOfTargetPermanentEffect` (`forController(PlayerSubject)`, CR 111.2; `withSubject(departedThisWay(kind))`; `ofSource()`
-  for the effect's own source, as it last existed or as the source card, with the `CopyExceptions` component for no mana cost,
-  a starting loyalty and left-off abilities, CR 707.9b; entry 16 P1; `withPowerToughness(DynamicAmount, DynamicAmount)`
-  measured as it resolves, Saw in Half; `.ofTypes(creatureTypes...)` / `.colorless()` "it's a colorless Eldrazi creature",
+- `CreateTokenCopyOfTargetPermanentEffect` (`forController(PlayerSubject)`, CR 111.2; `of(departedThisWay(kind))`; `sourceCopy()`
+  for the effect's own source, as it last existed or as the source card). What differs from the copied values is its
+  `CopyExceptions` (CR 707.9), what happens to the tokens its `TokenInstructions`, which `CreateTokenEffect` shares; see
+  `EFFECTS_INDEX.md`. (`withBasePowerToughness(DynamicAmount, DynamicAmount)`
+  measured as it resolves, Saw in Half; `.alsoACreatureOfTypes(...)` / `.alsoColorless()` "it's a colorless Eldrazi creature",
   its other types and subtypes gone (CR 205.1a) and abilities defining what it sets not copied (CR 707.9d), Benthic Anomaly
   with `AmountThisWay.chosenPermanentsPower(CHOOSE_APART)`, entry 47 12; a permanent this resolution exiled, destroyed or returned is copied from its
   departure snapshot as it last existed, so "exile/return target X. Create a token that's a copy of it" is the verb then

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "190")
 public class FractalTender extends Card {
@@ -27,14 +26,8 @@ public class FractalTender extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new PutCounterOnSourceThisTurn()),
                 SequenceEffect.of(
-                                new CreateTokenEffect(
-                                        "Fractal",
-                                        0,
-                                        0,
-                                        CardColor.GREEN,
-                                        Set.of(CardColor.GREEN, CardColor.BLUE),
-                                        List.of(CardSubtype.FRACTAL)
-                                ),
+                                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                                        CardSubtype.FRACTAL),
                                 new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3))
                         ));
     }

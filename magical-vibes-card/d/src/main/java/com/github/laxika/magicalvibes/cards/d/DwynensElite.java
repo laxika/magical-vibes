@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ORI", collectorNumber = "173")
 @CardRegistration(set = "FDN", collectorNumber = "218")
@@ -25,7 +23,6 @@ public class DwynensElite extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new ControlsAnotherPermanent(new PermanentHasSubtypePredicate(CardSubtype.ELF))),
-                new CreateTokenEffect("Elf Warrior", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR));
     }
 }

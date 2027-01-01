@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
-import java.util.Set;
 
 public class KyrenFlamewright extends Card {
 
@@ -22,8 +21,9 @@ public class KyrenFlamewright extends Card {
                 "{2}{R}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenEffect(2, "Elemental", 1, 1, CardColor.BLUE,
-                                Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.ELEMENTAL)),
+                        CreateTokenEffect.creature("Elemental", 1, 1, List.of(CardColor.BLUE, CardColor.RED),
+                                CardSubtype.ELEMENTAL)
+                                .withAmount(2),
                         BoostEffect.creaturesYouControl(1, 0),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl())),
                 "{2}{R}, {T}, Discard a card: Create two 1/1 blue and red Elemental creature tokens. "

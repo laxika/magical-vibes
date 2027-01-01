@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "209")
 @CardRegistration(set = "ECL", collectorNumber = "292")
@@ -31,9 +30,9 @@ public class Catharsis extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.spentToCastAtLeast(2, ManaColor.WHITE)),
-                new CreateTokenEffect(
-                        2, "Kithkin", 1, 1, CardColor.WHITE,
-                        Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.KITHKIN)));
+                CreateTokenEffect.creature("Kithkin", 1, 1, List.of(CardColor.WHITE, CardColor.GREEN),
+                        CardSubtype.KITHKIN)
+                        .withAmount(2));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.spentToCastAtLeast(2, ManaColor.RED)),

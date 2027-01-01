@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "121")
 @CardRegistration(set = "OM1", collectorNumber = "112")
@@ -29,9 +27,8 @@ public class WallCrawl extends Card {
         PermanentHasSubtypePredicate spiders = new PermanentHasSubtypePredicate(CardSubtype.SPIDER);
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(
-                "Spider", 2, 1, CardColor.GREEN, List.of(CardSubtype.SPIDER),
-                Set.of(Keyword.REACH), Set.of()),
+                CreateTokenEffect.creature("Spider", 2, 1, CardColor.GREEN, CardSubtype.SPIDER)
+                        .withKeywords(Keyword.REACH),
                 new GainLifeEffect(new PermanentCount(spiders, CountScope.CONTROLLER)));
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(), spiders));
         addStaticEffect(new GrantNonAbilityEffectEffect(

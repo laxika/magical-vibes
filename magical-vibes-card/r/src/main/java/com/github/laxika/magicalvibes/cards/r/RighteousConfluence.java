@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "53")
 @CardRegistration(set = "CMM", collectorNumber = "470")
@@ -23,9 +22,8 @@ public class RighteousConfluence extends Card {
         addSpellEffect(ChooseOneEffect.withRepeatedModes(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 2/2 white Knight creature token with vigilance.",
-                        new CreateTokenEffect(
-                                1, "Knight", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.KNIGHT), Set.of(Keyword.VIGILANCE), Set.of())),
+                        CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                                .withKeywords(Keyword.VIGILANCE)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile target enchantment.",
                         new ExileTargetPermanentEffect(), TargetFilters.enchantment()),

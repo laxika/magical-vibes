@@ -10,16 +10,14 @@ import com.github.laxika.magicalvibes.model.amount.PlayersInGame;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "102")
 public class TyranidInvasion extends Card {
 
     public TyranidInvasion() {
-        addSpellEffect(new CreateTokenEffect(
-                new Sum(new PlayersInGame(), new Fixed(-1)),
-                "Tyranid Warrior", 3, 3, CardColor.GREEN,
-                List.of(CardSubtype.TYRANID, CardSubtype.WARRIOR), Set.of(Keyword.TRAMPLE), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Tyranid Warrior", 3, 3, CardColor.GREEN,
+                        CardSubtype.TYRANID, CardSubtype.WARRIOR)
+                        .withAmount(new Sum(new PlayersInGame(), new Fixed(-1))).withKeywords(Keyword.TRAMPLE));
     }
 }

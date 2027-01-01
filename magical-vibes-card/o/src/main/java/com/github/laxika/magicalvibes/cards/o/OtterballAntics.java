@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -16,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "63")
 public class OtterballAntics extends Card {
@@ -29,10 +27,7 @@ public class OtterballAntics extends Card {
     }
 
     private CreateTokenEffect otterToken() {
-        return new CreateTokenEffect(
-                CardType.CREATURE, 1, "Otter", 1, 1,
-                CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.OTTER),
-                Set.of(Keyword.PROWESS), Set.of(), false, false, List.of(), List.of(),
-                false, false, false, 0, Set.of());
+        return CreateTokenEffect.creature("Otter", 1, 1, List.of(CardColor.BLUE, CardColor.RED), CardSubtype.OTTER)
+                .withKeywords(Keyword.PROWESS);
     }
 }

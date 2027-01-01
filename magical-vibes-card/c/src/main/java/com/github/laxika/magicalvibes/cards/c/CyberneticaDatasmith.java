@@ -26,16 +26,8 @@ public class CyberneticaDatasmith extends Card {
         PlayerPredicateTargetFilter playerTarget = new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player");
-        CreateTokenEffect robotToken = new CreateTokenEffect(
-                1,
-                "Robot",
-                4,
-                4,
-                null,
-                List.of(CardSubtype.ROBOT),
-                Set.of(),
-                Set.of(CardType.ARTIFACT),
-                List.of(StaticAbility.of(new CantBlockEffect())));
+        CreateTokenEffect robotToken = CreateTokenEffect.colorlessCreature("Robot", 4, 4, CardSubtype.ROBOT)
+                .withTypes(CardType.ARTIFACT).withAbilities(List.of(StaticAbility.of(new CantBlockEffect())));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

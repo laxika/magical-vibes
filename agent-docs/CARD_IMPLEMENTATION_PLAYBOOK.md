@@ -117,7 +117,7 @@ public class ExampleCard extends Card {
   - Example: `magical-vibes-card/f/src/main/java/com/github/laxika/magicalvibes/cards/f/FaerieConclave.java`
 
 - Kindred Enchantment with ETB token creation + activated token ability:
-  - `addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(N, tokenName, power, toughness, color, colors, subtypes))` + `addActivatedAbility(new ActivatedAbility(false, cost, List.of(new CreateTokenEffect(tokenName, power, toughness, color, colors, subtypes)), description))`
+  - `addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.creature(tokenName, power, toughness, colors, subtypes))` + `addActivatedAbility(new ActivatedAbility(false, cost, List.of(CreateTokenEffect.creature(tokenName, power, toughness, colors, subtypes)), description))`
   - Example: `magical-vibes-card/c/src/main/java/com/github/laxika/magicalvibes/cards/c/ClachanFestival.java`
 
 - Per-blocker trigger ("becomes blocked by a creature"):
@@ -137,7 +137,7 @@ public class ExampleCard extends Card {
   - `addTrigger(new TriggerCondition(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL)), TriggerOptions.ONE_OR_MORE, effect)` — lands entering in one simultaneous event share one trigger, listed in `StackEntry.triggeringPermanentIds`
   - Example: `magical-vibes-card/m/src/main/java/com/github/laxika/magicalvibes/cards/m/MythweaverPoq.java`
 
-- "Create a X token, a Y token, and a Z token" is one creation event (Esix, token doublers): use `new CreateTokenEffect(X...).withSimultaneousTokens(List.of(Y, Z))`, never separate `CreateTokenEffect`s (Mascot Exhibition, Bestial Menace)
+- "Create a X token, a Y token, and a Z token" is one creation event (Esix, token doublers): use `CreateTokenEffect.creature(X...).withSimultaneousTokens(List.of(Y, Z))`, never separate `CreateTokenEffect`s (Mascot Exhibition, Bestial Menace)
 
 - "Whenever you create one or more tokens" (a token-creation event, not an enter trigger):
   - `addTrigger(new TriggerCondition(Triggers.tokensCreated(filter, ObjectRelation.YOU_CONTROL)), TriggerOptions.ONE_OR_MORE, effect)` fires once per creation event and is neither doubled nor suppressed by Elesh Norn, Mother of Machines

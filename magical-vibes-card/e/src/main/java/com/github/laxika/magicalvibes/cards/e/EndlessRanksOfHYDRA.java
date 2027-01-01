@@ -19,17 +19,14 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "43")
 @CardRegistration(set = "MSC", collectorNumber = "348")
 public class EndlessRanksOfHYDRA extends Card {
 
     public EndlessRanksOfHYDRA() {
-        addSpellEffect(new CreateTokenEffect(
-                new Sum(new PlayersInGame(), new Fixed(-1)), "Villain", 2, 1,
-                CardColor.BLACK, List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                .withAmount(new Sum(new PlayersInGame(), new Fixed(-1))).withKeywords(Keyword.MENACE));
 
         var returnToHand = UnlessPaysEffect.youMayPay("{1}{B}", new PutCardsIntoHandEffect(Subjects.sourceCard()))
                 .withPrompt("Pay {1}{B} to return this card from your graveyard to your hand?");

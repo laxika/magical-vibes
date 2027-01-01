@@ -21,8 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "198")
 public class BruseTarlRovingRancher extends Card {
@@ -35,8 +33,7 @@ public class BruseTarlRovingRancher extends Card {
         var topCardEffect = SequenceEffect.of(
                 ExileTopCardOfOwnLibraryEffect.of(Subjects.you()),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, land),
-                        new CreateTokenEffect("Ox", 2, 2, CardColor.WHITE, List.of(CardSubtype.OX),
-                                Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Ox", 2, 2, CardColor.WHITE, CardSubtype.OX)),
                 AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(Subjects.cardsThisWay(StepKind.EXILE,
                         ExileCardsFromTopUntilEffect.NONLAND)).mayOnlyCast());
         addTrigger(Triggers.enters(ObjectRelation.THIS), topCardEffect);

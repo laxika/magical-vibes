@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M11", collectorNumber = "25")
 @CardRegistration(set = "M12", collectorNumber = "32")
@@ -19,9 +17,8 @@ public class RocEgg extends Card {
 
     public RocEgg() {
         // When Roc Egg dies, create a 3/3 white Bird creature token with flying.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                "Bird", 3, 3, CardColor.WHITE,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Bird", 3, 3, CardColor.WHITE, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING));
     }
 }

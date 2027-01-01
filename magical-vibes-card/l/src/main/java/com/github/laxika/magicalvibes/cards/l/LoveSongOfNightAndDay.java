@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * Love Song of Night and Day - {2}{W} Enchantment - Saga
@@ -39,9 +37,8 @@ public class LoveSongOfNightAndDay extends Card {
                 .addTrigger(Triggers.chapter(1), new DrawCardEffect(2), new DrawCardEffect(2, Subjects.targetPlayer()));
 
         // Chapter II: Create a 1/1 white Bird creature token with flying.
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                1, "Bird", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.chapter(2), CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                .withKeywords(Keyword.FLYING));
 
         // Chapter III: Put a +1/+1 counter on each of up to two target creatures.
         target(TargetFilters.creature(), 0, 2)

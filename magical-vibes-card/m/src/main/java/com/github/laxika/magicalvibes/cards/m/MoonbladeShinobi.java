@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "59")
 public class MoonbladeShinobi extends Card {
@@ -21,7 +19,7 @@ public class MoonbladeShinobi extends Card {
         // Whenever this creature deals combat damage to a player, create a 1/1 blue Illusion
         // creature token with flying.
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new CreateTokenEffect("Illusion", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.ILLUSION), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Illusion", 1, 1, CardColor.BLUE, CardSubtype.ILLUSION)
+                        .withKeywords(Keyword.FLYING));
     }
 }

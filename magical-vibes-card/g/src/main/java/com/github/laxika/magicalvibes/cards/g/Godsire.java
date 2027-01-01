@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALA", collectorNumber = "170")
 public class Godsire extends Card {
@@ -18,9 +17,8 @@ public class Godsire extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new CreateTokenEffect("Beast", 8, 8, CardColor.RED,
-                        Set.of(CardColor.RED, CardColor.GREEN, CardColor.WHITE),
-                        List.of(CardSubtype.BEAST))),
+                List.of(CreateTokenEffect.creature("Beast", 8, 8, List.of(CardColor.RED, CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.BEAST)),
                 "{T}: Create an 8/8 Beast creature token that's red, green, and white."));
     }
 }

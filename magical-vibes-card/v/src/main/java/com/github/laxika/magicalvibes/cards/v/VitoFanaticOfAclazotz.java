@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "243")
 @CardRegistration(set = "LCI", collectorNumber = "311")
@@ -34,11 +33,9 @@ public class VitoFanaticOfAclazotz extends Card {
                                 new ConditionalEffect(Conditions.nthResolutionThisTurn(2),
                                         new LoseLifeEffect(2, Subjects.eachOpponent())),
                                 new ConditionalEffect(Conditions.nthResolutionThisTurn(3),
-                                        new CreateTokenEffect(
-                                                1, "Vampire Demon", 4, 3, CardColor.WHITE,
-                                                Set.of(CardColor.WHITE, CardColor.BLACK),
-                                                List.of(CardSubtype.VAMPIRE, CardSubtype.DEMON),
-                                                Set.of(Keyword.FLYING), Set.of()))
+                                        CreateTokenEffect.creature("Vampire Demon", 4, 3, List.of(CardColor.WHITE, CardColor.BLACK),
+                                                CardSubtype.VAMPIRE, CardSubtype.DEMON)
+                                                .withKeywords(Keyword.FLYING))
                         )));
     }
 }

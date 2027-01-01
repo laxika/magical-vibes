@@ -16,7 +16,7 @@ public class MirrorMockery extends Card {
 
         target(TargetFilters.creature());
         addTrigger(Triggers.attacks(), new MayEffect(
-                CreateTokenCopyOfTargetPermanentEffect.exiledAtEndOfCombat().ofTriggeringPermanent(),
+                CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent().exiledAtEndOfCombat(),
                 "Create a token that's a copy of that creature?"));
     }
 }

@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "240")
 @CardRegistration(set = "PIP", collectorNumber = "190")
@@ -30,25 +28,7 @@ public class LoyalApprentice extends Card {
         // That token gains haste until end of turn.
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new ControllerControlsOwnCommander()),
-                new CreateTokenEffect(
-                        CardType.CREATURE,
-                        1,
-                        "Thopter",
-                        1,
-                        1,
-                        null,
-                        Set.of(),
-                        List.of(CardSubtype.THOPTER),
-                        Set.of(Keyword.FLYING),
-                        Set.of(CardType.ARTIFACT),
-                        false,
-                        false,
-                        List.of(),
-                        List.of(),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of(Keyword.HASTE)));
+                CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withTypes(CardType.ARTIFACT)
+                        .withKeywords(Keyword.FLYING).gainingUntilEndOfTurn(Keyword.HASTE));
     }
 }

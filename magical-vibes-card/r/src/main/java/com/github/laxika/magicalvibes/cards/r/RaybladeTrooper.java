@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "30")
 public class RaybladeTrooper extends Card {
@@ -33,9 +32,9 @@ public class RaybladeTrooper extends Card {
         target(TargetFilters.creatureYouControl()).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
 
-        CreateTokenEffect humanSoldier = new CreateTokenEffect(
-                1, "Human Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of());
+        CreateTokenEffect humanSoldier =
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER);
         addTrigger(Triggers.creatureDies(NONTOKEN_WITH_PLUS_ONE_COUNTER, ObjectRelation.YOU_CONTROL), humanSoldier);
     }
 }

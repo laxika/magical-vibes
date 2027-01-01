@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTC", collectorNumber = "4")
 public class YumaProudProtector extends Card {
@@ -48,14 +47,8 @@ public class YumaProudProtector extends Card {
                                 Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.DESERT))),
                         ObjectRelation.ANOTHER_YOU_OWN),
-                new CreateTokenEffect(
-                        1,
-                        "Plant Warrior",
-                        4,
-                        2,
-                        CardColor.GREEN,
-                        List.of(CardSubtype.PLANT, CardSubtype.WARRIOR),
-                        Set.of(Keyword.REACH),
-                        Set.of()));
+                CreateTokenEffect.creature("Plant Warrior", 4, 2, CardColor.GREEN,
+                        CardSubtype.PLANT, CardSubtype.WARRIOR)
+                        .withKeywords(Keyword.REACH));
     }
 }

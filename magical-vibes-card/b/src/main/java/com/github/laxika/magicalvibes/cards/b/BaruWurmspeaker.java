@@ -31,14 +31,7 @@ public class BaruWurmspeaker extends Card {
                 "{7}{G}",
                 List.of(
                         new ReduceActivationCostEffect(new GreatestPowerAmongControlled(wurms)),
-                        new CreateTokenEffect(
-                                "Wurm",
-                                4,
-                                4,
-                                CardColor.GREEN,
-                                List.of(CardSubtype.WURM),
-                                Set.of(),
-                                Set.of())
+                        CreateTokenEffect.creature("Wurm", 4, 4, CardColor.GREEN, CardSubtype.WURM)
                 ),
                 "{7}{G}, {T}: Create a 4/4 green Wurm creature token. This ability costs {X} less to activate, "
                         + "where X is the greatest power among Wurms you control."

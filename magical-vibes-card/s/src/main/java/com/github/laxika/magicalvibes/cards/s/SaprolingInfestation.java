@@ -7,15 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INV", collectorNumber = "208")
 public class SaprolingInfestation extends Card {
 
     public SaprolingInfestation() {
         addTrigger(Triggers.playerCastsSpell().eachKick(),
-                new CreateTokenEffect("Saproling", 1, 1,
-                        CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING));
     }
 }

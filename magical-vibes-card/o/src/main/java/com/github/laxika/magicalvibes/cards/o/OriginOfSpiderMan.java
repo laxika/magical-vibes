@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * Origin of Spider-Man — {1}{W} Enchantment — Saga.
@@ -29,9 +27,8 @@ import java.util.Set;
 public class OriginOfSpiderMan extends Card {
 
     public OriginOfSpiderMan() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                1, "Spider", 2, 1, CardColor.GREEN,
-                List.of(CardSubtype.SPIDER), Set.of(Keyword.REACH), Set.of()));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.creature("Spider", 2, 1, CardColor.GREEN, CardSubtype.SPIDER)
+                .withKeywords(Keyword.REACH));
 
         target(TargetFilters.creatureYouControl())
                 .addTrigger(Triggers.chapter(2),

@@ -51,8 +51,7 @@ public class SeasonOfWeaving extends Card {
                             new PermanentIsArtifactPredicate(),
                             new PermanentIsCreaturePredicate()))),
                     "an artifact or creature you control to be copied"));
-            effects.add(new CreateTokenCopyOfTargetPermanentEffect()
-                    .withSubject(Subjects.thisWay(StepKind.CHOOSE)));
+            effects.add(CreateTokenCopyOfTargetPermanentEffect.of(Subjects.thisWay(StepKind.CHOOSE)));
         }
         if (returns == 1) {
             effects.add(ReturnToHandEffect.allPermanentsMatching(new PermanentAllOfPredicate(List.of(

@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "150")
 public class CanoptekScarabSwarm extends Card {
@@ -28,10 +27,9 @@ public class CanoptekScarabSwarm extends Card {
         CardAnyOfPredicate artifactOrLand = new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.ARTIFACT),
                 new CardTypePredicate(CardType.LAND)));
-        CreateTokenEffect scarab = new CreateTokenEffect(
-                CardType.CREATURE, AmountThisWay.exiledCards(artifactOrLand), "Insect", 1, 1, null, null,
-                List.of(CardSubtype.INSECT), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT),
-                false, false, List.of(), List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect scarab = CreateTokenEffect.colorlessCreature("Insect", 1, 1, CardSubtype.INSECT)
+                .withAmount(AmountThisWay.exiledCards(artifactOrLand)).withTypes(CardType.ARTIFACT)
+                .withKeywords(Keyword.FLYING);
 
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),

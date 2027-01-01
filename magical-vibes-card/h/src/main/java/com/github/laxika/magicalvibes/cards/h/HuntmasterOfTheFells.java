@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DKA", collectorNumber = "140")
 @CardRegistration(set = "SIS", collectorNumber = "64")
@@ -40,11 +38,7 @@ public class HuntmasterOfTheFells extends Card {
     }
 
     private static CreateTokenEffect wolfToken() {
-        return new CreateTokenEffect(
-                "Wolf", 2, 2, CardColor.GREEN,
-                List.of(CardSubtype.WOLF),
-                Set.of(), Set.of()
-        );
+        return CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF);
     }
 
     @Override

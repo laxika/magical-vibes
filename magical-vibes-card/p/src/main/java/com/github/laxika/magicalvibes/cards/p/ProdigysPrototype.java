@@ -13,23 +13,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "231")
 public class ProdigysPrototype extends Card {
 
     public ProdigysPrototype() {
         addTrigger(Triggers.youAttack().withFilter(new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)),
-                new CreateTokenEffect(
-                        1,
-                        "Pilot",
-                        1,
-                        1,
-                        null,
-                        List.of(CardSubtype.PILOT),
-                        Set.of(),
-                        Set.of(),
-                        List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2, true)))));
+                CreateTokenEffect.colorlessCreature("Pilot", 1, 1, CardSubtype.PILOT)
+                        .withAbilities(List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2, true)))));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

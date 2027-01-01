@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "190")
 @CardRegistration(set = "KLR", collectorNumber = "215")
@@ -30,8 +29,8 @@ public class WhirlerVirtuoso extends Card {
                 null,
                 List.of(
                         new PayEnergyCost(3),
-                        new CreateTokenEffect("Thopter", 1, 1, null,
-                                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)
                 ),
                 "Pay {E}{E}{E}: Create a 1/1 colorless Thopter artifact creature token with flying."
         ).withActivationCondition(Conditions.energyAtLeast(3),

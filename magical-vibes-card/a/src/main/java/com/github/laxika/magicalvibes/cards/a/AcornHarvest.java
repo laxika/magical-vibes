@@ -9,14 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TOR", collectorNumber = "118")
 public class AcornHarvest extends Card {
 
     public AcornHarvest() {
-        addSpellEffect(new CreateTokenEffect(2, "Squirrel", 1, 1,
-                CardColor.GREEN, List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)
+                .withAmount(2));
         addCastingOption(new FlashbackCast("{1}{G}", List.of(
                 new PayLifeCost(3))));
     }

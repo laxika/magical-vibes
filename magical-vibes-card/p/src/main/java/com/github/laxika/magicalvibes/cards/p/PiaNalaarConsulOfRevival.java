@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryCastFromZonePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MAT", collectorNumber = "42")
 @CardRegistration(set = "MAT", collectorNumber = "92")
@@ -28,8 +26,8 @@ public class PiaNalaarConsulOfRevival extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.THOPTER)));
 
-        CardEffect createThopter = new CreateTokenEffect("Thopter", 1, 1, null,
-                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT));
+        CardEffect createThopter = CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING);
         addTrigger(Triggers.youPlayLand().playedFrom(Zone.EXILE), createThopter);
         addTrigger(Triggers.youCastSpell().withStackEntryFilter(new StackEntryCastFromZonePredicate(Zone.EXILE)),
                 createThopter);

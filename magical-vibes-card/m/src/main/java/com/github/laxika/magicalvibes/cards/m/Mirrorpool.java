@@ -46,7 +46,7 @@ public class Mirrorpool extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}{C}",
-                List.of(new SacrificeSelfCost(), new CreateTokenCopyOfTargetPermanentEffect()),
+                List.of(new SacrificeSelfCost(), CreateTokenCopyOfTargetPermanentEffect.ofTarget()),
                 "{4}{C}, {T}, Sacrifice this land: Create a token that's a copy of target creature you control.",
                 TargetFilters.creatureYouControl()));
     }

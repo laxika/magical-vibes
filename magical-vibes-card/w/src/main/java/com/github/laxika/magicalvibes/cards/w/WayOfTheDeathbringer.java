@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "238")
 public class WayOfTheDeathbringer extends Card {
@@ -40,9 +39,9 @@ public class WayOfTheDeathbringer extends Card {
                                         new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(),
                                                 Subjects.you()),
                                         new ConditionalEffect(HappenedThisWay.sacrificed(),
-                                                new CreateTokenEffect("Beast", 4, 4, CardColor.GREEN,
-                                                        List.of(CardSubtype.BEAST), Set.of(Keyword.TRAMPLE),
-                                                        Set.of()))),
+                                                CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN,
+                                                        CardSubtype.BEAST)
+                                                        .withKeywords(Keyword.TRAMPLE))),
                                 "Sacrifice a creature?")),
                         "−2: You may sacrifice a creature. If you do, create a 4/4 green Beast creature token "
                                 + "with trample."),

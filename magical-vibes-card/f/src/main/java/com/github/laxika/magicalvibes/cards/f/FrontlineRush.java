@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "186")
 public class FrontlineRush extends Card {
@@ -27,8 +26,7 @@ public class FrontlineRush extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create two 1/1 red Goblin creature tokens",
-                        new CreateTokenEffect(2, "Goblin", 1, 1, CardColor.RED,
-                                List.of(CardSubtype.GOBLIN), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(2)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target creature gets +X/+X until end of turn, where X is the number of creatures you control",
                         BoostEffect.target(creaturesYouControl, creaturesYouControl),

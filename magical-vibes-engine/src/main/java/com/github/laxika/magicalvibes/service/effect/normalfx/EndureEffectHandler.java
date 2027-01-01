@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,7 +21,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /** Resolves the endure keyword action and its resolution-time choice. */
@@ -62,26 +60,8 @@ public class EndureEffectHandler implements NormalEffectHandlerBean {
                 ? null
                 : gameQueryService.findPermanentById(gameData, enduringPermanentId);
 
-        CreateTokenEffect spirit = new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Spirit",
-                amount,
-                amount,
-                CardColor.WHITE,
-                null,
-                List.of(CardSubtype.SPIRIT),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of());
+        CreateTokenEffect spirit =
+                CreateTokenEffect.creature("Spirit", amount, amount, CardColor.WHITE, CardSubtype.SPIRIT);
 
         // CR 701.63a: the enduring permanent's controller makes the choice and creates the token; for one that left, the
         // player who last controlled it (CR 608.2h).

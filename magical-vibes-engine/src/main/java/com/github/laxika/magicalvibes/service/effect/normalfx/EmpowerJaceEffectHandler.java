@@ -29,7 +29,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -71,11 +70,9 @@ public class EmpowerJaceEffectHandler implements NormalEffectHandlerBean {
     }
 
     private static CreateTokenEffect jaceToken() {
-        return new CreateTokenEffect(CardType.PLANESWALKER, 1, "Jace", 0, 0, CardColor.BLUE, null,
-                List.of(CardSubtype.JACE), Set.of(), Set.of(), false, false, List.of(),
-                List.of(new ActivatedAbility(-1, List.of(new SurveilEffect(1)), "−1: Surveil 1."),
-                        new ActivatedAbility(-3, List.of(new DrawCardEffect(1)), "−3: Draw a card.")),
-                false, false, false, 0, Set.of());
+        return CreateTokenEffect.noncreature(CardType.PLANESWALKER, "Jace", List.of(CardColor.BLUE), CardSubtype.JACE)
+                .withActivatedAbilities(List.of(new ActivatedAbility(-1, List.of(new SurveilEffect(1)), "−1: Surveil 1."),
+                        new ActivatedAbility(-3, List.of(new DrawCardEffect(1)), "−3: Draw a card.")));
     }
 
     private boolean controlsJaceToken(GameData gameData, UUID playerId) {

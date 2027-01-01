@@ -13,14 +13,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "152")
 @CardRegistration(set = "MKM", collectorNumber = "309")
 public class AudienceWithTrostani extends Card {
 
     public AudienceWithTrostani() {
-        addSpellEffect(new CreateTokenEffect("Plant Token", 0, 1, CardColor.GREEN, List.of(CardSubtype.PLANT), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Plant Token", 0, 1, CardColor.GREEN, CardSubtype.PLANT));
         addSpellEffect(new DrawCardEffect(new DistinctPermanentNamesCount(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "229")
 @CardRegistration(set = "RVR", collectorNumber = "246")
@@ -42,9 +41,9 @@ public class ThrashThreat extends Card {
         );
 
         CardEffect thrash = DealDamageEffect.toAnyTargetInGroup(new SourcePower(), 1).dealtBy(Subjects.target(0));
-        CardEffect threat = new CreateTokenEffect(
-                1, "Beast", 4, 4, CardColor.RED, Set.of(CardColor.RED, CardColor.GREEN),
-                List.of(CardSubtype.BEAST), Set.of(Keyword.TRAMPLE), Set.of());
+        CardEffect threat =
+                CreateTokenEffect.creature("Beast", 4, 4, List.of(CardColor.RED, CardColor.GREEN), CardSubtype.BEAST)
+                        .withKeywords(Keyword.TRAMPLE);
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

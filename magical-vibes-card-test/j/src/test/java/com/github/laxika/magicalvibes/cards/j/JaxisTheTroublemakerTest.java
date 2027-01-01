@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.r.RiveteersInitiate;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -188,5 +189,31 @@ class JaxisTheTroublemakerTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    @CardUsed({QueenAllenalOfRuadach.class})
+    @DisplayName("A Soldier Queen Allenal adds gains haste and the draw ability too, and is sacrificed with the copy")
+    void addedSoldierGainsTheDrawAbility() {
+        addCreatureReady(player1, new JaxisTheTroublemaker());
+        Permanent original = harness.addToBattlefieldAndReturn(player1, new RiveteersInitiate());
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.setHand(player1, List.of(new RiveteersInitiate()));
+        harness.setLibrary(player1, List.of(new RiveteersInitiate(), new RiveteersInitiate(), new RiveteersInitiate()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, null, original.getId());
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Soldier"), Keyword.HASTE)).isTrue();
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Soldier");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
 }

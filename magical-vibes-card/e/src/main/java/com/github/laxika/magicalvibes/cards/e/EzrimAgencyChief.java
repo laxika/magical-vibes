@@ -20,7 +20,7 @@ import java.util.List;
 public class EzrimAgencyChief extends Card {
 
     public EzrimAgencyChief() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(2));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(2));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

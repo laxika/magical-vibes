@@ -12,6 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class BywayCourier extends Card {
 
     public BywayCourier() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenEffect.investigate(1));
     }
 }

@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "132")
 public class DevastatingOnslaught extends Card {
@@ -22,8 +20,7 @@ public class DevastatingOnslaught extends Card {
                         new PermanentIsArtifactPredicate(),
                         new PermanentIsCreaturePredicate())),
                 "Target must be an artifact or creature you control"))
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect(
-                        List.of(), Set.of(), null, null, Map.of(), true, false, true, false,
-                        false, false, null, Set.of(), false, List.of(), List.of(), false, new XValue()));
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget().withAmount(new XValue())
+                        .gainingHaste().sacrificedAtNextEndStep());
     }
 }

@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOC", collectorNumber = "16")
 @CardRegistration(set = "EOC", collectorNumber = "36")
@@ -30,9 +28,9 @@ public class ScouringSwarm extends Card {
         PermanentIsLandPredicate sacrificedLand = new PermanentIsLandPredicate();
 
         addTrigger(Triggers.sacrificed(sacrificedLand, ObjectRelation.YOU_CONTROL),
-                new ConditionalEffect(sevenLandCards, CreateTokenCopyOfTargetPermanentEffect.tappedTokenCopy().ofSource()),
+                new ConditionalEffect(sevenLandCards, CreateTokenCopyOfTargetPermanentEffect.sourceCopy().tapped()),
                 new ConditionalEffect(new NotCondition(sevenLandCards),
-                        new CreateTokenEffect(1, "Insect", 1, 1, CardColor.BLACK,
-                                List.of(CardSubtype.INSECT), Set.of(Keyword.FLYING), Set.of(), true)));
+                        CreateTokenEffect.creature("Insect", 1, 1, CardColor.BLACK, CardSubtype.INSECT)
+                                .withKeywords(Keyword.FLYING).tapped()));
     }
 }

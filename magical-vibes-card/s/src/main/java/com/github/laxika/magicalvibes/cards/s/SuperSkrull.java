@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "115")
 public class SuperSkrull extends Card {
@@ -25,8 +24,8 @@ public class SuperSkrull extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{W}",
-                List.of(new CreateTokenEffect("Wall", 0, 4, null,
-                        List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), Set.of())),
+                List.of(CreateTokenEffect.colorlessCreature("Wall", 0, 4, CardSubtype.WALL)
+                        .withKeywords(Keyword.DEFENDER)),
                 "{2}{W}: Create a 0/4 colorless Wall creature token with defender."
         ));
 

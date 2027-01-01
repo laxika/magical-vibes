@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "28")
 @CardRegistration(set = "MOM", collectorNumber = "347")
@@ -22,9 +20,8 @@ import java.util.Set;
 public class MonasteryMentor extends Card {
 
     public MonasteryMentor() {
-        CreateTokenEffect monkToken = new CreateTokenEffect(
-                1, "Monk", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.MONK), Set.of(Keyword.PROWESS), Set.of());
+        CreateTokenEffect monkToken = CreateTokenEffect.creature("Monk", 1, 1, CardColor.WHITE, CardSubtype.MONK)
+                .withKeywords(Keyword.PROWESS);
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                 monkToken);

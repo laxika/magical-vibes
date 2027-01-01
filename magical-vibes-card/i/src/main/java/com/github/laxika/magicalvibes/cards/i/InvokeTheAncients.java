@@ -9,21 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensWithChosenCountersEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "193")
 public class InvokeTheAncients extends Card {
 
     public InvokeTheAncients() {
-        CreateTokenEffect spirit = new CreateTokenEffect(
-                2,
-                "Spirit",
-                4,
-                5,
-                CardColor.GREEN,
-                List.of(CardSubtype.SPIRIT),
-                Set.of(),
-                Set.of());
+        CreateTokenEffect spirit = CreateTokenEffect.creature("Spirit", 4, 5, CardColor.GREEN, CardSubtype.SPIRIT)
+                .withAmount(2);
 
         addSpellEffect(new CreateTokensWithChosenCountersEffect(
                 spirit,

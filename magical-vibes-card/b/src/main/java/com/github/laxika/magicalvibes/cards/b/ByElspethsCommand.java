@@ -52,7 +52,7 @@ public class ByElspethsCommand extends Card {
                                         1, 1, Set.of(Keyword.VIGILANCE), soldierCard)),
                         new ChooseOneEffect.ChooseOneOption(
                                 TOKEN_MODE,
-                                new CreateTokenEffect(1, "Soldier", 1, 1, null,
-                                        List.of(CardSubtype.SOLDIER), Set.of(), Set.of(CardType.ARTIFACT))))));
+                                CreateTokenEffect.colorlessCreature("Soldier", 1, 1, CardSubtype.SOLDIER)
+                                        .withTypes(CardType.ARTIFACT)))));
     }
 }

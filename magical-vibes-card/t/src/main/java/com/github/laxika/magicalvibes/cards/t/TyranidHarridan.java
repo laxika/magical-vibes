@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicat
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "144")
 public class TyranidHarridan extends Card {
@@ -28,9 +27,8 @@ public class TyranidHarridan extends Card {
                         .withFilter(new PermanentAnyOfPredicate(List.of(
                                 new PermanentIsSourceCardPredicate(),
                                 new PermanentHasSubtypePredicate(CardSubtype.TYRANID)))),
-                new CreateTokenEffect(
-                        "Tyranid Gargoyle", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.TYRANID, CardSubtype.GARGOYLE),
-                        Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Tyranid Gargoyle", 1, 1, CardColor.BLUE,
+                        CardSubtype.TYRANID, CardSubtype.GARGOYLE)
+                        .withKeywords(Keyword.FLYING));
     }
 }

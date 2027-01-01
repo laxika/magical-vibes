@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DOM", collectorNumber = "178")
 public class SaprolingMigration extends Card {
@@ -21,12 +19,8 @@ public class SaprolingMigration extends Card {
         // Create two 1/1 green Saproling creature tokens.
         // If this spell was kicked, create four of those tokens instead.
         addSpellEffect(new ConditionalReplacementEffect(new Kicked(), 
-                new CreateTokenEffect(2, "Saproling", 1, 1,
-                        CardColor.GREEN, List.of(CardSubtype.SAPROLING),
-                        Set.of(), Set.of()),
-                new CreateTokenEffect(4, "Saproling", 1, 1,
-                        CardColor.GREEN, List.of(CardSubtype.SAPROLING),
-                        Set.of(), Set.of())
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING).withAmount(2),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING).withAmount(4)
         ));
     }
 }

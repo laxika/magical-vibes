@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "30")
 public class SanctuaryWarden extends Card {
@@ -42,9 +41,9 @@ public class SanctuaryWarden extends Card {
     public SanctuaryWarden() {
         addStaticEffect(new EnterWithCountersEffect(CounterType.SHIELD, new Fixed(2)));
 
-        CreateTokenEffect citizenToken = new CreateTokenEffect(
-                "Citizen", 1, 1, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN));
+        CreateTokenEffect citizenToken =
+                CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.CITIZEN);
         CardEffect drawAndCreateCitizen = SequenceEffect.of(
                 new DrawCardEffect(1), citizenToken);
         CardEffect removeCounterAndReward = new MayEffect(

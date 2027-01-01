@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SHM", collectorNumber = "172")
 @CardRegistration(set = "V11", collectorNumber = "8")
@@ -32,12 +31,11 @@ public class OonaQueenOfTheFae extends Card {
         // {X}{U/B}: Choose a color. Target opponent exiles the top X cards of their library.
         // For each card of the chosen color exiled this way, create a 1/1 blue and black Faerie
         // Rogue token with flying.
-        CreateTokenEffect faerieRogues = new CreateTokenEffect(
-                1, "Faerie Rogue", 1, 1, CardColor.BLUE,
-                Set.of(CardColor.BLUE, CardColor.BLACK),
-                List.of(CardSubtype.FAERIE, CardSubtype.ROGUE),
-                Set.of(Keyword.FLYING), Set.of())
-                .withAmount(AmountThisWay.exiledCards(new CardHasChosenSpellColorPredicate()));
+        CreateTokenEffect faerieRogues =
+                CreateTokenEffect.creature("Faerie Rogue", 1, 1, List.of(CardColor.BLUE, CardColor.BLACK),
+                        CardSubtype.FAERIE, CardSubtype.ROGUE)
+                        .withAmount(AmountThisWay.exiledCards(new CardHasChosenSpellColorPredicate()))
+                        .withKeywords(Keyword.FLYING);
 
         addActivatedAbility(new ActivatedAbility(
                 false,

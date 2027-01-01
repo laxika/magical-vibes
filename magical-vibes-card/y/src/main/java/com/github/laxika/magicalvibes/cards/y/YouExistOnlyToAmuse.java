@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "361")
 public class YouExistOnlyToAmuse extends Card {
@@ -28,9 +27,8 @@ public class YouExistOnlyToAmuse extends Card {
     public YouExistOnlyToAmuse() {
         List<Ability> devilTokenEffects =
                 List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)));
-        CreateTokenEffect createDevils = new CreateTokenEffect(
-                3, "Devil", 1, 1, CardColor.RED,
-                List.of(CardSubtype.DEVIL), Set.of(), Set.of(), devilTokenEffects);
+        CreateTokenEffect createDevils = CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL)
+                .withAmount(3).withAbilities(devilTokenEffects);
 
         Condition sixLands = Conditions.controlsAtLeast(6, new PermanentIsLandPredicate());
         addSpellEffect(ChooseOneEffect.oneOrMoreWhen(List.of(

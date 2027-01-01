@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "219")
 public class SaheeliFiligreeMaster extends Card {
@@ -41,10 +40,9 @@ public class SaheeliFiligreeMaster extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        CardType.CREATURE, 2, "Thopter", 1, 1, null, Set.of(),
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT),
-                        false, false, List.of(), List.of(), false, false, false, 0, Set.of(Keyword.HASTE))),
+                List.of(CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withAmount(2)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)
+                        .gainingUntilEndOfTurn(Keyword.HASTE)),
                 "\u22122: Create two 1/1 colorless Thopter artifact creature tokens with flying. They gain haste until end of turn."
         ));
 

@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "34")
 public class SkrelvsHive extends Card {
@@ -28,29 +27,11 @@ public class SkrelvsHive extends Card {
     public SkrelvsHive() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new LoseLifeEffect(1),
-                new CreateTokenEffect(
-                        CardType.CREATURE,
-                        1,
-                        "Mite",
-                        1,
-                        1,
-                        null,
-                        null,
-                        List.of(CardSubtype.PHYREXIAN, CardSubtype.MITE),
-                        Set.of(Keyword.TOXIC),
-                        Set.of(CardType.ARTIFACT),
-                        false,
-                        false,
-                        List.of(
+                CreateTokenEffect.colorlessCreature("Mite", 1, 1, CardSubtype.PHYREXIAN, CardSubtype.MITE)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.TOXIC)
+                        .withAbilities(List.of(
                                 StaticAbility.of(SequenceEffect.of(
-                                new CantBlockEffect(), new ToxicEffect(1)))),
-                        List.of(),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of()
-                )));
+                                new CantBlockEffect(), new ToxicEffect(1)))))));
 
         addStaticEffect(new ConditionalEffect(
                 Conditions.anOpponent(Conditions.poisonCountersAtLeast(3)),

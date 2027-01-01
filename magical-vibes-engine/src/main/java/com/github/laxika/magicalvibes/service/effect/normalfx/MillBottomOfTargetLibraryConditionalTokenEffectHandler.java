@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -12,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.MillBottomOfTargetLibraryCond
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,11 +56,9 @@ public class MillBottomOfTargetLibraryConditionalTokenEffectHandler implements N
                 gameData.id, sourceName, targetPlayerName, bottomCard.getName());
 
         if (gameQueryService.cardHasType(bottomCard, e.conditionType(), gameData)) {
-            CreateTokenEffect tokenEffect = new CreateTokenEffect(
-                    e.tokenName(), e.tokenPower(), e.tokenToughness(),
-                    e.tokenColor(), e.tokenSubtypes(),
-                    Set.of(), Set.of()
-            );
+            CreateTokenEffect tokenEffect = CreateTokenEffect.creature(
+                    e.tokenName(), e.tokenPower(), e.tokenToughness(), e.tokenColor(),
+                    e.tokenSubtypes().toArray(CardSubtype[]::new));
             permanentControlSupport.applyCreateToken(
                     gameData, entry.getControllerId(), tokenEffect, entry.getCard().getSetCode()
             );

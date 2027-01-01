@@ -69,6 +69,7 @@ public class PerpetuallyGrantOffspringEffectHandler implements NormalEffectHandl
             paid = Conditions.additionalCostPaid(cost, instance);
         }
         gameData.grantPerpetualAbility(card.getId(), new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(paid), CreateTokenCopyOfTargetPermanentEffect.offspringCopy()));
+                TriggerOptions.DEFAULT.withInterveningIf(paid),
+                        CreateTokenCopyOfTargetPermanentEffect.offspringCopy()));
     }
 }

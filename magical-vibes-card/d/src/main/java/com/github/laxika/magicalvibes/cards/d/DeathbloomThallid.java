@@ -8,22 +8,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DOM", collectorNumber = "84")
 @CardRegistration(set = "M21", collectorNumber = "94")
 public class DeathbloomThallid extends Card {
 
     public DeathbloomThallid() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                "Saproling",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING));
     }
 }

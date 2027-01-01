@@ -20,8 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "232")
 public class SkeletalSwarming extends Card {
@@ -36,9 +34,8 @@ public class SkeletalSwarming extends Card {
 
         addStaticEffect(new MustAttackEffect(Subjects.creaturesYouControl(), skeleton));
 
-        CreateTokenEffect skeletonToken = new CreateTokenEffect(
-                1, "Skeleton", 1, 1, CardColor.BLACK, List.of(CardSubtype.SKELETON),
-                Set.of(), Set.of(), true);
+        CreateTokenEffect skeletonToken =
+                CreateTokenEffect.creature("Skeleton", 1, 1, CardColor.BLACK, CardSubtype.SKELETON).tapped();
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new ConditionalReplacementEffect(
                 new Morbid(), skeletonToken, skeletonToken.withAmount(2)));
     }

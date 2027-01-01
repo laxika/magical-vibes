@@ -9,16 +9,14 @@ import com.github.laxika.magicalvibes.model.effect.OpponentsCantCastOrActivateDu
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndStepEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "TDM", collectorNumber = "33")
 public class VoiceOfVictory extends Card {
 
     public VoiceOfVictory() {
         addTrigger(Triggers.attacks(),
-                new CreateTokenEffect(
-                2, "Warrior", 1, 1, CardColor.RED, List.of(CardSubtype.WARRIOR), true
-        ),
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR).withAmount(2)
+                        .tappedAndAttacking(),
                 new SacrificeCreatedPermanentsAtEndStepEffect());
         addStaticEffect(new OpponentsCantCastOrActivateDuringYourTurnEffect(false));
     }

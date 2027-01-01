@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONS", collectorNumber = "296")
 public class VitalityCharm extends Card {
@@ -25,8 +24,7 @@ public class VitalityCharm extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 1/1 green Insect creature token",
-                        new CreateTokenEffect("Insect", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.INSECT), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target creature gets +1/+1 and gains trample until end of turn",
                         List.of(

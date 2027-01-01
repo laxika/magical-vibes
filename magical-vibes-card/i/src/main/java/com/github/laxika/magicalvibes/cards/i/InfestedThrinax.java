@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilit
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M3C", collectorNumber = "74")
 @CardRegistration(set = "M3C", collectorNumber = "126")
@@ -22,7 +20,7 @@ public class InfestedThrinax extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new RegisterGlobalTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.nontokenCreatureDies(ObjectRelation.YOU_CONTROL),
-                        new CreateTokenEffect(new EventValue(), "Saproling", 1, 1,
-                                CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()))));
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                                .withAmount(new EventValue()))));
     }
 }

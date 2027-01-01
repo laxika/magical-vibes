@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "961")
@@ -31,7 +30,6 @@ public class GreensleevesMaroSorcerer extends Card {
         addStaticEffect(new ProtectionFromSubtypesEffect(Set.of(CardSubtype.WIZARD)));
         addStaticEffect(new SetPowerToughnessToAmountEffect(landsYouControl, landsYouControl));
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Badger", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.BADGER), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Badger", 3, 3, CardColor.GREEN, CardSubtype.BADGER));
     }
 }

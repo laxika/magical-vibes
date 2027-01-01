@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
@@ -39,11 +38,8 @@ public class BlacksmithsTalent extends Card {
     public BlacksmithsTalent() {
         setAllowSharedTargets(true);
         List<Ability> swordEffects = List.of(StaticAbility.of(new StaticBoostEffect(1, 1, Subjects.attachedCreature())));
-        CreateTokenEffect swordToken = new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Sword", 0, 0,
-                null, null, List.of(CardSubtype.EQUIPMENT), Set.of(), Set.of(),
-                false, false, swordEffects, List.of(new EquipActivatedAbility("{2}")),
-                false, false, false, 0, Set.of());
+        CreateTokenEffect swordToken = CreateTokenEffect.artifact("Sword", CardSubtype.EQUIPMENT)
+                .withAbilities(swordEffects).withActivatedAbilities(List.of(new EquipActivatedAbility("{2}")));
         addTrigger(Triggers.enters(ObjectRelation.THIS), swordToken);
 
         addActivatedAbility(new ActivatedAbility(

@@ -28,7 +28,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class TheFugitiveDoctor extends Card {
 
     public TheFugitiveDoctor() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(1));
         addTrigger(Triggers.attacks(), new MayEffect(
                 SequenceEffect.of(
                         new SacrificePermanentsEffect(1, new PermanentHasSubtypePredicate(CardSubtype.CLUE), Subjects.you()),

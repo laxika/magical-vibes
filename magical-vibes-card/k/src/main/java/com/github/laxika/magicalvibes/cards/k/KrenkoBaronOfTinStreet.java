@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "135")
 @CardRegistration(set = "MKM", collectorNumber = "350")
@@ -35,15 +34,8 @@ public class KrenkoBaronOfTinStreet extends Card {
         ));
 
         addTrigger(Triggers.dies(Triggers.ARTIFACT, ObjectRelation.ANY),
-                UnlessPaysEffect.youMayPay("{R}", new CreateTokenEffect(
-                                1,
-                                "Goblin",
-                                1,
-                                1,
-                                CardColor.RED,
-                                null,
-                                List.of(CardSubtype.GOBLIN),
-                                Set.of(),
-                                Set.of(Keyword.HASTE))).withPrompt("Pay {R} to create a 1/1 red Goblin creature token?"));
+                UnlessPaysEffect.youMayPay("{R}",
+                        CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                                .gainingUntilEndOfTurn(Keyword.HASTE)).withPrompt("Pay {R} to create a 1/1 red Goblin creature token?"));
     }
 }

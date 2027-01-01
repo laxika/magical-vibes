@@ -16,13 +16,12 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "229")
 public class ZahurGlorysPast extends Card {
 
-    private static final CreateTokenEffect TAPPED_ZOMBIE = new CreateTokenEffect(
-            1, "Zombie", 2, 2, CardColor.BLACK, List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(), true);
+    private static final CreateTokenEffect TAPPED_ZOMBIE =
+            CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).tapped();
     private static final CardEffect MAX_SPEED_ZOMBIE = TAPPED_ZOMBIE;
 
     public ZahurGlorysPast() {

@@ -13,16 +13,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLE", collectorNumber = "253")
 public class MatchTheOdds extends Card {
 
     public MatchTheOdds() {
         addSpellEffect(SequenceEffect.of(
-                new CreateTokenEffect("Ally", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.ALLY), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY),
                 new PutCountersEffect(Subjects.createdThisResolution(),
                         CounterType.PLUS_ONE_PLUS_ONE,
                         new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.OPPONENTS))));

@@ -19,16 +19,13 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMC", collectorNumber = "17")
 public class FootChopper extends Card {
 
     public FootChopper() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Ninja", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.NINJA), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.creature("Ninja", 1, 1, CardColor.BLACK, CardSubtype.NINJA)));
         addStaticEffect(new GrantKeywordEffect(Keyword.FLYING, Subjects.attachedCreature()));
         // "Sacrifice it": the equipped creature that dealt the damage (the trigger event's creature); "its power" is its
         // last-known power.

@@ -10,16 +10,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "30")
 public class TeemingDragonstorm extends Card {
 
     public TeemingDragonstorm() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Soldier", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Soldier", 2, 2, CardColor.WHITE, CardSubtype.SOLDIER).withAmount(2));
         addTrigger(Triggers.enters(
                         new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
                         ObjectRelation.YOU_CONTROL),

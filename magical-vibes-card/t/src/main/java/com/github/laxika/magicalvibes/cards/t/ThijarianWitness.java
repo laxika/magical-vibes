@@ -17,6 +17,6 @@ public class ThijarianWitness extends Card {
     public ThijarianWitness() {
         addTrigger(Triggers.creatureDies(new PermanentIsAttackingOrBlockingAlonePredicate(), ObjectRelation.ANOTHER),
                 SequenceEffect.of(ExileCardsEffect.cards(Subjects.triggeringCards()),
-                        CreateTokenEffect.ofClueToken(1)));
+                        CreateTokenEffect.investigate(1)));
     }
 }

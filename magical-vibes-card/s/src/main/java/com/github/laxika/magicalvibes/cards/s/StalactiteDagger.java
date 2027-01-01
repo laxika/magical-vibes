@@ -12,16 +12,14 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "261")
 public class StalactiteDagger extends Card {
 
     public StalactiteDagger() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Shapeshifter", 1, 1, null,
-                List.of(CardSubtype.SHAPESHIFTER), Set.of(Keyword.CHANGELING), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Shapeshifter", 1, 1, CardSubtype.SHAPESHIFTER)
+                        .withKeywords(Keyword.CHANGELING));
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.attachedCreature()));
         addStaticEffect(new GrantAllCreatureTypesToOwnCreaturesEffect(Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{2}"));

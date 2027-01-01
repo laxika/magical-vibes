@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "212")
 public class TeachingsOfTheKirin extends Card {
@@ -24,8 +22,7 @@ public class TeachingsOfTheKirin extends Card {
 
         addTrigger(Triggers.chapter(1),
                 new MillEffect(3, Subjects.you()),
-                new CreateTokenEffect(
-                        "Spirit", 1, 1, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of()));
+                CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT));
         target(TargetFilters.creatureYouControl())
                 .addTrigger(Triggers.chapter(2),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));

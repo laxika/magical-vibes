@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "85")
 public class XerexStrobeKnight extends Card {
@@ -19,10 +18,9 @@ public class XerexStrobeKnight extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new CreateTokenEffect(
-                        1, "Knight", 2, 2, null,
-                        Set.of(CardColor.WHITE, CardColor.BLUE), List.of(CardSubtype.KNIGHT),
-                        Set.of(Keyword.VIGILANCE), Set.of())),
+                List.of(CreateTokenEffect.creature("Knight", 2, 2, List.of(CardColor.WHITE, CardColor.BLUE),
+                        CardSubtype.KNIGHT)
+                        .withKeywords(Keyword.VIGILANCE)),
                 "{T}: Create a 2/2 white and blue Knight creature token with vigilance. Activate only if you've cast two or more spells this turn."
         ).withActivationCondition(
                 Conditions.spellsCastThisTurnAtLeast(2),

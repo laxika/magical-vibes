@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "10E", collectorNumber = "234")
 @CardRegistration(set = "M10", collectorNumber = "157")
@@ -31,9 +30,8 @@ import java.util.Set;
 public class SiegeGangCommander extends Card {
 
     public SiegeGangCommander() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                3,
-                "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(3));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

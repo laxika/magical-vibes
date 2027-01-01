@@ -10,23 +10,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensWithCountersFromControlledCreaturesEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "185")
 public class ExoticPets extends Card {
 
     public ExoticPets() {
-        CreateTokenEffect fish = new CreateTokenEffect(
-                2,
-                "Fish",
-                1,
-                1,
-                CardColor.BLUE,
-                List.of(CardSubtype.FISH),
-                Set.of(),
-                Set.of(),
-                List.of(StaticAbility.of(new CantBeBlockedEffect()))
-        );
+        CreateTokenEffect fish = CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH)
+                .withAmount(2).withAbilities(List.of(StaticAbility.of(new CantBeBlockedEffect())));
 
         addSpellEffect(new CreateTokensWithCountersFromControlledCreaturesEffect(fish));
     }

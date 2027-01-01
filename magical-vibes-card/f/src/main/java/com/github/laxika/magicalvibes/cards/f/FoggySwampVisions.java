@@ -27,7 +27,7 @@ public class FoggySwampVisions extends Card {
                 Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
                         GraveyardSearchScope.ALL_GRAVEYARDS, new XValue()).exactly()));
         addSpellEffect(CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                new CreateTokenCopyOfTargetPermanentEffect()));
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget()));
         addSpellEffect(new SacrificeCreatedPermanentsAtEndStepEffect(true));
     }
 }

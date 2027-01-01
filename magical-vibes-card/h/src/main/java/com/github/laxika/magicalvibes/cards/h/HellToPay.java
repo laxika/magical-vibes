@@ -14,6 +14,6 @@ public class HellToPay extends Card {
     public HellToPay() {
         target(TargetFilters.creature())
                 .addSpellEffect(DealDamageEffect.toTargetCreature(new XValue()))
-                .addSpellEffect(CreateTokenEffect.ofTappedTreasureToken(new EventValue()));
+                .addSpellEffect(CreateTokenEffect.ofTreasureToken(new EventValue()).tapped());
     }
 }

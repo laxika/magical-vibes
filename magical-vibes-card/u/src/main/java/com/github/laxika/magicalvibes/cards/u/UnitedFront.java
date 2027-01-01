@@ -10,15 +10,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "39")
 public class UnitedFront extends Card {
 
     public UnitedFront() {
-        addSpellEffect(new CreateTokenEffect(new XValue(), "Ally", 1, 1,
-                CardColor.WHITE, List.of(CardSubtype.ALLY), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY)
+                .withAmount(new XValue()));
         addSpellEffect(PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()));
     }
 }

@@ -21,7 +21,7 @@ public record CreateTokenWithAttachedCountCountersEffect(
 
     @Override
     public CardType tokenType() {
-        return tokenTemplate.primaryType();
+        return tokenTemplate.profile().type();
     }
 
     @Override

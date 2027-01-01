@@ -41,13 +41,10 @@ public class CreateTokenWithSourceCounterPTEffectHandler implements NormalEffect
         CountersOnLinkedPermanent linkedCounters =
                 new CountersOnLinkedPermanent(create.counterType(), sourceId);
         CreateTokenEffect template = create.tokenTemplate();
-        List<Ability> tokenEffects = new ArrayList<>();
-        if (template.tokenEffects() != null) {
-            tokenEffects.addAll(template.tokenEffects());
-        }
-        tokenEffects.add(StaticAbility.of(new SetPowerToughnessToAmountEffect(linkedCounters, linkedCounters)));
+        List<Ability> abilities = new ArrayList<>(template.profile().abilities());
+        abilities.add(StaticAbility.of(new SetPowerToughnessToAmountEffect(linkedCounters, linkedCounters)));
 
-        var linkedTemplate = template.withTokenEffects(tokenEffects);
+        var linkedTemplate = template.withAbilities(abilities);
         var createdIds = permanentControlSupport.applyCreateToken(
                 gameData, entry.getControllerId(), linkedTemplate, entry.getCard().getSetCode());
         if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {

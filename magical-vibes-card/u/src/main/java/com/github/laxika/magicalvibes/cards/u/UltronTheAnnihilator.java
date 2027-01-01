@@ -15,14 +15,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "668")
 public class UltronTheAnnihilator extends Card {
 
-    private static final CreateTokenEffect ROBOT_TOKEN = new CreateTokenEffect(
-            1, "Robot", 2, 2, null,
-            List.of(CardSubtype.ROBOT, CardSubtype.VILLAIN), Set.of(), Set.of(CardType.ARTIFACT));
+    private static final CreateTokenEffect ROBOT_TOKEN =
+            CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT, CardSubtype.VILLAIN)
+                    .withTypes(CardType.ARTIFACT);
     private static final LoseLifeEffect DRAIN = new LoseLifeEffect(1, Subjects.eachOpponent());
 
     public UltronTheAnnihilator() {

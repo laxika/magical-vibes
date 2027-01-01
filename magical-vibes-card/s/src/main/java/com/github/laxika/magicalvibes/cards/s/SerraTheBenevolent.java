@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.DamageLifeFloorEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeFloorCondition;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "995")
 @CardRegistration(set = "SLD", collectorNumber = "1252")
@@ -33,11 +32,8 @@ public class SerraTheBenevolent extends Card {
         // −3: Create a 4/4 white Angel creature token with flying and vigilance.
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new CreateTokenEffect(
-                        "Angel", 4, 4, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL),
-                        Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING, Keyword.VIGILANCE)),
                 "−3: Create a 4/4 white Angel creature token with flying and vigilance."
         ));
 

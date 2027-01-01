@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "4")
 public class DollmakersShopPorcelainGallery extends Card {
@@ -42,9 +41,8 @@ public class DollmakersShopPorcelainGallery extends Card {
         PermanentAllOfPredicate nonToyCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.TOY))));
-        CreateTokenEffect toyToken = new CreateTokenEffect(
-                1, "Toy", 1, 1, CardColor.WHITE, List.of(CardSubtype.TOY), Set.of(),
-                Set.of(CardType.ARTIFACT));
+        CreateTokenEffect toyToken = CreateTokenEffect.creature("Toy", 1, 1, CardColor.WHITE, CardSubtype.TOY)
+                .withTypes(CardType.ARTIFACT);
         addStaticEffect(new ConditionalEffect(
                 new SourceRoomDoorUnlocked(0),
                 new GrantTriggeredAbilityEffect(

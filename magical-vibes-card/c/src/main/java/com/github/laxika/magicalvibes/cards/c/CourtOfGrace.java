@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1338")
 @CardRegistration(set = "ONC", collectorNumber = "62")
@@ -26,8 +24,7 @@ public class CourtOfGrace extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new ConditionalReplacementEffect(
                 new ControllerIsMonarch(),
                 CreateTokenEffect.whiteSpirit(1),
-                new CreateTokenEffect(
-                        1, "Angel", 4, 4, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of())));
+                CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING)));
     }
 }

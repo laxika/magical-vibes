@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
@@ -23,14 +22,9 @@ import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 public class BoneRattler extends Card {
 
     public BoneRattler() {
-        CreateTokenEffect skeletonToken = new CreateTokenEffect(
-                "Reassembling Skeleton",
-                1,
-                1,
-                CardColor.BLACK,
-                List.of(CardSubtype.SKELETON, CardSubtype.WARRIOR),
-                Set.of(),
-                Set.of());
+        CreateTokenEffect skeletonToken =
+                CreateTokenEffect.creature("Reassembling Skeleton", 1, 1, CardColor.BLACK,
+                        CardSubtype.SKELETON, CardSubtype.WARRIOR);
         ActivatedAbility returnAbility = new ActivatedAbility(
                 false,
                 "{1}{B}",

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
 import com.github.laxika.magicalvibes.model.effect.CanBlockOnlyIfAttackerMatchesPredicateEffect;
@@ -19,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLE", collectorNumber = "98")
 @CardRegistration(set = "TLE", collectorNumber = "182")
@@ -35,14 +33,11 @@ public class WanShiTongAllKnowing extends Card {
 
     private static CreateTokenEffect spiritToken() {
         PermanentPredicate spirit = new PermanentHasSubtypePredicate(CardSubtype.SPIRIT);
-        return new CreateTokenEffect(
-                CardType.CREATURE, 2, "Spirit", 1, 1, null, null,
-                List.of(CardSubtype.SPIRIT), Set.of(), Set.of(), false, false,
-                List.of(
+        return CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT).withAmount(2)
+                .withAbilities(List.of(
                         StaticAbility.of(SequenceEffect.of(
                         new CanBeBlockedOnlyByFilterEffect(spirit, "Spirit creatures"),
                         new CanBlockOnlyIfAttackerMatchesPredicateEffect(spirit, "Spirit creatures")
-                ))),
-                List.of(), false, false, false, 0, Set.of());
+                ))));
     }
 }

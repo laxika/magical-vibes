@@ -35,7 +35,7 @@ public class MechanizedProduction extends Card {
                 )),
                 "Target must be an artifact you control"
         )).addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
-                new CreateTokenCopyOfTargetPermanentEffect().ofAttached(),
+                CreateTokenCopyOfTargetPermanentEffect.ofAttached(),
                 new ConditionalEffect(
                         new ControlsPermanentsWithSameName(8, new PermanentIsArtifactPredicate()),
                         new WinGameEffect())

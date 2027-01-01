@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "92")
 @CardRegistration(set = "MSC", collectorNumber = "413")
@@ -22,7 +20,7 @@ public class RedGhostIntangibleGenius extends Card {
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(2));
         addStaticEffect(new CantBeBlockedEffect());
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new CreateTokenEffect("Ape", 3, 3, CardColor.RED,
-                        List.of(CardSubtype.APE, CardSubtype.VILLAIN), Set.of(Keyword.HASTE), Set.of()));
+                CreateTokenEffect.creature("Ape", 3, 3, CardColor.RED, CardSubtype.APE, CardSubtype.VILLAIN)
+                        .withKeywords(Keyword.HASTE));
     }
 }

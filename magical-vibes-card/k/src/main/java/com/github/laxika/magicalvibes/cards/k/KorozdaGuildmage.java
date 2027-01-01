@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RTR", collectorNumber = "176")
 @CardRegistration(set = "DDJ", collectorNumber = "52")
@@ -58,8 +57,8 @@ public class KorozdaGuildmage extends Card {
                                 false,
                                 false,
                                 true),
-                        new CreateTokenEffect(new XValue(), "Saproling", 1, 1,
-                                CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                                .withAmount(new XValue())
                 ),
                 "{2}{B}{G}, Sacrifice a nontoken creature: Create X 1/1 green Saproling creature tokens, "
                         + "where X is the sacrificed creature's toughness."

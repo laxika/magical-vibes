@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "USG", collectorNumber = "301")
 public class Metrognome extends Card {
@@ -26,7 +25,7 @@ public class Metrognome extends Card {
     }
 
     private static CreateTokenEffect gnomeToken(int amount) {
-        return new CreateTokenEffect(amount, "Gnome", 1, 1, null,
-                List.of(CardSubtype.GNOME), Set.of(), Set.of(CardType.ARTIFACT));
+        return CreateTokenEffect.colorlessCreature("Gnome", 1, 1, CardSubtype.GNOME).withAmount(amount)
+                .withTypes(CardType.ARTIFACT);
     }
 }

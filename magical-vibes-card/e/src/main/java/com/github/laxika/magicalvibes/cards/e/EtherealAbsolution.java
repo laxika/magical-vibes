@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -27,10 +26,10 @@ public class EtherealAbsolution extends Card {
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl()));
         addStaticEffect(new StaticBoostEffect(-1, -1, Subjects.creaturesYourOpponentsControl()));
 
-        CreateTokenEffect spirit = new CreateTokenEffect(
-                1, "Spirit", 1, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.SPIRIT),
-                Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect spirit =
+                CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING);
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{W}{B}",

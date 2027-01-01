@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RTR", collectorNumber = "110")
 @CardRegistration(set = "SLD", collectorNumber = "1273")
@@ -24,7 +22,7 @@ public class UtvaraHellkite extends Card {
         // Whenever a Dragon you control attacks, create a 6/6 red Dragon creature token with flying.
         addTrigger(Triggers.creatureYouControlAttacks()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.DRAGON)),
-                new CreateTokenEffect("Dragon", 6, 6, CardColor.RED, List.of(CardSubtype.DRAGON),
-                        Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Dragon", 6, 6, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING));
     }
 }

@@ -16,15 +16,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "5")
 public class BatColony extends Card {
 
     public BatColony() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new CaveManaSpentToCast(), "Bat", 1, 1, CardColor.BLACK,
-                List.of(CardSubtype.BAT), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Bat", 1, 1, CardColor.BLACK, CardSubtype.BAT)
+                        .withAmount(new CaveManaSpentToCast()).withKeywords(Keyword.FLYING));
 
         target(TargetFilters.creatureYouControl()).addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(

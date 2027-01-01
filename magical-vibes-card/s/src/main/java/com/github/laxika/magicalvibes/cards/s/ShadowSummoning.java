@@ -8,6 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 public class ShadowSummoning extends Card {
 
     public ShadowSummoning() {
-        addSpellEffect(CreateTokenEffect.whiteSpirit(2).withTapped(true));
+        addSpellEffect(CreateTokenEffect.whiteSpirit(2).tapped());
     }
 }

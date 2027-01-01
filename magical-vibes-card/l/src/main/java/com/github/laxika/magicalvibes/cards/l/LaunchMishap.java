@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "FDC", collectorNumber = "65")
@@ -26,8 +25,7 @@ public class LaunchMishap extends Card {
                 "Target must be a creature or planeswalker spell."
         ))
                 .addSpellEffect(new CounterSpellEffect())
-                .addSpellEffect(new CreateTokenEffect(
-                        "Thopter", 1, 1, null,
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)));
+                .addSpellEffect(CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING));
     }
 }

@@ -62,9 +62,8 @@ public class CreateTokenCopyOfEnteringTokenForTargetPlayerEffectHandler implemen
                 gameData,
                 entry,
                 List.of(enteringCard),
-                enteringToken,
                 targetPlayerId,
-                new CreateTokenCopyOfTargetPermanentEffect());
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget());
         if (!targetPlayerId.equals(entry.getControllerId())) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(new DrawCardEffect(1)));
         }

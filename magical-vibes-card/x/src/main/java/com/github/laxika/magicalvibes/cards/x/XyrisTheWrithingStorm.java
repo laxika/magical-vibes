@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMC", collectorNumber = "175")
 @CardRegistration(set = "C20", collectorNumber = "18")
@@ -19,8 +17,7 @@ public class XyrisTheWrithingStorm extends Card {
 
     public XyrisTheWrithingStorm() {
         addTrigger(Triggers.opponentDrawsCardExceptFirstInDrawStep(),
-                new CreateTokenEffect(
-                        "Snake", 1, 1, CardColor.GREEN, List.of(CardSubtype.SNAKE), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Snake", 1, 1, CardColor.GREEN, CardSubtype.SNAKE));
         EventValue damage = new EventValue();
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 new DrawCardEffect(damage, Subjects.allOf(Subjects.you(), Subjects.triggeringPlayer())));

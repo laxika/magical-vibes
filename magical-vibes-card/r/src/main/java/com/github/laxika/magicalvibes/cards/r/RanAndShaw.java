@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.AwardManaUntilEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -32,7 +33,7 @@ public class RanAndShaw extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(new WasCast(true), Conditions.cardsInGraveyardAtLeast(3, dragonOrLesson)))),
-                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().notLegendary());
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().except(CopyExceptions.notLegendary()));
 
         // Firebending 2.
         addTrigger(Triggers.attacks(), new AwardManaUntilEndOfCombatEffect(ManaColor.RED, 2));

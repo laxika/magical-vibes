@@ -16,6 +16,6 @@ public class GoldveinHydra extends Card {
 
     public GoldveinHydra() {
         addStaticEffect(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new XValue()));
-        addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenEffect.ofTappedTreasureToken(new SourcePower()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenEffect.ofTreasureToken(new SourcePower()).tapped());
     }
 }

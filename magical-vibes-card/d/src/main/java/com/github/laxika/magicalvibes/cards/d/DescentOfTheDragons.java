@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DTK", collectorNumber = "133")
 public class DescentOfTheDragons extends Card {
@@ -24,9 +22,8 @@ public class DescentOfTheDragons extends Card {
                 new PermanentIsCreaturePredicate(),
                 "Targets must be creatures"
         ), 0, Integer.MAX_VALUE).addSpellEffect(DestroyTargetPermanentEffect.eachTarget());
-        addSpellEffect(new CreateTokenEffect("Dragon", 4, 4, CardColor.RED,
-                List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of())
-                .withAmount(new AmountThisWay(StepKind.DESTROY).controlledByYou())
-                        .forController(Subjects.eachPlayer()));
+        addSpellEffect(CreateTokenEffect.creature("Dragon", 4, 4, CardColor.RED, CardSubtype.DRAGON)
+                .withAmount(new AmountThisWay(StepKind.DESTROY).controlledByYou()).withKeywords(Keyword.FLYING)
+                .forController(Subjects.eachPlayer()));
     }
 }

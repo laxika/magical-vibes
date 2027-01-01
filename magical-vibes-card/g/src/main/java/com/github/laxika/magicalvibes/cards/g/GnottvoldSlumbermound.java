@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "258")
 public class GnottvoldSlumbermound extends Card {
@@ -31,16 +30,9 @@ public class GnottvoldSlumbermound extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         new DestroyTargetPermanentEffect(new PermanentIsLandPredicate()),
-                        new CreateTokenEffect(
-                                1,
-                                "Troll Warrior",
-                                4,
-                                4,
-                                CardColor.GREEN,
-                                List.of(CardSubtype.TROLL, CardSubtype.WARRIOR),
-                                Set.of(Keyword.TRAMPLE),
-                                Set.of(),
-                                List.of())
+                        CreateTokenEffect.creature("Troll Warrior", 4, 4, CardColor.GREEN,
+                                CardSubtype.TROLL, CardSubtype.WARRIOR)
+                                .withKeywords(Keyword.TRAMPLE)
                 ),
                 "{3}{R}{G}{G}, {T}, Sacrifice Gnottvold Slumbermound: Destroy target land. Create a 4/4 green Troll Warrior creature token with trample."
         ));

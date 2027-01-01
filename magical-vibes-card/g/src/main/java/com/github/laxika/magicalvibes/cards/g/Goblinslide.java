@@ -12,15 +12,14 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KTK", collectorNumber = "109")
 public class Goblinslide extends Card {
 
     public Goblinslide() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                UnlessPaysEffect.youMayPay("{1}", new CreateTokenEffect("Goblin", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.GOBLIN), Set.of(Keyword.HASTE), Set.of())).withPrompt("Pay {1} to create a 1/1 red Goblin creature token with haste?"));
+                UnlessPaysEffect.youMayPay("{1}",
+                        CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                                .withKeywords(Keyword.HASTE)).withPrompt("Pay {1} to create a 1/1 red Goblin creature token with haste?"));
     }
 }

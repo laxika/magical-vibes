@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "632")
 public class NamoraTheSeaQueen extends Card {
@@ -21,8 +20,7 @@ public class NamoraTheSeaQueen extends Card {
                 "{5}{U}",
                 List.of(
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect(2, "Merfolk", 1, 1, CardColor.BLUE,
-                                List.of(CardSubtype.MERFOLK), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Merfolk", 1, 1, CardColor.BLUE, CardSubtype.MERFOLK).withAmount(2)
                 ),
                 "Power-up — {5}{U}: Put a +1/+1 counter on Namora. Create two 1/1 blue Merfolk creature tokens. "
                         + "Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn."

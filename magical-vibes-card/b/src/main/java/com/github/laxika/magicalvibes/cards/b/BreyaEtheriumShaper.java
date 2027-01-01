@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "454")
 @CardRegistration(set = "2XM", collectorNumber = "192")
@@ -32,9 +31,8 @@ public class BreyaEtheriumShaper extends Card {
 
     public BreyaEtheriumShaper() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Thopter", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING),
-                        Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.creature("Thopter", 1, 1, CardColor.BLUE, CardSubtype.THOPTER).withAmount(2)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

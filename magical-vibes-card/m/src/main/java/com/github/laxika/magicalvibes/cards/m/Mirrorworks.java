@@ -14,7 +14,7 @@ public class Mirrorworks extends Card {
 
     public Mirrorworks() {
         addTrigger(Triggers.enters(Triggers.NONTOKEN_ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
-                UnlessPaysEffect.youMayPay("{2}", new CreateTokenCopyOfTargetPermanentEffect().ofTriggeringPermanent())
+                UnlessPaysEffect.youMayPay("{2}", CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent())
                         .withPrompt("Pay {2} to create a token that's a copy of that artifact?"));
     }
 }

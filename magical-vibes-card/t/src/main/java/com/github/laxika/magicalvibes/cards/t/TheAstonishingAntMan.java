@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "204")
 public class TheAstonishingAntMan extends Card {
@@ -27,8 +26,8 @@ public class TheAstonishingAntMan extends Card {
                 "{2}{G}",
                 List.of(
                         new RemoveXCountersFromSourceCost(CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect(new XValue(), "Insect", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.INSECT), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT)
+                                .withAmount(new XValue())
                 ),
                 "{2}{G}, {T}, Remove any number of +1/+1 counters from The Astonishing Ant-Man: "
                         + "Create that many 1/1 green Insect creature tokens."

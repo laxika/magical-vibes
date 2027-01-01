@@ -25,15 +25,12 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "176")
 public class TheHuntsmansRedemption extends Card {
 
     public TheHuntsmansRedemption() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                "Beast", 3, 3, CardColor.GREEN,
-                List.of(CardSubtype.BEAST), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST));
 
         addTrigger(Triggers.chapter(2), new MayEffect(
                 SequenceEffect.of(

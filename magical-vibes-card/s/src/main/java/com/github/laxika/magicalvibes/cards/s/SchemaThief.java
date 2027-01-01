@@ -22,6 +22,6 @@ public class SchemaThief extends Card {
                         new PermanentControlledByDefendingPlayerPredicate())),
                 "Target must be an artifact that player controls"))
                 .addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                        new CreateTokenCopyOfTargetPermanentEffect());
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

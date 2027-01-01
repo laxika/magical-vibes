@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsModifiedPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "145")
 public class GoroGoroDiscipleOfRyusei extends Card {
@@ -31,10 +30,9 @@ public class GoroGoroDiscipleOfRyusei extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}{R}{R}",
-                List.of(new CreateTokenEffect(
-                        "Dragon Spirit", 5, 5, CardColor.RED,
-                        List.of(CardSubtype.DRAGON, CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Dragon Spirit", 5, 5, CardColor.RED,
+                        CardSubtype.DRAGON, CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING)),
                 "{3}{R}{R}: Create a 5/5 red Dragon Spirit creature token with flying. Activate only if you control an attacking modified creature."
         ).withRequiredControlledPermanents(
                 new PermanentAllOfPredicate(List.of(

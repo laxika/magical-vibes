@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
@@ -29,11 +28,8 @@ public class MabelHeirToCragflame extends Card {
                 StaticAbility.of(new StaticBoostEffect(1, 1,
                         Set.of(Keyword.VIGILANCE, Keyword.TRAMPLE, Keyword.HASTE),
                         Subjects.attachedCreature())));
-        CreateTokenEffect cragflame = new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Cragflame", 0, 0,
-                null, null, List.of(CardSubtype.EQUIPMENT), Set.of(), Set.of(),
-                false, false, cragflameEffects, List.of(new EquipActivatedAbility("{2}")),
-                false, false, true, 0, Set.of());
+        CreateTokenEffect cragflame = CreateTokenEffect.artifact("Cragflame", CardSubtype.EQUIPMENT).legendary()
+                .withAbilities(cragflameEffects).withActivatedAbilities(List.of(new EquipActivatedAbility("{2}")));
         addTrigger(Triggers.enters(ObjectRelation.THIS), cragflame);
     }
 }

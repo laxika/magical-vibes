@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "6")
 @CardRegistration(set = "MOM", collectorNumber = "320")
@@ -33,16 +32,8 @@ public class ArchangelElspeth extends Card {
     public ArchangelElspeth() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect(
-                        1,
-                        "Soldier",
-                        1,
-                        1,
-                        CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER),
-                        Set.of(Keyword.LIFELINK),
-                        Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                        .withKeywords(Keyword.LIFELINK)),
                 "+1: Create a 1/1 white Soldier creature token with lifelink."
         ));
 

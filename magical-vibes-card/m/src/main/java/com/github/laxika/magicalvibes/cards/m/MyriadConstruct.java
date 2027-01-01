@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "246")
 public class MyriadConstruct extends Card {
@@ -37,9 +36,8 @@ public class MyriadConstruct extends Card {
         addStaticEffect(new ConditionalEffect(new Kicked(),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE,
                         new PermanentCount(nonbasicLand, CountScope.OPPONENTS))));
-        addTrigger(Triggers.becomesTargetOfSpell(), new SacrificeSelfEffect(), new CreateTokenEffect(
-                CardType.CREATURE, new SourcePower(), "Construct", 1, 1, null, null,
-                List.of(CardSubtype.CONSTRUCT), Set.of(), Set.of(CardType.ARTIFACT),
-                false, false, List.of(), List.of(), false, false, false, 0, Set.of()));
+        addTrigger(Triggers.becomesTargetOfSpell(), new SacrificeSelfEffect(),
+                CreateTokenEffect.colorlessCreature("Construct", 1, 1, CardSubtype.CONSTRUCT)
+                        .withAmount(new SourcePower()).withTypes(CardType.ARTIFACT));
     }
 }

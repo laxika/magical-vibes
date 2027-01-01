@@ -13,17 +13,14 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "150")
 @CardRegistration(set = "WOE", collectorNumber = "353")
 public class SongOfTotentanz extends Card {
 
     public SongOfTotentanz() {
-        addSpellEffect(new CreateTokenEffect(
-                new XValue(), "Rat", 1, 1, CardColor.BLACK,
-                List.of(CardSubtype.RAT), Set.of(), Set.of())
-                .withTokenEffects(List.of(StaticAbility.of(new CantBlockEffect()))));
+        addSpellEffect(CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                .withAmount(new XValue()).withAbilities(List.of(StaticAbility.of(new CantBlockEffect()))));
         addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl()));
     }
 }

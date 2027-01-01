@@ -1,27 +1,26 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.TokenProfile;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ApplejackFamilyGatheringEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /** Resolves Applejack's choice of an owned outside-the-game toy. */
@@ -65,28 +64,17 @@ public class ApplejackFamilyGatheringEffectHandler implements NormalEffectHandle
         if (horn) {
             followUps.add(new ScryEffect(2));
         } else if (!wings) {
-            followUps.add(foodToken());
+            followUps.add(CreateTokenEffect.ofFoodToken(1));
         }
         entry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, followUps);
     }
 
     private static CreateTokenEffect toyToken(Card toy, boolean wings) {
-        Set<CardColor> colors = toy.getColors() == null ? Set.of() : Set.copyOf(toy.getColors());
-        List<CardSubtype> subtypes = toy.getSubtypes() == null ? List.of() : List.copyOf(toy.getSubtypes());
-        Set<Keyword> keywords = wings ? Set.of(Keyword.FLYING) : Set.of();
-        return new CreateTokenEffect(1, toy.getName(), 2, 2, toy.getColor(), colors,
-                subtypes, keywords, Set.of());
-    }
-
-    private static CreateTokenEffect foodToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Food", List.of(CardSubtype.FOOD), List.of(
-                new ActivatedAbility(
-                        true,
-                        "{2}",
-                        List.of(new SacrificeSelfCost(), new GainLifeEffect(3)),
-                        "{2}, {T}, Sacrifice this token: You gain 3 life."
-                )
-        ));
+        List<CardColor> colors = toy.getColors() == null ? List.of() : toy.getColors();
+        List<CardSubtype> subtypes = toy.getSubtypes() == null ? List.of() : toy.getSubtypes();
+        CreateTokenEffect token = CreateTokenEffect.of(TokenProfile.of(CardType.CREATURE, toy.getName(), new Fixed(2),
+                new Fixed(2), colors, subtypes));
+        return wings ? token.withKeywords(Keyword.FLYING) : token;
     }
 
     private static boolean hasWings(Card card) {

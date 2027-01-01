@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndStepEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALL", collectorNumber = "43")
 @CardRegistration(set = "CST", collectorNumber = "21")
@@ -26,12 +25,9 @@ public class BalduvianDead extends Card {
                 "{2}{R}",
                 List.of(
                         ExileCardsFromGraveyardCost.one(CardType.CREATURE),
-                        new CreateTokenEffect(
-                                1, "Graveborn", 3, 1,
-                                CardColor.BLACK, Set.of(CardColor.BLACK, CardColor.RED),
-                                List.of(CardSubtype.GRAVEBORN),
-                                Set.of(Keyword.HASTE), Set.of()
-                        ),
+                        CreateTokenEffect.creature("Graveborn", 3, 1, List.of(CardColor.BLACK, CardColor.RED),
+                                CardSubtype.GRAVEBORN)
+                                .withKeywords(Keyword.HASTE),
                         new SacrificeCreatedPermanentsAtEndStepEffect()
                 ),
                 "{2}{R}, Exile a creature card from your graveyard: Create a 3/1 black and red Graveborn "

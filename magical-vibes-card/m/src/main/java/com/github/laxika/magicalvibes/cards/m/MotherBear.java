@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "171")
 public class MotherBear extends Card {
@@ -22,8 +21,7 @@ public class MotherBear extends Card {
                 "{3}{G}{G}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new CreateTokenEffect(2, "Bear", 2, 2, CardColor.GREEN,
-                                List.of(CardSubtype.BEAR), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR).withAmount(2)
                 ),
                 "{3}{G}{G}, Exile this card from your graveyard: Create two 2/2 green Bear creature "
                         + "tokens. Activate only as a sorcery.",

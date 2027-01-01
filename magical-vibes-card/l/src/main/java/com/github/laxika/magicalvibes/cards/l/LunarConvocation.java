@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "223")
 public class LunarConvocation extends Card {
@@ -34,8 +33,7 @@ public class LunarConvocation extends Card {
                                         Conditions.gainedLifeThisTurn(),
                                         Conditions.lostLifeThisTurn()
                                 ))),
-                new CreateTokenEffect("Bat", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.BAT), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Bat", 1, 1, CardColor.BLACK, CardSubtype.BAT).withKeywords(Keyword.FLYING));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

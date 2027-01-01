@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.AttackedTargetIsOpponent;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
@@ -22,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "9")
 public class ScrivTheObligator extends Card {
@@ -36,30 +34,13 @@ public class ScrivTheObligator extends Card {
     }
 
     private static CreateTokenEffect contractToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Contract",
-                0,
-                0,
-                CardColor.WHITE,
-                null,
-                List.of(CardSubtype.AURA),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Contract", List.of(CardColor.WHITE),
+                CardSubtype.AURA)
+                .withAbilities(List.of(
                         new TriggeredAbility(Triggers.attacks(), SequenceEffect.of(
                         new ConditionalEffect(new AttackedTargetIsOpponent(),
                                 BoostEffect.of(Subjects.triggering(), 2, 0)),
                         new ConditionalEffect(new NotCondition(new AttackedTargetIsOpponent()),
-                                new LoseLifeEffect(2, Subjects.controllerOf(Subjects.triggering())))))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.<Keyword>of());
+                                new LoseLifeEffect(2, Subjects.controllerOf(Subjects.triggering())))))));
     }
 }

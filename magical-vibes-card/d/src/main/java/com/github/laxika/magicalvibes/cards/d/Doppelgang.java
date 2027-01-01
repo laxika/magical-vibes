@@ -12,6 +12,6 @@ public class Doppelgang extends Card {
 
     public Doppelgang() {
         targetExactlyX(TargetFilters.permanent(), Integer.MAX_VALUE)
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect(new XValue()));
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget().withAmount(new XValue()));
     }
 }

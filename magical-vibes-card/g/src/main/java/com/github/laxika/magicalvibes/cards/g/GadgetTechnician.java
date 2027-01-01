@@ -9,16 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "204")
 public class GadgetTechnician extends Card {
 
     public GadgetTechnician() {
-        CreateTokenEffect thopter = new CreateTokenEffect(
-                "Thopter", 1, 1, null,
-                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect thopter = CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING);
         addTrigger(Triggers.enters(ObjectRelation.THIS), thopter);
         addMorph("{U/R}{U/R}");
         addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS), thopter);

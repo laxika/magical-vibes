@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "456")
 public class MegaFlare extends Card {
@@ -23,8 +21,8 @@ public class MegaFlare extends Card {
     public MegaFlare() {
         addStaticEffect(new KickerEffect("{3}{R}{R}"));
         addSpellEffect(new ConditionalEffect(new Kicked(),
-                new CreateTokenEffect("Dragon", 6, 6, CardColor.RED, List.of(CardSubtype.DRAGON),
-                        Set.of(Keyword.FLYING), Set.of())));
+                CreateTokenEffect.creature("Dragon", 6, 6, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING)));
 
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
         target(TargetFilters.creatureAnOpponentControls(), 0, 99)

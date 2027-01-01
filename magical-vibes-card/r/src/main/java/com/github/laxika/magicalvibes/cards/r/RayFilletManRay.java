@@ -21,11 +21,8 @@ import java.util.List;
 public class RayFilletManRay extends Card {
 
     public RayFilletManRay() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofArtifactToken(
-                1,
-                "Mutagen",
-                List.of(CardSubtype.MUTAGEN),
-                List.of(new ActivatedAbility(
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.artifact("Mutagen", CardSubtype.MUTAGEN)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         "{1}",
                         List.of(

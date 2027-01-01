@@ -695,11 +695,8 @@ public class GraveyardReturnSupport {
     public void createIntrudeThopter(GameData gameData, StackEntry entry, int counters) {
         List<UUID> before = new ArrayList<>(entry.getCreatedPermanentIds());
         createTokenEffectHandler.resolve(gameData, entry,
-                new CreateTokenEffect(
-                        CardType.CREATURE, 1, "Thopter", 0, 0, null, Set.of(),
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT),
-                        false, false, List.of(), List.of(), false, false, false,
-                        0, Set.of(), Set.of()));
+                CreateTokenEffect.colorlessCreature("Thopter", 0, 0, CardSubtype.THOPTER).withTypes(CardType.ARTIFACT)
+                        .withKeywords(Keyword.FLYING));
         if (counters <= 0) {
             return;
         }

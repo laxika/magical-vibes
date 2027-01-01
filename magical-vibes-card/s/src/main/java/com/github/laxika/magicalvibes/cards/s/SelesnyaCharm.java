@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastPredicat
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RTR", collectorNumber = "194")
 @CardRegistration(set = "GK1", collectorNumber = "117")
@@ -50,9 +49,8 @@ public class SelesnyaCharm extends Card {
                                 "Target must be a creature with power 5 or greater.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 2/2 white Knight creature token with vigilance",
-                        new CreateTokenEffect(
-                                "Knight", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.KNIGHT), Set.of(Keyword.VIGILANCE), Set.of()))
+                        CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                                .withKeywords(Keyword.VIGILANCE))
         )));
     }
 }

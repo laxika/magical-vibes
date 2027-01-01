@@ -8,15 +8,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "4")
 public class BeskirShieldmate extends Card {
 
     public BeskirShieldmate() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Human Warrior", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.HUMAN, CardSubtype.WARRIOR), Set.of(), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Human Warrior", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.WARRIOR));
     }
 }

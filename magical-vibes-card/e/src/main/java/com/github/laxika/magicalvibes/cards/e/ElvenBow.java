@@ -17,16 +17,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "166")
 public class ElvenBow extends Card {
 
     public ElvenBow() {
-        CreateTokenEffect elfWarrior = new CreateTokenEffect(
-                "Elf Warrior", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of());
+        CreateTokenEffect elfWarrior =
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 UnlessPaysEffect.youMayPay("{2}", SequenceEffect.of(elfWarrior,
                                 AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source()))).withPrompt("Pay {2} to create an Elf Warrior token and attach Elven Bow to it?"));

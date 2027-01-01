@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M13", collectorNumber = "193")
 @CardRegistration(set = "C19", collectorNumber = "185")
@@ -27,9 +25,7 @@ public class Thragtusk extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new GainLifeEffect(5));
 
         // When this creature leaves the battlefield, create a 3/3 green Beast creature token.
-        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Beast", 3, 3, CardColor.GREEN, List.of(CardSubtype.BEAST),
-                Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST));
     }
 }

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "M21", collectorNumber = "208")
@@ -25,7 +24,6 @@ public class SporewebWeaver extends Card {
         // creature token.
         addTrigger(Triggers.dealtDamage(), SequenceEffect.of(
                 new GainLifeEffect(1),
-                new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SAPROLING), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)));
     }
 }

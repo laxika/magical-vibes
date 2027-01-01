@@ -12,16 +12,14 @@ import com.github.laxika.magicalvibes.model.effect.RollTwoDiceChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFC", collectorNumber = "43")
 public class WildEndeavor extends Card {
 
     public WildEndeavor() {
         addSpellEffect(new RollTwoDiceChooseOneEffect(4));
-        addSpellEffect(new CreateTokenEffect(new XValue(), "Beast", 3, 3, CardColor.GREEN,
-                List.of(CardSubtype.BEAST), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST)
+                .withAmount(new XValue()));
         addSpellEffect(new SearchLibraryEffect(new EventValue(), CardPredicateUtils.basicLand(),
                 LibrarySearchDestination.BATTLEFIELD_TAPPED));
     }

@@ -35,16 +35,8 @@ public class WildRoads extends Card {
                 "{1}{G}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                1,
-                                "Pilot",
-                                1,
-                                1,
-                                null,
-                                List.of(CardSubtype.PILOT),
-                                Set.of(),
-                                Set.of(),
-                                List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2))))
+                        CreateTokenEffect.colorlessCreature("Pilot", 1, 1, CardSubtype.PILOT)
+                                .withAbilities(List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2))))
                 ),
                 "{1}{G}, {T}, Sacrifice this land: Create a 1/1 colorless Pilot creature token with "
                         + "\"This token saddles Mounts and crews Vehicles as though its power were 2 greater.\" "

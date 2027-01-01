@@ -71,9 +71,8 @@ public class CreateTokenCopiesOfAttachedAurasAndEquipmentEffectHandler implement
                 gameData,
                 entry,
                 attached.stream().map(Permanent::getCard).toList(),
-                source,
                 entry.getControllerId(),
-                new CreateTokenCopyOfTargetPermanentEffect(),
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                 Collections.nCopies(attached.size(), host),
                 (game, tokens) -> attachCopies(game, tokens, hostId));
     }

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AKH", collectorNumber = "233")
 @CardRegistration(set = "AKR", collectorNumber = "277")
@@ -32,7 +31,7 @@ public class OketrasMonument extends Card {
 
         // Whenever you cast a creature spell, create a 1/1 white Warrior creature token with vigilance.
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.CREATURE)),
-                new CreateTokenEffect(1, "Warrior", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.WARRIOR), Set.of(Keyword.VIGILANCE), Set.of()));
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR)
+                        .withKeywords(Keyword.VIGILANCE));
     }
 }

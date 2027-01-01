@@ -18,6 +18,6 @@ public class DonatelloGadgetMaster extends Card {
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentIsArtifactPredicate(), "Target must be an artifact you control"
         )).addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new CreateTokenCopyOfTargetPermanentEffect());
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

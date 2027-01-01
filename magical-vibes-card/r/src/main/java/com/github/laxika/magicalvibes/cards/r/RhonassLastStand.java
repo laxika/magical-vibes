@@ -9,16 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOU", collectorNumber = "132")
 public class RhonassLastStand extends Card {
 
     public RhonassLastStand() {
         // Create a 5/4 green Snake creature token.
-        addSpellEffect(new CreateTokenEffect("Snake", 5, 4, CardColor.GREEN,
-                List.of(CardSubtype.SNAKE), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Snake", 5, 4, CardColor.GREEN, CardSubtype.SNAKE));
 
         // Lands you control don't untap during your next untap step.
         // The lands are matched at untap time, so lands entering later are also held (CR 611.2c).

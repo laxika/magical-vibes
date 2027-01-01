@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "142")
 @CardRegistration(set = "TMT", collectorNumber = "220")
@@ -37,8 +36,7 @@ public class DarkLeoShredder extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.creaturesYouControl(), attackingNinjas));
 
         addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
-                new CreateTokenEffect("Ninja", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.NINJA), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Ninja", 1, 1, CardColor.BLACK, CardSubtype.NINJA),
                 new ConditionalEffect(
                         Conditions.controlsAtLeast(5, new PermanentHasSubtypePredicate(CardSubtype.NINJA)),
                         new LoseLifeEffect(new HalvedRoundedUp(new TargetPlayerLifeTotal()),

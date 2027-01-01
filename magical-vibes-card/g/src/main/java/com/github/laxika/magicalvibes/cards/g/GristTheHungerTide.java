@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "977")
 @CardRegistration(set = "SLD", collectorNumber = "1417")
@@ -42,9 +41,9 @@ public class GristTheHungerTide extends Card {
         addStaticEffect(new BecomeCreatureOutsideBattlefieldEffect(
                 1, 1, List.of(CardSubtype.INSECT)));
 
-        CreateTokenEffect insectToken = new CreateTokenEffect(
-                1, "Insect", 1, 1, CardColor.BLACK,
-                Set.of(CardColor.BLACK, CardColor.GREEN), List.of(CardSubtype.INSECT));
+        CreateTokenEffect insectToken =
+                CreateTokenEffect.creature("Insect", 1, 1, List.of(CardColor.BLACK, CardColor.GREEN),
+                        CardSubtype.INSECT);
         addActivatedAbility(new ActivatedAbility(
                 +1,
                 List.of(new CreateTokenThenMillControllerAndRepeatIfMilledEffect(

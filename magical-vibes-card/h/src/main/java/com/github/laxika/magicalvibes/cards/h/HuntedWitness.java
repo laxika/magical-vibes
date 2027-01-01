@@ -9,16 +9,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "15")
 public class HuntedWitness extends Card {
 
     public HuntedWitness() {
         // When this creature dies, create a 1/1 white Soldier creature token with lifelink.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SOLDIER), Set.of(Keyword.LIFELINK), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                        .withKeywords(Keyword.LIFELINK));
     }
 }

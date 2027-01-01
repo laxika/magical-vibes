@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "1")
 @CardRegistration(set = "LTC", collectorNumber = "81")
@@ -30,10 +28,9 @@ public class OwynShieldmaiden extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.anotherPermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.HUMAN))),
                 SequenceEffect.of(
-                        new CreateTokenEffect(
-                                2, "Human Knight", 2, 2, CardColor.RED,
-                                List.of(CardSubtype.HUMAN, CardSubtype.KNIGHT),
-                                Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of()),
+                        CreateTokenEffect.creature("Human Knight", 2, 2, CardColor.RED,
+                                CardSubtype.HUMAN, CardSubtype.KNIGHT)
+                                .withAmount(2).withKeywords(Keyword.TRAMPLE, Keyword.HASTE),
                         new ConditionalEffect(
                                 Conditions.controlsAtLeast(6, new PermanentHasSubtypePredicate(CardSubtype.HUMAN)),
                                 new DrawCardEffect())));

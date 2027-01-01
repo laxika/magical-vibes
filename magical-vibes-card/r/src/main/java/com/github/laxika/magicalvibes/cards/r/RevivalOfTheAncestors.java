@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -26,9 +25,8 @@ public class RevivalOfTheAncestors extends Card {
 
     public RevivalOfTheAncestors() {
         // Chapter I: three 1/1 white Spirit tokens, without flying (unlike CreateTokenEffect.whiteSpirit).
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(CardType.CREATURE, 3, "Spirit", 1, 1,
-                CardColor.WHITE, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of(), false, false,
-                List.of(), List.of(), false, false, false, 0, Set.of()));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                .withAmount(3));
         target(TargetFilters.creatureYouControl(), 1, 3)
                 .addTrigger(Triggers.chapter(2),
                         DistributeCountersAmongTargetsEffect.chosenAmongTargetCreatures(

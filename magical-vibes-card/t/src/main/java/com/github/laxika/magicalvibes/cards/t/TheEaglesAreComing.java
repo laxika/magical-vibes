@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "12")
 public class TheEaglesAreComing extends Card {
@@ -32,9 +31,9 @@ public class TheEaglesAreComing extends Card {
         targetWhenKicked(creatureYouOwn, 1, 1, 0, 99)
                 .addSpellEffect(ReturnToHandEffect.target())
                 .addSpellEffect(new ConditionalEffect(HappenedThisWay.returned(),
-                        RegisterDelayedCreateTokenAtNextUpkeepEffect.atAnyPlayerNextUpkeep(new CreateTokenEffect(
-                                new AmountThisWay(StepKind.RETURN), "Bird Soldier", 4, 4, CardColor.WHITE,
-                                List.of(CardSubtype.BIRD, CardSubtype.SOLDIER),
-                                Set.of(Keyword.FLYING), Set.of()))));
+                        RegisterDelayedCreateTokenAtNextUpkeepEffect.atAnyPlayerNextUpkeep(
+                                CreateTokenEffect.creature("Bird Soldier", 4, 4, CardColor.WHITE,
+                                        CardSubtype.BIRD, CardSubtype.SOLDIER)
+                                        .withAmount(new AmountThisWay(StepKind.RETURN)).withKeywords(Keyword.FLYING))));
     }
 }

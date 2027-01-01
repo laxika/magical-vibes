@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "11")
 public class TheEternalWanderer extends Card {
@@ -47,15 +46,8 @@ public class TheEternalWanderer extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new CreateTokenEffect(
-                        1,
-                        "Samurai",
-                        2,
-                        2,
-                        CardColor.WHITE,
-                        List.of(CardSubtype.SAMURAI),
-                        Set.of(Keyword.DOUBLE_STRIKE),
-                        Set.of())),
+                List.of(CreateTokenEffect.creature("Samurai", 2, 2, CardColor.WHITE, CardSubtype.SAMURAI)
+                        .withKeywords(Keyword.DOUBLE_STRIKE)),
                 "0: Create a 2/2 white Samurai creature token with double strike."));
 
         addActivatedAbility(new ActivatedAbility(

@@ -9,6 +9,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class MalcolmTheEyes extends Card {
 
     public MalcolmTheEyes() {
-        addTrigger(Triggers.youCastSpell().nthThisTurn(2), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.youCastSpell().nthThisTurn(2), CreateTokenEffect.investigate(1));
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
@@ -13,18 +12,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "196")
 public class WhiteTigerAvaAyala extends Card {
 
     public WhiteTigerAvaAyala() {
-        CreateTokenEffect tigerGod = new CreateTokenEffect(
-                CardType.CREATURE, 1, "The Tiger God", 4, 4,
-                CardColor.GREEN, null, List.of(CardSubtype.CAT, CardSubtype.GOD), Set.of(), Set.of(),
-                false, false,
-                List.of(StaticAbility.of(BlockerCountRestrictionEffect.atMost(1))), List.of(),
-                false, false, true, 0, Set.of());
+        CreateTokenEffect tigerGod =
+                CreateTokenEffect.creature("The Tiger God", 4, 4, CardColor.GREEN, CardSubtype.CAT, CardSubtype.GOD)
+                        .legendary().withAbilities(List.of(StaticAbility.of(BlockerCountRestrictionEffect.atMost(1))));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

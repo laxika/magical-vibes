@@ -43,7 +43,7 @@ public class CourtOfVantress extends Card {
                                 new ConditionalReplacementEffect(
                                         new ControllerIsMonarch(),
                                         BecomeCopyOfSubjectEffect.of(Subjects.target()).keepingThisAbility(),
-                                        new CreateTokenCopyOfTargetPermanentEffect()),
+                                        CreateTokenCopyOfTargetPermanentEffect.ofTarget()),
                         "Use Court of Vantress's upkeep ability?"));
     }
 }

@@ -13,18 +13,16 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "216")
 public class GuardianOfCloverdell extends Card {
 
     public GuardianOfCloverdell() {
         // When this creature enters, create three 1/1 white Kithkin Soldier creature tokens.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                3, "Kithkin Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.KITHKIN, CardSubtype.SOLDIER),
-                Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Kithkin Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.KITHKIN, CardSubtype.SOLDIER)
+                        .withAmount(3));
 
         // {G}, Sacrifice a Kithkin: You gain 1 life.
         addActivatedAbility(new ActivatedAbility(

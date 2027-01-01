@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M19", collectorNumber = "247")
 public class TransmogrifyingWand extends Card {
@@ -28,8 +27,8 @@ public class TransmogrifyingWand extends Card {
                 "{1}",
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.CHARGE),
-                        new DestroyTargetPermanentEffect(false, new CreateTokenEffect(
-                                "Ox", 2, 4, CardColor.WHITE, List.of(CardSubtype.OX), Set.of(), Set.of()))
+                        new DestroyTargetPermanentEffect(false,
+                                CreateTokenEffect.creature("Ox", 2, 4, CardColor.WHITE, CardSubtype.OX))
                 ),
                 "{1}, {T}, Remove a charge counter from this artifact: Destroy target creature. Its controller creates a 2/4 white Ox creature token. Activate only as a sorcery.",
                 TargetFilters.creature(),

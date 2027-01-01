@@ -21,6 +21,6 @@ public class AprilONeilLiveOnTheScene extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.NINJA),
                 new PermanentHasSubtypePredicate(CardSubtype.TURTLE)));
         addTrigger(Triggers.enters(mutantNinjaOrTurtle, ObjectRelation.YOU_CONTROL),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "220")
 @CardRegistration(set = "SOC", collectorNumber = "326")
@@ -25,8 +24,8 @@ public class QuintoriusFieldHistorian extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.SPIRIT)));
 
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(null, ObjectRelation.YOU_OWN)),
-                TriggerOptions.ONE_OR_MORE, new CreateTokenEffect(
-                "Spirit", 3, 2, CardColor.RED, Set.of(CardColor.RED, CardColor.WHITE),
-                List.of(CardSubtype.SPIRIT)));
+                TriggerOptions.ONE_OR_MORE,
+                        CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE),
+                                CardSubtype.SPIRIT));
     }
 }

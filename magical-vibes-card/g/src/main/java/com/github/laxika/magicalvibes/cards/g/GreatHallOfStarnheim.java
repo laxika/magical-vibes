@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "259")
 public class GreatHallOfStarnheim extends Card {
@@ -32,10 +31,9 @@ public class GreatHallOfStarnheim extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "Sacrifice a creature"),
-                        new CreateTokenEffect(
-                                "Angel Warrior", 4, 4, CardColor.WHITE,
-                                List.of(CardSubtype.ANGEL, CardSubtype.WARRIOR),
-                                Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of())
+                        CreateTokenEffect.creature("Angel Warrior", 4, 4, CardColor.WHITE,
+                                CardSubtype.ANGEL, CardSubtype.WARRIOR)
+                                .withKeywords(Keyword.FLYING, Keyword.VIGILANCE)
                 ),
                 "{W}{W}{B}, {T}, Sacrifice this land and a creature you control: Create a 4/4 white Angel Warrior creature token with flying and vigilance. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

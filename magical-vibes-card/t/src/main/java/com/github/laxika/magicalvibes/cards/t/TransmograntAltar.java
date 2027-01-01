@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "124")
 public class TransmograntAltar extends Card {
@@ -30,8 +29,8 @@ public class TransmograntAltar extends Card {
                 "{2}",
                 List.of(
                         SacrificePermanentCost.creature(),
-                        new CreateTokenEffect("Zombie", 3, 3, null,
-                                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Zombie", 3, 3, CardSubtype.ZOMBIE)
+                                .withTypes(CardType.ARTIFACT)
                 ),
                 "{2}, {T}, Sacrifice a creature: Create a 3/3 colorless Zombie artifact creature token. "
                         + "Activate only as a sorcery.",

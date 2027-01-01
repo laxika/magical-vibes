@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MBS", collectorNumber = "140")
 @CardRegistration(set = "DDU", collectorNumber = "63")
@@ -33,8 +31,7 @@ public class ThopterAssembly extends Card {
                         Conditions.controlsNoOther(new PermanentHasSubtypePredicate(CardSubtype.THOPTER))),
                 SequenceEffect.of(
                         ReturnToHandEffect.self(),
-                        new CreateTokenEffect(5, "Thopter", 1, 1,
-                                null, List.of(CardSubtype.THOPTER),
-                                Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT))));
+                        CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withAmount(5)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)));
     }
 }

@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -32,9 +31,7 @@ public class HowlpackAlpha extends Card {
 
         // At the beginning of your end step, create a 2/2 green Wolf creature token.
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                new CreateTokenEffect("Wolf", 2, 2,
-                        CardColor.GREEN, List.of(CardSubtype.WOLF),
-                        Set.of(), Set.of()));
+                CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF));
 
         // At the beginning of each upkeep, if a player cast two or more spells last turn, transform Howlpack Alpha.
         addTrigger(Triggers.upkeep(ActivePlayer.ANY),

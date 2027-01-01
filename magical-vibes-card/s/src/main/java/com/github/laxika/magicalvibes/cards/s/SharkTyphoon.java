@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "IKO", collectorNumber = "67")
 @CardRegistration(set = "SLC", collectorNumber = "2020")
@@ -23,15 +21,15 @@ import java.util.Set;
 public class SharkTyphoon extends Card {
 
     public SharkTyphoon() {
-        CreateTokenEffect castShark = new CreateTokenEffect(
-                "Shark", new TargetSpellManaValue(), new TargetSpellManaValue(), CardColor.BLUE,
-                List.of(CardSubtype.SHARK), Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect castShark =
+                CreateTokenEffect.creature("Shark", new TargetSpellManaValue(), CardColor.BLUE, CardSubtype.SHARK)
+                        .withKeywords(Keyword.FLYING);
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                 castShark);
 
-        CreateTokenEffect cyclingShark = new CreateTokenEffect(
-                "Shark", new XValue(), new XValue(), CardColor.BLUE,
-                List.of(CardSubtype.SHARK), Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect cyclingShark =
+                CreateTokenEffect.creature("Shark", new XValue(), CardColor.BLUE, CardSubtype.SHARK)
+                        .withKeywords(Keyword.FLYING);
         addTrigger(Triggers.youCycleThisCard(), cyclingShark);
         addCycling("{X}{1}{U}");
     }

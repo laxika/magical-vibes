@@ -13,15 +13,14 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "121")
 public class LivingHistory extends Card {
 
     public LivingHistory() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Spirit", 2, 2, CardColor.RED, Set.of(CardColor.RED, CardColor.WHITE),
-                List.of(CardSubtype.SPIRIT), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spirit", 2, 2, List.of(CardColor.RED, CardColor.WHITE),
+                        CardSubtype.SPIRIT));
 
         target(TargetFilters.attackingCreature()).addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsLeftGraveyardThisTurnAtLeast(1)),

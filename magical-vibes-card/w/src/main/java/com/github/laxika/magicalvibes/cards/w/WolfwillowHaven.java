@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "205")
 @CardRegistration(set = "THB", collectorNumber = "357")
@@ -32,8 +31,7 @@ public class WolfwillowHaven extends Card {
                 "{4}{G}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect("Wolf", 2, 2, CardColor.GREEN,
-                                List.of(CardSubtype.WOLF), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF)
                 ),
                 "{4}{G}, Sacrifice this Aura: Create a 2/2 green Wolf creature token. Activate only during your turn.",
                 ActivationTimingRestriction.ONLY_DURING_YOUR_TURN

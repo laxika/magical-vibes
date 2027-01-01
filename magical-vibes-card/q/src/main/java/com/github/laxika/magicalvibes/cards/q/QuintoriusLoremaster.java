@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "250")
 @CardRegistration(set = "MOM", collectorNumber = "314")
@@ -32,9 +31,8 @@ public class QuintoriusLoremaster extends Card {
         CardAllOfPredicate noncreatureNonland = new CardAllOfPredicate(List.of(
                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
                 new CardNotPredicate(new CardTypePredicate(CardType.LAND))));
-        CreateTokenEffect spirit = new CreateTokenEffect(
-                1, "Spirit", 3, 2, CardColor.RED, Set.of(CardColor.RED, CardColor.WHITE),
-                List.of(CardSubtype.SPIRIT));
+        CreateTokenEffect spirit =
+                CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE), CardSubtype.SPIRIT);
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 SequenceEffect.of(

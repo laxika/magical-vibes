@@ -34,6 +34,6 @@ public class RavenEagle extends Card {
         return SequenceEffect.of(
                 ExileCardsEffect.cards(Subjects.targetGraveyardCards(null, GraveyardSearchScope.ALL_GRAVEYARDS, 1)),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, new CardTypePredicate(CardType.CREATURE)),
-                        CreateTokenEffect.ofClueToken(1).withInvestigate(false)));
+                        CreateTokenEffect.ofClueToken(1)));
     }
 }

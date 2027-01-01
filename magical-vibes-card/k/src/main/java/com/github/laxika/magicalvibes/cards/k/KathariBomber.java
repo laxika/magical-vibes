@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ARB", collectorNumber = "41")
 @CardRegistration(set = "DDN", collectorNumber = "11")
@@ -22,8 +20,7 @@ public class KathariBomber extends Card {
         // tokens and sacrifice this creature. One atomic entry so the two steps resolve in oracle
         // order (tokens are still created even if the source has already left the battlefield).
         addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
-                new CreateTokenEffect(2, "Goblin", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.GOBLIN), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(2),
                 new SacrificeSelfEffect()));
 
         // Unearth {3}{B}{R}: Return this card from your graveyard to the battlefield. It gains haste.

@@ -18,34 +18,15 @@ import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "38")
 public class WhiteSunsTwilight extends Card {
 
     public WhiteSunsTwilight() {
         addSpellEffect(new GainLifeEffect(new XValue()));
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE,
-                new XValue(),
-                "Mite",
-                1,
-                1,
-                null,
-                null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.MITE),
-                Set.of(Keyword.TOXIC),
-                Set.of(CardType.ARTIFACT),
-                false,
-                false,
-                List.of(StaticAbility.of(SequenceEffect.of(new CantBlockEffect(), new ToxicEffect(1)))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Mite", 1, 1, CardSubtype.PHYREXIAN, CardSubtype.MITE)
+                .withAmount(new XValue()).withTypes(CardType.ARTIFACT).withKeywords(Keyword.TOXIC)
+                .withAbilities(List.of(StaticAbility.of(SequenceEffect.of(new CantBlockEffect(), new ToxicEffect(1))))));
         addSpellEffect(new ConditionalEffect(
                 Conditions.xAtLeast(5),
                 DestroyTargetPermanentEffect.sparingPermanentsCreatedThisResolution(new PermanentIsCreaturePredicate())));

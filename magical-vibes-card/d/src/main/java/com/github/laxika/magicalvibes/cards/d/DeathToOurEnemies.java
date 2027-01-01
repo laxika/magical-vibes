@@ -32,7 +32,7 @@ public class DeathToOurEnemies extends Card {
     public DeathToOurEnemies() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                 SequenceEffect.of(
-                        CreateTokenEffect.ofTappedTreasureToken(1),
+                        CreateTokenEffect.ofTreasureToken(1).tapped(),
                         PutCountersEffect.onSelf(CounterType.PLAN)));
 
         PermanentPredicate anyTargetPermanent = TargetPredicates.anyTarget().permanentRestriction().orElseThrow();

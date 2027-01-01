@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BNG", collectorNumber = "149")
 @CardRegistration(set = "DDO", collectorNumber = "34")
@@ -54,9 +53,7 @@ public class KioraTheCrashingWave extends Card {
                 -5,
                 List.of(new CreateEmblemEffect(
                         new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
-                                new CreateTokenEffect(
-                                        "Kraken", 9, 9, CardColor.BLUE,
-                                        List.of(CardSubtype.KRAKEN), Set.of(), Set.of())),
+                                CreateTokenEffect.creature("Kraken", 9, 9, CardColor.BLUE, CardSubtype.KRAKEN)),
                         EMBLEM_TEXT)),
                 "−5: You get an emblem with \"" + EMBLEM_TEXT + "\"."
         ));

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ColorsAmongControlledPermanents;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -18,17 +17,15 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "23")
 public class Kithkeeper extends Card {
 
     public Kithkeeper() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                CardType.CREATURE, new ColorsAmongControlledPermanents(), "Kithkin", 1, 1,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.WHITE),
-                List.of(CardSubtype.KITHKIN), Set.of(), Set.of(), false, false,
-                List.of(), List.of(), false, false, false, 0, Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Kithkin", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.KITHKIN)
+                        .withAmount(new ColorsAmongControlledPermanents()));
 
         addActivatedAbility(new ActivatedAbility(
                 false, null,

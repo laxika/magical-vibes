@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.TokenInstructions;
+import com.github.laxika.magicalvibes.model.TokenProfile;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.Ability;
@@ -79,13 +81,13 @@ public class PermanentControlSupport {
      */
     public List<UUID> applyCreateToken(GameData gameData, UUID controllerId, CreateTokenEffect token, int amount, String sourceSetCode) {
         return applyCreateToken(gameData, controllerId, token, amount, sourceSetCode,
-                fixedStat(token.power(), token), fixedStat(token.toughness(), token));
+                fixedStat(token.profile().power(), token), fixedStat(token.profile().toughness(), token));
     }
 
     private static int fixedStat(DynamicAmount stat, CreateTokenEffect token) {
         if (!(stat instanceof Fixed fixed)) {
             throw new IllegalStateException(
-                    "Dynamic token power/toughness must be evaluated before applyCreateToken: " + token.tokenName());
+                    "Dynamic token power/toughness must be evaluated before applyCreateToken: " + token.profile().name());
         }
         return fixed.value();
     }
@@ -134,7 +136,7 @@ public class PermanentControlSupport {
         }
         TokenCreationEvent event = new TokenCreationEvent(
                 controllerId, Math.max(amount, 0), Set.of(), token, power, toughness, sourceSetCode,
-                additionalAbilities, token.primaryType() == CardType.CREATURE, simultaneousTokenGroups(token))
+                additionalAbilities, token.profile().type() == CardType.CREATURE, simultaneousTokenGroups(token))
                 .withAttackSide(side);
         if (event.amount() <= 0) {
             return List.of();
@@ -291,9 +293,9 @@ public class PermanentControlSupport {
             }
             // The ordered event already applied Divine Visitation and Fisher's Talent in the creator's order (CR 616.1).
             CreateTokenEffect tokenBlueprint = tokenBlueprints.get(blueprintIndex);
-            boolean blueprintIsCreature = tokenBlueprint.primaryType() == CardType.CREATURE;
-            int blueprintPower = fixedStat(tokenBlueprint.power(), tokenBlueprint);
-            int blueprintToughness = fixedStat(tokenBlueprint.toughness(), tokenBlueprint);
+            boolean blueprintIsCreature = tokenBlueprint.profile().type() == CardType.CREATURE;
+            int blueprintPower = fixedStat(tokenBlueprint.profile().power(), tokenBlueprint);
+            int blueprintToughness = fixedStat(tokenBlueprint.profile().toughness(), tokenBlueprint);
             Permanent tokenPermanent = request.permanent();
             battlefieldEntryService.resumeEntry(gameData,
                     request.withBatchState(tokenPermanent, enterTappedTypesSnapshot, batch));
@@ -304,35 +306,25 @@ public class PermanentControlSupport {
             }
             UUID enteringControllerId = gameQueryService.findPermanentController(gameData, tokenPermanent.getId());
 
-            Set<Keyword> blueprintGrantedKeywords = tokenBlueprint.grantedKeywordsUntilEndOfTurn();
-            Set<Keyword> gainedKeywords = blueprintGrantedKeywords == null ? Set.of()
-                    : GainableAbilities.keywords(gameQueryService, gameData, tokenPermanent, blueprintGrantedKeywords);
+            TokenInstructions instructions = tokenBlueprint.instructions();
+            Set<Keyword> gainedKeywords = instructions.gains().isEmpty() ? Set.of()
+                    : GainableAbilities.keywords(gameQueryService, gameData, tokenPermanent, instructions.gains());
             if (!gainedKeywords.isEmpty()) {
                 gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, tokenPermanent).renderPublic(), null,
                         controllerId,
                         new GrantKeywordEffect(gainedKeywords, Subjects.target()),
-                        tokenPermanent.getId(), Duration.UNTIL_END_OF_TURN);
+                        tokenPermanent.getId(), instructions.gainsFor());
             }
 
-            if (tokenBlueprint.exileAtEndOfCombat()) {
+            if (instructions.later() != null) {
                 DelayedPermanentActions.scheduleForResolution(gameData, controllerId, tokenPermanent,
-                        new DelayedPermanentAction(tokenPermanent.getId(),
-                                DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT),
-                        ActivePlayer.ANY);
-            }
-            if (tokenBlueprint.exileAtEndStep()) {
-                DelayedPermanentActions.scheduleForResolution(gameData, controllerId, tokenPermanent,
-                        new DelayedPermanentAction(tokenPermanent.getId(),
-                                DelayedPermanentActionKind.EXILE_AT_END_STEP),
-                        ActivePlayer.ANY);
+                        new DelayedPermanentAction(tokenPermanent.getId(), instructions.later()), ActivePlayer.ANY);
             }
 
+            TokenProfile profile = tokenBlueprint.profile();
             String colorDesc;
-            Set<CardColor> logColors = tokenBlueprint.colors() != null && !tokenBlueprint.colors().isEmpty()
-                    ? tokenBlueprint.colors()
-                    : tokenBlueprint.color() != null ? Set.of(tokenBlueprint.color()) : Set.of();
-            if (!logColors.isEmpty()) {
-                colorDesc = logColors.stream()
+            if (!profile.colors().isEmpty()) {
+                colorDesc = profile.colors().stream()
                         .map(c -> c.name().charAt(0) + c.name().substring(1).toLowerCase())
                         .reduce((a, b) -> a + " and " + b).orElse("");
                 colorDesc += " ";
@@ -341,12 +333,14 @@ public class PermanentControlSupport {
             }
 
             if (blueprintIsCreature) {
-                String tappedAttackingDesc = tokenBlueprint.tappedAndAttacking() ? " tapped and attacking" : (tokenBlueprint.tapped() ? " tapped" : "");
-                String logEntry = "A " + blueprintPower + "/" + blueprintToughness + " " + colorDesc + tokenBlueprint.tokenName() + " creature token enters the battlefield" + tappedAttackingDesc + ".";
+                String tappedAttackingDesc = (instructions.tapped() ? " tapped" : "")
+                        + (instructions.tapped() && instructions.attacking() ? " and" : "")
+                        + (instructions.attacking() ? " attacking" : "");
+                String logEntry = "A " + blueprintPower + "/" + blueprintToughness + " " + colorDesc + profile.name() + " creature token enters the battlefield" + tappedAttackingDesc + ".";
                 gameLogService.append(gameData, GameLog.text(logEntry));
             } else {
-                String tokenTypeDesc = tokenBlueprint.primaryType().name().charAt(0) + tokenBlueprint.primaryType().name().substring(1).toLowerCase();
-                String logEntry = "A " + colorDesc + tokenBlueprint.tokenName() + " " + tokenTypeDesc.toLowerCase() + " token enters the battlefield.";
+                String tokenTypeDesc = profile.type().name().charAt(0) + profile.type().name().substring(1).toLowerCase();
+                String logEntry = "A " + colorDesc + profile.name() + " " + tokenTypeDesc.toLowerCase() + " token enters the battlefield.";
                 gameLogService.append(gameData, GameLog.text(logEntry));
             }
             // A token whose placement stopped for another choice has its entry processed once that is answered.
@@ -365,20 +359,18 @@ public class PermanentControlSupport {
      * created attacking attacks is settled with its other as-enters choices ({@code PreEntryChoiceSupport}, CR 508.4).
      */
     private Permanent prepareToken(TokenCreationEvent event, CreateTokenEffect blueprint, boolean originalBlueprint) {
-        Card tokenCard = TokenCardFactory.create(blueprint, fixedStat(blueprint.power(), blueprint),
-                fixedStat(blueprint.toughness(), blueprint), event.sourceSetCode());
+        Card tokenCard = TokenCardFactory.create(blueprint.profile(), fixedStat(blueprint.profile().power(), blueprint),
+                fixedStat(blueprint.profile().toughness(), blueprint), event.sourceSetCode());
         if (originalBlueprint) {
             event.additionalAbilities().forEach(tokenCard::addAbility);
         }
         Permanent token = new Permanent(tokenCard);
         token.setTokenKindReplacementsApplied(true);
-        if (blueprint.initialPlusOnePlusOneCounters() > 0) {
-            token.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, blueprint.initialPlusOnePlusOneCounters());
-        }
-        if (blueprint.tappedAndAttacking() ? !blueprint.attackingUntapped() : blueprint.tapped()) {
+        blueprint.instructions().measuredCounters().forEach(token::enterWithCounters);
+        if (blueprint.instructions().tapped()) {
             token.tap();
         }
-        if (blueprint.tappedAndAttacking()) {
+        if (blueprint.instructions().attacking()) {
             token.enterAttacking(true);
             token.setEntryAttackSide(event.attackSide());
         }

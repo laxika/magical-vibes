@@ -24,13 +24,13 @@ public record CreateTokenCopyOfTargetedSpellPermanentEffect(
 
     public CreateTokenCopyOfTargetedSpellPermanentEffect {
         if (copyEffect == null) {
-            copyEffect = new CreateTokenCopyOfTargetPermanentEffect();
+            copyEffect = CreateTokenCopyOfTargetPermanentEffect.ofTarget();
         }
     }
 
     /** "Create a token that's a copy of one of those permanents" (Orvar, the All-Form). */
     public CreateTokenCopyOfTargetedSpellPermanentEffect() {
-        this(new CreateTokenCopyOfTargetPermanentEffect(), true);
+        this(CreateTokenCopyOfTargetPermanentEffect.ofTarget(), true);
     }
 
     /** "Create a token that's a copy of that [permanent], except …" (Vesuvan Duplimancy). */

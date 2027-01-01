@@ -6,15 +6,12 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "46")
 public class HardEvidence extends Card {
 
     public HardEvidence() {
-        addSpellEffect(new CreateTokenEffect("Crab", 0, 3, CardColor.BLUE, List.of(CardSubtype.CRAB),
-                        Set.of(), Set.of()));
-        addSpellEffect(CreateTokenEffect.ofClueToken(1));
+        addSpellEffect(CreateTokenEffect.creature("Crab", 0, 3, CardColor.BLUE, CardSubtype.CRAB));
+        addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

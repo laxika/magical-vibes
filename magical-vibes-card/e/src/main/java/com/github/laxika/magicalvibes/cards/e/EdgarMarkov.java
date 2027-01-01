@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Eminence (CR 207.2c) is an ability word: the spell-cast trigger below functions while this card is
@@ -35,8 +34,8 @@ import java.util.Set;
 public class EdgarMarkov extends Card {
 
     public EdgarMarkov() {
-        CreateTokenEffect vampireToken = new CreateTokenEffect("Vampire", 1, 1, CardColor.BLACK,
-                List.of(CardSubtype.VAMPIRE), Set.of(), Set.of());
+        CreateTokenEffect vampireToken =
+                CreateTokenEffect.creature("Vampire", 1, 1, CardColor.BLACK, CardSubtype.VAMPIRE);
 
         // Eminence — Whenever you cast another Vampire spell, if Edgar Markov is in the command
         // zone or on the battlefield, create a 1/1 black Vampire creature token.

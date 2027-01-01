@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKC", collectorNumber = "40")
 @CardRegistration(set = "MKC", collectorNumber = "350")
@@ -28,9 +26,8 @@ public class PrintlifterOoze extends Card {
                 new PermanentIsCreaturePredicate(), CountScope.CONTROLLER);
         addTrigger(Triggers.turnedFaceUp(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 new CreateXTokenWithXCountersEffect(
-                        new CreateTokenEffect(
-                                "Ooze", 0, 0, CardColor.GREEN,
-                                List.of(CardSubtype.OOZE), Set.of(Keyword.TRAMPLE), Set.of()),
+                        CreateTokenEffect.creature("Ooze", 0, 0, CardColor.GREEN, CardSubtype.OOZE)
+                                .withKeywords(Keyword.TRAMPLE),
                         otherCreatures, CounterType.PLUS_ONE_PLUS_ONE, true));
     }
 }

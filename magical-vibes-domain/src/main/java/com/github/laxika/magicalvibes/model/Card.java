@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.condition.BeholdCostPaid;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.EntryFactCondition;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -2640,8 +2641,9 @@ public class Card {
      * card copied as a white Zombie in addition to its creature types, with no mana cost (CR 707.9b).
      */
     public static CreateTokenCopyOfTargetPermanentEffect embalmCopy() {
-        return new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.ZOMBIE), Set.of(), null, null, Map.of(),
-                CardColor.WHITE, Set.of()).withoutManaCost().ofSource();
+        return CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                .except(CopyExceptions.withSubtypes(CardSubtype.ZOMBIE).alsoOfColor(CardColor.WHITE)
+                .alsoWithoutManaCost());
     }
 
     /**
@@ -2649,8 +2651,9 @@ public class Card {
      * source card copied as a 4/4 black Zombie in addition to its creature types, with no mana cost (CR 707.9b).
      */
     public static CreateTokenCopyOfTargetPermanentEffect eternalizeCopy() {
-        return new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.ZOMBIE), Set.of(), 4, 4, Map.of(),
-                CardColor.BLACK, Set.of()).withoutManaCost().ofSource();
+        return CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                .except(CopyExceptions.withSubtypes(CardSubtype.ZOMBIE).alsoWithBasePowerToughness(4, 4)
+                .alsoOfColor(CardColor.BLACK).alsoWithoutManaCost());
     }
 
     /**

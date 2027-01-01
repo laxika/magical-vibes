@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NPH", collectorNumber = "155")
 @CardRegistration(set = "MD1", collectorNumber = "5")
@@ -37,11 +36,8 @@ public class ShrineOfLoyalLegions extends Card {
                 "{3}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                new CountersOnSource(CounterType.CHARGE),
-                                "Myr", 1, 1, null,
-                                List.of(CardSubtype.PHYREXIAN, CardSubtype.MYR),
-                                Set.of(), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.PHYREXIAN, CardSubtype.MYR)
+                                .withAmount(new CountersOnSource(CounterType.CHARGE)).withTypes(CardType.ARTIFACT)
                 ),
                 "{3}, {T}, Sacrifice Shrine of Loyal Legions: Create a 1/1 colorless Phyrexian Myr artifact creature token for each charge counter on Shrine of Loyal Legions."
         ));

@@ -28,6 +28,7 @@ public class DeathMutation extends Card {
                 )),
                 "Target must be a nonblack creature"
         )).addSpellEffect(new DestroyTargetPermanentEffect(true))
-                .addSpellEffect(new CreateTokenEffect(new TargetManaValue(), "Saproling", 1, 1, CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+                .addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                        .withAmount(new TargetManaValue()));
     }
 }

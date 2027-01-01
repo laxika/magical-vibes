@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "WHO", collectorNumber = "67")
@@ -37,8 +36,8 @@ public class DoomsdayConfluence extends Card {
                                 Subjects.eachPlayer())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 3/3 black Dalek artifact creature token with menace",
-                        new CreateTokenEffect("Dalek", 3, 3, CardColor.BLACK,
-                                List.of(CardSubtype.DALEK), Set.of(Keyword.MENACE), Set.of(CardType.ARTIFACT))),
+                        CreateTokenEffect.creature("Dalek", 3, 3, CardColor.BLACK, CardSubtype.DALEK)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.MENACE)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Each opponent discards a card",
                         new DiscardEffect(1, Subjects.eachOpponent()))

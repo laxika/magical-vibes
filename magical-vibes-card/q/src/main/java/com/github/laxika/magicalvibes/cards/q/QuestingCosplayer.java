@@ -67,20 +67,8 @@ public class QuestingCosplayer extends Card {
     }
 
     private static CreateTokenEffect questingRoleToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Questing Role",
-                0,
-                0,
-                null,
-                null,
-                List.of(CardSubtype.AURA, CardSubtype.ROLE),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Questing Role", CardSubtype.AURA, CardSubtype.ROLE)
+                .withAbilities(List.of(
                         StaticAbility.of(SequenceEffect.of(
                         new GrantKeywordEffect(
                                 Set.of(Keyword.VIGILANCE, Keyword.DEATHTOUCH, Keyword.HASTE),
@@ -98,12 +86,6 @@ public class QuestingCosplayer extends Card {
                                 DealDamageEffect.toTargetCreatureOrPlaneswalker(new EventValue(), new PermanentAllOfPredicate(List.of(
                                                 new PermanentIsPlaneswalkerPredicate(),
                                                 new PermanentControlledByDefendingPlayerPredicate())))),
-                                Subjects.attachedCreature())))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.<Keyword>of());
+                                Subjects.attachedCreature())))));
     }
 }

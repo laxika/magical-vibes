@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "21")
 @CardRegistration(set = "DDG", collectorNumber = "33")
@@ -29,7 +27,7 @@ public class GriffinGuide extends Card {
                 .addStaticEffect(new StaticBoostEffect(2, 2, Subjects.attachedCreature()))
                 .addStaticEffect(new GrantKeywordEffect(Keyword.FLYING, Subjects.attachedCreature()))
                 .addTrigger(Triggers.dies(ObjectRelation.ENCHANTED),
-                        new CreateTokenEffect("Griffin", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.GRIFFIN), Set.of(Keyword.FLYING), Set.of()));
+                        CreateTokenEffect.creature("Griffin", 2, 2, CardColor.WHITE, CardSubtype.GRIFFIN)
+                                .withKeywords(Keyword.FLYING));
     }
 }

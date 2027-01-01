@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "225")
 public class StimulusPackage extends Card {
@@ -27,9 +26,8 @@ public class StimulusPackage extends Card {
                         new SacrificePermanentCost(
                                 new PermanentHasSubtypePredicate(CardSubtype.TREASURE),
                                 "Sacrifice a Treasure"),
-                        new CreateTokenEffect(
-                                "Citizen", 1, 1, CardColor.GREEN,
-                                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN))),
+                        CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                                CardSubtype.CITIZEN)),
                 "Sacrifice a Treasure: Create a 1/1 green and white Citizen creature token."
         ));
     }

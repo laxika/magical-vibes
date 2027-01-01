@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "138")
 public class ExperimentalSynthesizer extends Card {
@@ -27,15 +26,8 @@ public class ExperimentalSynthesizer extends Card {
                 "{2}{R}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                "Samurai",
-                                2,
-                                2,
-                                CardColor.WHITE,
-                                List.of(CardSubtype.SAMURAI),
-                                Set.of(Keyword.VIGILANCE),
-                                Set.of()
-                        )
+                        CreateTokenEffect.creature("Samurai", 2, 2, CardColor.WHITE, CardSubtype.SAMURAI)
+                                .withKeywords(Keyword.VIGILANCE)
                 ),
                 "{2}{R}, Sacrifice this artifact: Create a 2/2 white Samurai creature token with vigilance. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

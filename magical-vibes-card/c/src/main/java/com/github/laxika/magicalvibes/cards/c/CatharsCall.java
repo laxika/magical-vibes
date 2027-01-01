@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "16")
 @CardRegistration(set = "MID", collectorNumber = "11")
@@ -31,8 +29,7 @@ public class CatharsCall extends Card {
                 // The granted ability is the creature's own, so its controller gets the token
                 .addStaticEffect(new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
-                        new CreateTokenEffect("Human", 1, 1,
-                                CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN)),
                         Subjects.attachedCreature()));
     }
 }

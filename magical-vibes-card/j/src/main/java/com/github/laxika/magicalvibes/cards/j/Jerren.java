@@ -26,14 +26,13 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MID", collectorNumber = "109")
 @CardRegistration(set = "DBL", collectorNumber = "109")
 public class Jerren extends Card {
 
-    private static final CreateTokenEffect CREATE_HUMAN = new CreateTokenEffect(
-            "Human", 1, 1, CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of());
+    private static final CreateTokenEffect CREATE_HUMAN =
+            CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN);
     private static final SequenceEffect DEATH_REWARD = SequenceEffect.of(
             new LoseLifeEffect(1), CREATE_HUMAN);
 

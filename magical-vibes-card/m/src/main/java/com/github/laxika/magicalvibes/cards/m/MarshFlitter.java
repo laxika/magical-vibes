@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "125")
 @CardRegistration(set = "MMA", collectorNumber = "91")
@@ -24,8 +23,8 @@ public class MarshFlitter extends Card {
     public MarshFlitter() {
         // When this creature enters, create two 1/1 black Goblin Rogue creature tokens.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Goblin Rogue", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.GOBLIN, CardSubtype.ROGUE), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Goblin Rogue", 1, 1, CardColor.BLACK, CardSubtype.GOBLIN, CardSubtype.ROGUE)
+                        .withAmount(2));
 
         // Sacrifice a Goblin: This creature has base power and toughness 3/3 until end of turn.
         // Marsh Flitter is a Faerie (not a Goblin), so it can only sacrifice the tokens.

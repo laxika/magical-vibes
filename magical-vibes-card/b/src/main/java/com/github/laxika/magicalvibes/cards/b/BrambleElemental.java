@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RAV", collectorNumber = "154")
 @CardRegistration(set = "PC2", collectorNumber = "59")
@@ -16,15 +14,7 @@ import java.util.Set;
 public class BrambleElemental extends Card {
 
     public BrambleElemental() {
-        addTrigger(Triggers.auraBecomesAttachedToThis(), new CreateTokenEffect(
-                2,
-                "Saproling",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.auraBecomesAttachedToThis(),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING).withAmount(2));
     }
 }

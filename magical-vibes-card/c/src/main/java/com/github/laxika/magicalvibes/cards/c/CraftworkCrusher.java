@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "127")
 public class CraftworkCrusher extends Card {
@@ -37,8 +36,7 @@ public class CraftworkCrusher extends Card {
                                 "Target must be a creature or planeswalker")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 2/2 colorless Wizard Soldier creature token named Cadet",
-                        new CreateTokenEffect(1, "Cadet", 2, 2, null,
-                                List.of(CardSubtype.WIZARD, CardSubtype.SOLDIER), Set.of(), Set.of())),
+                        CreateTokenEffect.colorlessCreature("Cadet", 2, 2, CardSubtype.WIZARD, CardSubtype.SOLDIER)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Draw a card",
                         new DrawCardEffect(1))

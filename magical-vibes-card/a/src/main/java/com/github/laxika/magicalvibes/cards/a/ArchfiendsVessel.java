@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -28,8 +27,8 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 public class ArchfiendsVessel extends Card {
 
     public ArchfiendsVessel() {
-        CreateTokenEffect demon = new CreateTokenEffect("Demon", 5, 5, CardColor.BLACK,
-                List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect demon = CreateTokenEffect.creature("Demon", 5, 5, CardColor.BLACK, CardSubtype.DEMON)
+                .withKeywords(Keyword.FLYING);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new AnyOf(List.of(
                         new EnteredFromZone(Zone.GRAVEYARD, true), new CastFromZone(Zone.GRAVEYARD, true)))),

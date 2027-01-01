@@ -6,12 +6,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "175")
 public class BertaWiseExtrapolator extends Card {
@@ -27,9 +28,8 @@ public class BertaWiseExtrapolator extends Card {
                 true,
                 "{X}",
                 List.of(new CreateXTokenWithXCountersEffect(
-                        "Fractal", 0, 0,
-                        CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                        List.of(CardSubtype.FRACTAL), CounterType.PLUS_ONE_PLUS_ONE)),
+                        CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE), CardSubtype.FRACTAL)
+                        , new XValue(), CounterType.PLUS_ONE_PLUS_ONE)),
                 "{X}, {T}: Create a 0/0 green and blue Fractal creature token and put X +1/+1 counters on it."
         ));
     }

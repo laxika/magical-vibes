@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.condition.CastForForetellCost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "33")
 @CardRegistration(set = "KHM", collectorNumber = "294")
@@ -28,14 +26,14 @@ public class StarnheimUnleashed extends Card {
     }
 
     private static CreateTokenEffect angelWarriors(int amount) {
-        return new CreateTokenEffect(amount, "Angel Warrior", 4, 4, CardColor.WHITE,
-                List.of(CardSubtype.ANGEL, CardSubtype.WARRIOR),
-                Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of());
+        return CreateTokenEffect.creature("Angel Warrior", 4, 4, CardColor.WHITE,
+                CardSubtype.ANGEL, CardSubtype.WARRIOR)
+                .withAmount(amount).withKeywords(Keyword.FLYING, Keyword.VIGILANCE);
     }
 
     private static CreateTokenEffect angelWarriors(XValue amount) {
-        return new CreateTokenEffect(amount, "Angel Warrior", 4, 4, CardColor.WHITE,
-                List.of(CardSubtype.ANGEL, CardSubtype.WARRIOR),
-                Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of());
+        return CreateTokenEffect.creature("Angel Warrior", 4, 4, CardColor.WHITE,
+                CardSubtype.ANGEL, CardSubtype.WARRIOR)
+                .withAmount(amount).withKeywords(Keyword.FLYING, Keyword.VIGILANCE);
     }
 }

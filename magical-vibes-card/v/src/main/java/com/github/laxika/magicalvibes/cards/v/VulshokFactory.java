@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONC", collectorNumber = "16")
 @CardRegistration(set = "ONC", collectorNumber = "54")
@@ -41,14 +40,9 @@ public class VulshokFactory extends Card {
                 "{2}{R}",
                 List.of(
                         SacrificeSelfCost.recordingPermanentSnapshot(),
-                        new CreateTokenEffect(
-                                "Golem",
-                                new CountersOnSource(CounterType.CHARGE),
-                                new CountersOnSource(CounterType.CHARGE),
-                                null,
-                                List.of(CardSubtype.GOLEM),
-                                Set.of(Keyword.HASTE),
-                                Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Golem", new CountersOnSource(CounterType.CHARGE),
+                                CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.HASTE)
                 ),
                 "{2}{R}, {T}, Sacrifice this artifact: Create an X/X colorless Golem artifact creature token "
                         + "with haste, where X is the number of charge counters on Vulshok Factory. "

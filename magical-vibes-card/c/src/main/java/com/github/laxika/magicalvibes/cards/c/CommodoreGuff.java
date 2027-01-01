@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
@@ -28,7 +27,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "706")
 @CardRegistration(set = "CMM", collectorNumber = "781")
@@ -51,21 +49,8 @@ public class CommodoreGuff extends Card {
         // cast a planeswalker spell."
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect(
-                        CardType.CREATURE,
-                        1,
-                        "Wizard",
-                        1,
-                        1,
-                        CardColor.RED,
-                        null,
-                        List.of(CardSubtype.WIZARD),
-                        Set.of(),
-                        Set.of(),
-                        false,
-                        false,
-                        List.of(),
-                        List.of(new ActivatedAbility(
+                List.of(CreateTokenEffect.creature("Wizard", 1, 1, CardColor.RED, CardSubtype.WIZARD)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                 true,
                                 null,
                                 List.of(new AwardRestrictedManaEffect(
@@ -74,13 +59,7 @@ public class CommodoreGuff extends Card {
                                         new ManaRestriction.SubtypeOrPlaneswalkerSpells()
                                 )),
                                 "{T}: Add {R}. Spend this mana only to cast a planeswalker spell."
-                        )),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of()
-                )),
+                        )))),
                 "+1: Create a 1/1 red Wizard creature token with \"{T}: Add {R}. Spend this mana "
                         + "only to cast a planeswalker spell.\""
         ));

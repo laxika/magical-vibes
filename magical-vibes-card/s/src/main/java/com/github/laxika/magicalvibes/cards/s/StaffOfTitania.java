@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRC", collectorNumber = "27")
 @CardRegistration(set = "BRC", collectorNumber = "50")
@@ -27,9 +25,9 @@ public class StaffOfTitania extends Card {
         addStaticEffect(new AttachedBoostEffect(
                 forests, forests, Subjects.attachedCreature()));
 
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                1, "Forest Dryad", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.FOREST, CardSubtype.DRYAD), Set.of(), Set.of(CardType.LAND)));
+        addTrigger(Triggers.attacks(),
+                CreateTokenEffect.creature("Forest Dryad", 1, 1, CardColor.GREEN, CardSubtype.FOREST, CardSubtype.DRYAD)
+                        .withTypes(CardType.LAND));
 
         addActivatedAbility(new EquipActivatedAbility("{3}"));
     }

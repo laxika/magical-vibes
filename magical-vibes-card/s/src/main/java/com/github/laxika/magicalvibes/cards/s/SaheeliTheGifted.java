@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C18", collectorNumber = "44")
 public class SaheeliTheGifted extends Card {
@@ -23,8 +22,8 @@ public class SaheeliTheGifted extends Card {
     public SaheeliTheGifted() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect(1, "Servo", 1, 1, null,
-                        List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                        .withTypes(CardType.ARTIFACT)),
                 "+1: Create a 1/1 colorless Servo artifact creature token."
         ));
 
@@ -40,7 +39,7 @@ public class SaheeliTheGifted extends Card {
                 -7,
                 List.of(new CreateTokenCopyOfEachOtherControlledPermanentEffect(
                         new PermanentIsArtifactPredicate(),
-                        new CreateTokenCopyOfTargetPermanentEffect(true, true))),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget().gainingHaste().exiledAtNextEndStep())),
                 "−7: For each artifact you control, create a token that's a copy of it. "
                         + "Those tokens gain haste. Exile those tokens at the beginning of the next end step."
         ));

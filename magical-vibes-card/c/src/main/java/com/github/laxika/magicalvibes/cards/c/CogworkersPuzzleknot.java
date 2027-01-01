@@ -11,16 +11,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "201")
 @CardRegistration(set = "KLR", collectorNumber = "227")
 public class CogworkersPuzzleknot extends Card {
 
     public CogworkersPuzzleknot() {
-        CreateTokenEffect servoToken = new CreateTokenEffect(
-                1, "Servo", 1, 1, null,
-                List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect servoToken = CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                .withTypes(CardType.ARTIFACT);
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), servoToken);
 

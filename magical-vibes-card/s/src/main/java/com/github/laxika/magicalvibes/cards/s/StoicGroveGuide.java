@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "243")
 public class StoicGroveGuide extends Card {
@@ -24,8 +23,8 @@ public class StoicGroveGuide extends Card {
                 "{1}{B/G}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new CreateTokenEffect("Elf", 2, 2, CardColor.BLACK,
-                                Set.of(CardColor.BLACK, CardColor.GREEN), List.of(CardSubtype.ELF))
+                        CreateTokenEffect.creature("Elf", 2, 2, List.of(CardColor.BLACK, CardColor.GREEN),
+                                CardSubtype.ELF)
                 ),
                 "{1}{B/G}, Exile this card from your graveyard: Create a 2/2 black and green Elf creature token. "
                         + "Activate only as a sorcery.",

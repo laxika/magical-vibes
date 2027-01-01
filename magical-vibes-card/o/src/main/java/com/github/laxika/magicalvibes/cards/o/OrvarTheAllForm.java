@@ -32,6 +32,6 @@ public class OrvarTheAllForm extends Card {
                         .withStackEntryFilter(new StackEntryTargetsPermanentPredicate(otherPermanentYouControl)),
                 new CreateTokenCopyOfTargetedSpellPermanentEffect());
         addTrigger(Triggers.opponentCausesYouToDiscardThisCard(),
-                new CreateTokenCopyOfTargetPermanentEffect());
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

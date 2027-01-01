@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "BLC", collectorNumber = "10")
@@ -26,8 +25,7 @@ public class Murmuration extends Card {
                 1, 1, Set.of(Keyword.VIGILANCE), Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.BIRD)));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                new CreateTokenEffect(
-                        new SpellsCastThisTurn(CountScope.CONTROLLER), "Storm Crow", 1, 2,
-                        CardColor.BLUE, List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Storm Crow", 1, 2, CardColor.BLUE, CardSubtype.BIRD)
+                        .withAmount(new SpellsCastThisTurn(CountScope.CONTROLLER)).withKeywords(Keyword.FLYING));
     }
 }

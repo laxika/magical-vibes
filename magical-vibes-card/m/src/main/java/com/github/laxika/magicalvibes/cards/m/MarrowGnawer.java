@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CHK", collectorNumber = "124")
 @CardRegistration(set = "PHUK", collectorNumber = "1")
@@ -34,9 +33,8 @@ public class MarrowGnawer extends Card {
                 null,
                 List.of(
                         new SacrificePermanentCost(rat, "Sacrifice a Rat", false),
-                        new CreateTokenEffect(
-                                new PermanentCount(rat, CountScope.CONTROLLER),
-                                "Rat", 1, 1, CardColor.BLACK, List.of(CardSubtype.RAT), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                                .withAmount(new PermanentCount(rat, CountScope.CONTROLLER))
                 ),
                 "{T}, Sacrifice a Rat: Create X 1/1 black Rat creature tokens, where X is the number of Rats you control."));
     }

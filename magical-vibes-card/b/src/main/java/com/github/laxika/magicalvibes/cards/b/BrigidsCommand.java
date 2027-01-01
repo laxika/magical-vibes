@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "208")
 @CardRegistration(set = "ECL", collectorNumber = "332")
@@ -33,15 +32,14 @@ public class BrigidsCommand extends Card {
         var kithkinYouControl = new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.KITHKIN),
                 "Target must be a Kithkin you control.");
-        var kithkinToken = new CreateTokenEffect(
-                "Kithkin", 1, 1, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE),
-                List.of(CardSubtype.KITHKIN));
+        var kithkinToken =
+                CreateTokenEffect.creature("Kithkin", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.KITHKIN);
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a token that's a copy of target Kithkin you control",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         kithkinYouControl),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player creates a 1/1 green and white Kithkin creature token",

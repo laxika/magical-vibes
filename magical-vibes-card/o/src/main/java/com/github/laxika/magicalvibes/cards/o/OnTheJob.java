@@ -11,6 +11,6 @@ public class OnTheJob extends Card {
 
     public OnTheJob() {
         addSpellEffect(BoostEffect.creaturesYouControl(2, 1));
-        addSpellEffect(CreateTokenEffect.ofClueToken(1));
+        addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

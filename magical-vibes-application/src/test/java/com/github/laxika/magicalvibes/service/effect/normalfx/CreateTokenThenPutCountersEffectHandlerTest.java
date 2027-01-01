@@ -76,8 +76,8 @@ class CreateTokenThenPutCountersEffectHandlerTest {
     @Test
     @DisplayName("A creation resolved again after a player ordered the replacements uses the counter amounts read the first time")
     void rerunUsesTheAmountsReadTheFirstTime() {
-        CreateTokenEffect token = new CreateTokenEffect("Fractal", 0, 0, CardColor.GREEN,
-                List.of(CardSubtype.FRACTAL), Set.of(), Set.of()).forController(Subjects.eachPlayer());
+        CreateTokenEffect token = CreateTokenEffect.creature("Fractal", 0, 0, CardColor.GREEN, CardSubtype.FRACTAL)
+                .forController(Subjects.eachPlayer());
         CreateTokenThenPutCountersEffect effect =
                 new CreateTokenThenPutCountersEffect(token, CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3));
         Card source = new Card();
@@ -132,8 +132,8 @@ class CreateTokenThenPutCountersEffectHandlerTest {
     @Test
     @DisplayName("Puts no counters on any token until every player's tokens are created")
     void noCountersWhileAPlayerStillHasToCreate() {
-        CreateTokenEffect token = new CreateTokenEffect("Fractal", 0, 0, CardColor.GREEN,
-                List.of(CardSubtype.FRACTAL), Set.of(), Set.of()).forController(Subjects.eachPlayer());
+        CreateTokenEffect token = CreateTokenEffect.creature("Fractal", 0, 0, CardColor.GREEN, CardSubtype.FRACTAL)
+                .forController(Subjects.eachPlayer());
         CreateTokenThenPutCountersEffect effect =
                 new CreateTokenThenPutCountersEffect(token, CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3));
         Card source = new Card();

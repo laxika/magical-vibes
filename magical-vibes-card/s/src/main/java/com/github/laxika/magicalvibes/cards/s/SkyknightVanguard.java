@@ -7,14 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "M20", collectorNumber = "218")
 public class SkyknightVanguard extends Card {
 
     public SkyknightVanguard() {
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                1, "Soldier", 1, 1, CardColor.WHITE, List.of(CardSubtype.SOLDIER), true
-        ));
+        addTrigger(Triggers.attacks(), CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                .tappedAndAttacking());
     }
 }

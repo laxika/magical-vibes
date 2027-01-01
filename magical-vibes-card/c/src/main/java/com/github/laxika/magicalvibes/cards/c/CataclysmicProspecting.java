@@ -13,6 +13,6 @@ public class CataclysmicProspecting extends Card {
 
     public CataclysmicProspecting() {
         addSpellEffect(DealDamageEffect.toEachCreature(new XValue()));
-        addSpellEffect(CreateTokenEffect.ofTappedTreasureToken(new DesertManaSpentToCast()));
+        addSpellEffect(CreateTokenEffect.ofTreasureToken(new DesertManaSpentToCast()).tapped());
     }
 }

@@ -13,15 +13,14 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "35")
 public class ValorsFlagship extends Card {
 
     public ValorsFlagship() {
-        CreateTokenEffect pilot = new CreateTokenEffect(new XValue(), "Pilot", 1, 1, null,
-                List.of(CardSubtype.PILOT), Set.of(), Set.of())
-                .withTokenEffects(List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2))));
+        CreateTokenEffect pilot = CreateTokenEffect.colorlessCreature("Pilot", 1, 1, CardSubtype.PILOT)
+                .withAmount(new XValue())
+                .withAbilities(List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2))));
 
         addTrigger(Triggers.youCycleThisCard(), pilot);
         addCycling("{X}{2}{W}");

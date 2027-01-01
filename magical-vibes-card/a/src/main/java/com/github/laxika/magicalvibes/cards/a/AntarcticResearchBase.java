@@ -21,7 +21,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class AntarcticResearchBase extends Card {
 
     public AntarcticResearchBase() {
-        CreateTokenEffect clue = CreateTokenEffect.ofClueToken(1);
+        CreateTokenEffect clue = CreateTokenEffect.investigate(1);
         addTrigger(Triggers.planeswalkToThis(), clue);
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), clue);
 

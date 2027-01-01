@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "151")
 @CardRegistration(set = "HOC", collectorNumber = "151")
@@ -22,7 +20,7 @@ public class ChiefWargsCompany extends Card {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
                 Conditions.controlsOtherAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.WOLF))));
 
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect(
-                "Wolf", 2, 2, CardColor.GREEN, List.of(CardSubtype.WOLF), Set.of(), Set.of()));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF));
     }
 }

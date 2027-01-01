@@ -50,9 +50,9 @@ public class WillScholarOfFrost extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,
-                List.of(new ExileTargetPermanentEffect(new CreateTokenEffect(
-                        "Elemental", 4, 4, CardColor.BLUE,
-                        Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.ELEMENTAL)))),
+                List.of(new ExileTargetPermanentEffect(
+                        CreateTokenEffect.creature("Elemental", 4, 4, List.of(CardColor.BLUE, CardColor.RED),
+                                CardSubtype.ELEMENTAL))),
                 "-7: Exile up to five target permanents. For each permanent exiled this way, its controller creates a 4/4 blue and red Elemental creature token.",
                 null,
                 -7,

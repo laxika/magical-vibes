@@ -15,6 +15,6 @@ public class LordJyscalGuado extends Card {
     public LordJyscalGuado() {
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new PutCounterOnCreatureThisTurn()),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicat
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "121")
 public class DraconauticsEngineer extends Card {
@@ -36,10 +35,9 @@ public class DraconauticsEngineer extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}{R}",
-                List.of(new CreateTokenEffect(
-                        "Dinosaur Dragon", 4, 4, CardColor.RED,
-                        List.of(CardSubtype.DINOSAUR, CardSubtype.DRAGON),
-                        Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Dinosaur Dragon", 4, 4, CardColor.RED,
+                        CardSubtype.DINOSAUR, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING)),
                 "Exhaust — {3}{R}: Create a 4/4 red Dinosaur Dragon creature token with flying."
                         + " (Activate each exhaust ability only once.)"
         ).withMaxActivationsPerGame(1).withExhaust());

@@ -13,16 +13,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "505")
 @CardRegistration(set = "LTC", collectorNumber = "549")
 public class RammasEchorAncientShield extends Card {
 
-    private static final CreateTokenEffect WALL_TOKEN = new CreateTokenEffect(
-            "Wall", 0, 3, CardColor.WHITE,
-            List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), Set.of());
+    private static final CreateTokenEffect WALL_TOKEN =
+            CreateTokenEffect.creature("Wall", 0, 3, CardColor.WHITE, CardSubtype.WALL).withKeywords(Keyword.DEFENDER);
 
     public RammasEchorAncientShield() {
         // Whenever you cast your second spell each turn, draw a card, then create a 0/3 white

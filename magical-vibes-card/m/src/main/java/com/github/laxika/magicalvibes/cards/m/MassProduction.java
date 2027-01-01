@@ -6,15 +6,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "15")
 public class MassProduction extends Card {
 
     public MassProduction() {
         // Create four 1/1 colorless Soldier artifact creature tokens.
-        addSpellEffect(new CreateTokenEffect(4, "Soldier", 1, 1, null,
-                List.of(CardSubtype.SOLDIER), Set.of(), Set.of(CardType.ARTIFACT)));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Soldier", 1, 1, CardSubtype.SOLDIER).withAmount(4)
+                .withTypes(CardType.ARTIFACT));
     }
 }

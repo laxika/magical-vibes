@@ -12,6 +12,6 @@ public record CreateTokenCopyOfEachOtherControlledPermanentEffect(
         implements CardEffect {
 
     public CreateTokenCopyOfEachOtherControlledPermanentEffect(PermanentPredicate filter) {
-        this(filter, new CreateTokenCopyOfTargetPermanentEffect());
+        this(filter, CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

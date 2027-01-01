@@ -20,7 +20,7 @@ public class RedSunsTwilight extends Card {
         // "If X is 5 or more, for each artifact destroyed this way, create a token that's a copy of it. Those tokens
         // gain haste. Exile them at the beginning of the next end step."
         addSpellEffect(new ConditionalEffect(Conditions.xAtLeast(5),
-                new CreateTokenCopyOfTargetPermanentEffect(true, true)
-                        .withSubject(Subjects.departedThisWay(StepKind.DESTROY))));
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.departedThisWay(StepKind.DESTROY)).gainingHaste()
+                        .exiledAtNextEndStep()));
     }
 }

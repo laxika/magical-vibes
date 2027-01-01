@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "139")
 public class AdditiveEvolution extends Card {
@@ -28,10 +27,8 @@ public class AdditiveEvolution extends Card {
         // When this enchantment enters, create a 0/0 green and blue Fractal creature token.
         // Put three +1/+1 counters on it.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(
-                "Fractal", 0, 0,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                List.of(CardSubtype.FRACTAL), 0),
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL),
                 new PutCountersEffect(Subjects.createdThisResolution(),
                         CounterType.PLUS_ONE_PLUS_ONE, 3));
 

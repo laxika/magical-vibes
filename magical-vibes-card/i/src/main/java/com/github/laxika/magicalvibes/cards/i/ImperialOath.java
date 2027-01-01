@@ -8,15 +8,13 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "17")
 public class ImperialOath extends Card {
 
     public ImperialOath() {
-        addSpellEffect(new CreateTokenEffect(3, "Samurai", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.SAMURAI), Set.of(Keyword.VIGILANCE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Samurai", 2, 2, CardColor.WHITE, CardSubtype.SAMURAI).withAmount(3)
+                .withKeywords(Keyword.VIGILANCE));
         addSpellEffect(new ScryEffect(3));
     }
 }

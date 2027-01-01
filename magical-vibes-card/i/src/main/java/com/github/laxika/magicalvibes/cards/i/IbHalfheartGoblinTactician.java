@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "163")
 @CardRegistration(set = "DD1", collectorNumber = "43")
@@ -45,9 +44,7 @@ public class IbHalfheartGoblinTactician extends Card {
                 null,
                 List.of(
                         SacrificePermanentCost.of(2, new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN)),
-                        new CreateTokenEffect(
-                                2, "Goblin", 1, 1, CardColor.RED,
-                                List.of(CardSubtype.GOBLIN), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(2)
                 ),
                 "Sacrifice two Mountains: Create two 1/1 red Goblin creature tokens."
         ));

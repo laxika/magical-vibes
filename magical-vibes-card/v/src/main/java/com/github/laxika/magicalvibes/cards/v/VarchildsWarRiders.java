@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CumulativeUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.RampageEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALL", collectorNumber = "83")
 @CardRegistration(set = "ME1", collectorNumber = "110")
@@ -20,8 +18,7 @@ public class VarchildsWarRiders extends Card {
         // Cumulative upkeep — Have an opponent create a 1/1 red Survivor creature token
         // (one per age counter).
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), CumulativeUpkeepEffect.opponentToken(
-                new CreateTokenEffect("Survivor", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.SURVIVOR), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Survivor", 1, 1, CardColor.RED, CardSubtype.SURVIVOR)));
 
         // Trample is auto-loaded from Scryfall.
         // Rampage 1: whenever this becomes blocked, it gets +1/+1 until end of turn for each

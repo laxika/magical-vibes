@@ -9,15 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "76")
 public class TunnelSurveyor extends Card {
 
     public TunnelSurveyor() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Glimmer", 1, 1, CardColor.WHITE, List.of(CardSubtype.GLIMMER),
-                Set.of(), Set.of(CardType.ENCHANTMENT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Glimmer", 1, 1, CardColor.WHITE, CardSubtype.GLIMMER)
+                        .withTypes(CardType.ENCHANTMENT));
     }
 }

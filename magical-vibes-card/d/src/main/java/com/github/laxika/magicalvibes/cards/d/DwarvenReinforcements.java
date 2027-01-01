@@ -7,16 +7,15 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "134")
 public class DwarvenReinforcements extends Card {
 
     public DwarvenReinforcements() {
-        addSpellEffect(new CreateTokenEffect(
-                2, "Dwarf Berserker", 2, 1, CardColor.RED,
-                List.of(CardSubtype.DWARF, CardSubtype.BERSERKER), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Dwarf Berserker", 2, 1, CardColor.RED,
+                        CardSubtype.DWARF, CardSubtype.BERSERKER)
+                        .withAmount(2));
         addCastingOption(new ForetellCast("{1}{R}"));
     }
 }

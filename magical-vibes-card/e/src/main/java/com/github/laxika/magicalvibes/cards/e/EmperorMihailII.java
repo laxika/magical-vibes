@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardOfOwnLibraryEffe
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCC", collectorNumber = "155")
 @CardRegistration(set = "DMC", collectorNumber = "23")
@@ -24,7 +22,8 @@ public class EmperorMihailII extends Card {
         addStaticEffect(new AllowCastFromTopOfLibraryEffect(new CardSubtypePredicate(CardSubtype.MERFOLK)));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardSubtypePredicate(CardSubtype.MERFOLK)),
-                UnlessPaysEffect.youMayPay("{1}", new CreateTokenEffect("Merfolk", 1, 1, CardColor.BLUE,
-                                List.of(CardSubtype.MERFOLK), Set.of(), Set.of())).withPrompt("Pay {1} to create a 1/1 blue Merfolk creature token?"));
+                UnlessPaysEffect.youMayPay("{1}",
+                        CreateTokenEffect.creature("Merfolk", 1, 1, CardColor.BLUE,
+                                CardSubtype.MERFOLK)).withPrompt("Pay {1} to create a 1/1 blue Merfolk creature token?"));
     }
 }

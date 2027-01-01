@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "3")
 @CardRegistration(set = "THB", collectorNumber = "298")
@@ -25,7 +23,7 @@ public class ArchonOfSunsGrace extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.LIFELINK, Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.PEGASUS)));
         addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Pegasus", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.PEGASUS), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Pegasus", 2, 2, CardColor.WHITE, CardSubtype.PEGASUS)
+                        .withKeywords(Keyword.FLYING));
     }
 }

@@ -8,15 +8,13 @@ import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "98")
 public class BestialIncursion extends Card {
 
     public BestialIncursion() {
-        addSpellEffect(new CreateTokenEffect("Beast", 4, 4, CardColor.GREEN,
-                List.of(CardSubtype.BEAST), Set.of(Keyword.TRAMPLE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN, CardSubtype.BEAST)
+                .withKeywords(Keyword.TRAMPLE));
         addCastingOption(new FlashbackCast("{5}{G}"));
     }
 }

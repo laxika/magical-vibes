@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "145")
 @CardRegistration(set = "2X2", collectorNumber = "123")
@@ -29,9 +28,8 @@ public class SeasonedPyromancer extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new DiscardEffect(2, Subjects.you()),
                 new DrawCardEffect(2),
-                new CreateTokenEffect(
-                        AmountThisWay.discardedCards(new CardNotPredicate(new CardTypePredicate(CardType.LAND))),
-                        "Elemental", 1, 1, CardColor.RED, List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of())
+                CreateTokenEffect.creature("Elemental", 1, 1, CardColor.RED, CardSubtype.ELEMENTAL)
+                        .withAmount(AmountThisWay.discardedCards(new CardNotPredicate(new CardTypePredicate(CardType.LAND))))
         ));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
@@ -39,9 +37,8 @@ public class SeasonedPyromancer extends Card {
                 "{3}{R}{R}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new CreateTokenEffect(
-                                2, "Elemental", 1, 1, CardColor.RED,
-                                List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Elemental", 1, 1, CardColor.RED, CardSubtype.ELEMENTAL)
+                                .withAmount(2)
                 ),
                 "{3}{R}{R}, Exile this card from your graveyard: Create two 1/1 red Elemental creature tokens."
         ));

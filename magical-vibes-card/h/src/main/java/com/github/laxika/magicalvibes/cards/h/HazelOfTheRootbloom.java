@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
@@ -47,10 +46,10 @@ public class HazelOfTheRootbloom extends Card {
                 SequenceEffect.of(
                         new ConditionalEffect(
                                 new TargetPermanentMatches(squirrel),
-                                new CreateTokenCopyOfTargetPermanentEffect(new Fixed(2))),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget().withAmount(2)),
                         new ConditionalEffect(
                                 new NotCondition(new TargetPermanentMatches(squirrel)),
-                                new CreateTokenCopyOfTargetPermanentEffect())
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget())
                 ));
     }
 }

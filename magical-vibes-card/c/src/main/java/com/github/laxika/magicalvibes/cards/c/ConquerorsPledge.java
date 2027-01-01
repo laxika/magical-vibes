@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZEN", collectorNumber = "8")
 public class ConquerorsPledge extends Card {
@@ -18,12 +16,10 @@ public class ConquerorsPledge extends Card {
     public ConquerorsPledge() {
         addStaticEffect(new KickerEffect("{6}"));
         addSpellEffect(new ConditionalReplacementEffect(new Kicked(),
-                new CreateTokenEffect(6, "Kor Soldier", 1, 1,
-                        CardColor.WHITE, List.of(CardSubtype.KOR, CardSubtype.SOLDIER),
-                        Set.of(), Set.of()),
-                new CreateTokenEffect(12, "Kor Soldier", 1, 1,
-                        CardColor.WHITE, List.of(CardSubtype.KOR, CardSubtype.SOLDIER),
-                        Set.of(), Set.of())
+                CreateTokenEffect.creature("Kor Soldier", 1, 1, CardColor.WHITE, CardSubtype.KOR, CardSubtype.SOLDIER)
+                        .withAmount(6),
+                CreateTokenEffect.creature("Kor Soldier", 1, 1, CardColor.WHITE, CardSubtype.KOR, CardSubtype.SOLDIER)
+                        .withAmount(12)
         ));
     }
 }

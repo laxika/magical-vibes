@@ -13,16 +13,14 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKC", collectorNumber = "94")
 public class AlandraSkyDreamer extends Card {
 
     public AlandraSkyDreamer() {
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new CreateTokenEffect("Drake", 2, 2, CardColor.BLUE,
-                        List.of(CardSubtype.DRAKE), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Drake", 2, 2, CardColor.BLUE, CardSubtype.DRAKE)
+                        .withKeywords(Keyword.FLYING));
 
         CardsInHand cardsInHand = new CardsInHand(CountScope.CONTROLLER);
         addTrigger(Triggers.youDrawNthCardEachTurn(5),

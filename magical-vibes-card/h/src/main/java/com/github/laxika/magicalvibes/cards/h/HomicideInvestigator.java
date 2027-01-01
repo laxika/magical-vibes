@@ -17,6 +17,6 @@ public class HomicideInvestigator extends Card {
         // the once-per-turn wrapper keeps simultaneous deaths to a single investigate.
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

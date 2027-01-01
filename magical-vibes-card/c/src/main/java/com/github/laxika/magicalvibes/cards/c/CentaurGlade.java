@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONS", collectorNumber = "251")
 public class CentaurGlade extends Card {
@@ -17,8 +16,7 @@ public class CentaurGlade extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{G}{G}",
-                List.of(new CreateTokenEffect("Centaur", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.CENTAUR), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Centaur", 3, 3, CardColor.GREEN, CardSubtype.CENTAUR)),
                 "{2}{G}{G}: Create a 3/3 green Centaur creature token."
         ));
     }

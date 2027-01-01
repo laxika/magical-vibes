@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "90")
 @CardRegistration(set = "KLR", collectorNumber = "98")
@@ -31,8 +29,8 @@ public class MarionetteMaster extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 3),
                 "Put three +1/+1 counters on Marionette Master?",
-                new CreateTokenEffect(3, "Servo", 1, 1, null,
-                        List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT))));
+                CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO).withAmount(3)
+                        .withTypes(CardType.ARTIFACT)));
 
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),

@@ -16,15 +16,15 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "243")
 public class JoyfulStormsculptor extends Card {
 
     public JoyfulStormsculptor() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Elemental", 1, 1, null,
-                        Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.ELEMENTAL)));
+                CreateTokenEffect.creature("Elemental", 1, 1, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL)
+                        .withAmount(2));
 
         addSimultaneousTrigger(Triggers.youCastSpell().withFilter(new CardKeywordPredicate(Keyword.CONVOKE)),
                 DealDamageEffect.to(Subjects.eachOpponent(), 1),

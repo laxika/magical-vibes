@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOI", collectorNumber = "48")
 public class VesselOfEphemera extends Card {
@@ -21,8 +20,8 @@ public class VesselOfEphemera extends Card {
                 "{2}{W}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(2, "Spirit", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of())
+                        CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT).withAmount(2)
+                                .withKeywords(Keyword.FLYING)
                 ),
                 "{2}{W}, Sacrifice this enchantment: Create two 1/1 white Spirit creature tokens with flying."
         ));

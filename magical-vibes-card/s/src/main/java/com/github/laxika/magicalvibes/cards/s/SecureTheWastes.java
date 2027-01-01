@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DTK", collectorNumber = "36")
 @CardRegistration(set = "SLD", collectorNumber = "1748")
@@ -21,9 +19,7 @@ import java.util.Set;
 public class SecureTheWastes extends Card {
 
     public SecureTheWastes() {
-        addSpellEffect(new CreateTokenEffect(
-                new XValue(), "Warrior", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.WARRIOR), Set.of(), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR)
+                .withAmount(new XValue()));
     }
 }

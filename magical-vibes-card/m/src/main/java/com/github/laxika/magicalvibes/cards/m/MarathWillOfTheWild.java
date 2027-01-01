@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C13", collectorNumber = "198")
 public class MarathWillOfTheWild extends Card {
@@ -58,8 +57,7 @@ public class MarathWillOfTheWild extends Card {
                 false,
                 "{X}",
                 List.of(new RemoveXCountersFromSourceCost(CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect("Elemental", new XValue(), new XValue(),
-                                CardColor.GREEN, List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Elemental", new XValue(), CardColor.GREEN, CardSubtype.ELEMENTAL)),
                 costText + "Create an X/X green Elemental creature token." + xCantBeZero
         ).withMinimumXValue(1));
     }

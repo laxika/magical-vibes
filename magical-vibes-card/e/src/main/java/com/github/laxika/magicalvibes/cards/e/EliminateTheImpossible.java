@@ -16,7 +16,7 @@ public class EliminateTheImpossible extends Card {
     public EliminateTheImpossible() {
         PermanentPredicate opponentPermanent =
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate());
-        addSpellEffect(CreateTokenEffect.ofClueToken(1));
+        addSpellEffect(CreateTokenEffect.investigate(1));
         addSpellEffect(BoostEffect.allCreatures(-2, 0, opponentPermanent));
         addSpellEffect(new UnsuspectEffect(Subjects.creaturesYourOpponentsControl()));
     }

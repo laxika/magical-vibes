@@ -31,6 +31,6 @@ public class BottleCapBlast extends Card {
                         "Target must be any target"))
                 .addSpellEffect(DealDamageEffect.toAnyTarget(5))
                 .addSpellEffect(new ConditionalEffect(
-                        Conditions.eventValueAtLeast(1), CreateTokenEffect.ofTappedTreasureToken(new EventValue())));
+                        Conditions.eventValueAtLeast(1), CreateTokenEffect.ofTreasureToken(new EventValue()).tapped()));
     }
 }

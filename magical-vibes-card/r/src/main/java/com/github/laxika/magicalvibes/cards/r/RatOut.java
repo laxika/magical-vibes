@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "103")
 public class RatOut extends Card {
@@ -19,16 +18,7 @@ public class RatOut extends Card {
     public RatOut() {
         target(TargetFilters.creature(), 0, 1)
                 .addSpellEffect(BoostEffect.target(-1, -1));
-        addSpellEffect(new CreateTokenEffect(
-                1,
-                "Rat",
-                1,
-                1,
-                CardColor.BLACK,
-                List.of(CardSubtype.RAT),
-                Set.of(),
-                Set.of(),
-                List.of(StaticAbility.of(new CantBlockEffect()))
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                .withAbilities(List.of(StaticAbility.of(new CantBlockEffect()))));
     }
 }

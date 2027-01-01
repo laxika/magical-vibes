@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "99")
 public class TermagantSwarm extends Card {
@@ -27,7 +25,7 @@ public class TermagantSwarm extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.xAtLeast(5)),
                 new DrawCardEffect(1));
         addTrigger(Triggers.dies(ObjectRelation.THIS),
-                new CreateTokenEffect(new EventValue(), "Tyranid", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.TYRANID), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Tyranid", 1, 1, CardColor.GREEN, CardSubtype.TYRANID)
+                        .withAmount(new EventValue()));
     }
 }

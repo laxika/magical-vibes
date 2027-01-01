@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredica
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "RIX", collectorNumber = "147")
@@ -25,15 +24,8 @@ public class TendershootDryad extends Card {
 
     public TendershootDryad() {
         addStaticEffect(new AscendEffect());
-        addTrigger(Triggers.upkeep(ActivePlayer.ANY), new CreateTokenEffect(
-                "Saproling",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.upkeep(ActivePlayer.ANY),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING));
         addStaticEffect(new ConditionalEffect(new ControllerHasCityBlessing(),
                 new StaticBoostEffect(2, 2, Subjects.creaturesYouControl(),
                         new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.SAPROLING)))));

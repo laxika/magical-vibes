@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DIS", collectorNumber = "125")
 @CardRegistration(set = "GK2", collectorNumber = "17")
@@ -35,9 +34,9 @@ public class PrideOfTheClouds extends Card {
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,
                 "{2}{W}{U}",
-                List.of(new CreateTokenEffect(1, "Bird", 1, 1, CardColor.WHITE,
-                        Set.of(CardColor.WHITE, CardColor.BLUE), List.of(CardSubtype.BIRD),
-                        Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Bird", 1, 1, List.of(CardColor.WHITE, CardColor.BLUE),
+                        CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING)),
                 "Forecast — {2}{W}{U}, Reveal this card from your hand: Create a 1/1 white and blue Bird creature token with flying. "
                         + "Activate only during your upkeep and only once each turn.",
                 null,

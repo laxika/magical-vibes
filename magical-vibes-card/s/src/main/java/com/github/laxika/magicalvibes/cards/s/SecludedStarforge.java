@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "257")
 public class SecludedStarforge extends Card {
@@ -42,10 +41,8 @@ public class SecludedStarforge extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{5}",
-                List.of(new CreateTokenEffect(
-                        "Robot", 2, 2, null,
-                        List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT)
-                )),
+                List.of(CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT)
+                        .withTypes(CardType.ARTIFACT)),
                 "{5}, {T}: Create a 2/2 colorless Robot artifact creature token."
         ));
     }

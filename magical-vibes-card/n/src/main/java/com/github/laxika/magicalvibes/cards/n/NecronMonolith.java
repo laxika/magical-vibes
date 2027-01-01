@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "161")
 public class NecronMonolith extends Card {
@@ -24,9 +23,10 @@ public class NecronMonolith extends Card {
     public NecronMonolith() {
         addTrigger(Triggers.attacks(),
                 new MillEffect(3, Subjects.you()),
-                new CreateTokenEffect(1, "Necron Warrior", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.NECRON, CardSubtype.WARRIOR), Set.of(), Set.of(CardType.ARTIFACT))
-                        .withAmount(AmountThisWay.milledCards(new CardTypePredicate(CardType.CREATURE))));
+                CreateTokenEffect.creature("Necron Warrior", 2, 2, CardColor.BLACK,
+                        CardSubtype.NECRON, CardSubtype.WARRIOR)
+                        .withAmount(AmountThisWay.milledCards(new CardTypePredicate(CardType.CREATURE)))
+                        .withTypes(CardType.ARTIFACT));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

@@ -12,20 +12,15 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DTK", collectorNumber = "92")
 public class Corpseweft extends Card {
 
     public Corpseweft() {
-        CreateTokenEffect zombieHorror = new CreateTokenEffect(
-                "Zombie Horror",
-                new Scaled(new XValue(), 2),
-                new Scaled(new XValue(), 2),
-                CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE, CardSubtype.HORROR),
-                Set.of(), Set.of())
-                .withTapped(true);
+        CreateTokenEffect zombieHorror =
+                CreateTokenEffect.creature("Zombie Horror", new Scaled(new XValue(), 2), CardColor.BLACK,
+                        CardSubtype.ZOMBIE, CardSubtype.HORROR)
+                        .tapped();
 
         addActivatedAbility(new ActivatedAbility(
                 false,

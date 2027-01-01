@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "66")
 @CardRegistration(set = "LTC", collectorNumber = "147")
@@ -43,11 +42,10 @@ public class RadagastWizardOfWilds extends Card {
         addTrigger(Triggers.youCastSpell().withFilter(new CardMinManaValuePredicate(5)),
                 new ChooseOneEffect(List.of(
                         new ChooseOneEffect.ChooseOneOption(BEAST_MODE,
-                                new CreateTokenEffect("Beast", 3, 3, CardColor.GREEN,
-                                        List.of(CardSubtype.BEAST), Set.of(), Set.of())),
+                                CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST)),
                         new ChooseOneEffect.ChooseOneOption(BIRD_MODE,
-                                new CreateTokenEffect("Bird", 2, 2, CardColor.BLUE,
-                                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()))
+                                CreateTokenEffect.creature("Bird", 2, 2, CardColor.BLUE, CardSubtype.BIRD)
+                                        .withKeywords(Keyword.FLYING))
                 )));
     }
 }

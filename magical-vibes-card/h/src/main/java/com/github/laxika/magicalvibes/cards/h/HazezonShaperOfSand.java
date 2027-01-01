@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTC", collectorNumber = "229")
 @CardRegistration(set = "DMC", collectorNumber = "32")
@@ -28,9 +27,8 @@ public class HazezonShaperOfSand extends Card {
                                 Triggers.LAND,
                                 new PermanentHasSubtypePredicate(CardSubtype.DESERT))),
                         ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect(2, "Sand Warrior", 1, 1,
-                        CardColor.RED,
-                        Set.of(CardColor.RED, CardColor.GREEN, CardColor.WHITE),
-                        List.of(CardSubtype.SAND, CardSubtype.WARRIOR)));
+                CreateTokenEffect.creature("Sand Warrior", 1, 1, List.of(CardColor.RED, CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.SAND, CardSubtype.WARRIOR)
+                        .withAmount(2));
     }
 }

@@ -10,18 +10,15 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PLC", collectorNumber = "131")
 @CardRegistration(set = "C17", collectorNumber = "153")
 public class JeditOjanenOfEfrava extends Card {
 
     public JeditOjanenOfEfrava() {
-        CreateTokenEffect catWarriorToken = new CreateTokenEffect(
-                1, "Cat Warrior", 2, 2, CardColor.GREEN,
-                List.of(CardSubtype.CAT, CardSubtype.WARRIOR),
-                Set.of(Keyword.FORESTWALK), Set.of()
-        );
+        CreateTokenEffect catWarriorToken =
+                CreateTokenEffect.creature("Cat Warrior", 2, 2, CardColor.GREEN, CardSubtype.CAT, CardSubtype.WARRIOR)
+                        .withKeywords(Keyword.FORESTWALK);
         addTrigger(List.of(Triggers.attacks(), Triggers.blocks()), TriggerOptions.ONE_OR_MORE, catWarriorToken);
     }
 }

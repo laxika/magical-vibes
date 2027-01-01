@@ -19,7 +19,8 @@ public class DarlingOfTheMasses extends Card {
     public DarlingOfTheMasses() {
         addStaticEffect(new StaticBoostEffect(1, 0, Subjects.otherCreaturesYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.CITIZEN))));
-        addTrigger(Triggers.attacks(), new CreateTokenEffect("Citizen", 1, 1, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN)));
+        addTrigger(Triggers.attacks(),
+                CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.CITIZEN));
     }
 }

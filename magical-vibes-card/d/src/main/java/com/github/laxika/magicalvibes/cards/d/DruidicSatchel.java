@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M12", collectorNumber = "207")
 @CardRegistration(set = "C13", collectorNumber = "242")
@@ -36,8 +35,7 @@ public class DruidicSatchel extends Card {
                 "{2}",
                 List.of(new RevealTopCardOfLibraryEffect(Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.toACard(StepKind.REVEAL, creatureCard),
-                                new CreateTokenEffect(1, "Saproling", 1, 1,
-                                        CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of())),
+                                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)),
                         new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(landCard)).underControlOf(Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.toACard(StepKind.REVEAL, new CardAllOfPredicate(List.of(new CardNotPredicate(creatureCard), new CardNotPredicate(landCard)))),
                                 new GainLifeEffect(2))),

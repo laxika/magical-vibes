@@ -39,7 +39,6 @@ public class ArahboTheFirstFang extends Card {
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                                 ObjectRelation.ANOTHER_YOU_CONTROL))),
                 TriggerOptions.DEFAULT, List.of(new EffectRegistration(
-                        new CreateTokenEffect("Cat", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.CAT), Set.of(), Set.of())))));
+                        CreateTokenEffect.creature("Cat", 1, 1, CardColor.WHITE, CardSubtype.CAT)))));
     }
 }

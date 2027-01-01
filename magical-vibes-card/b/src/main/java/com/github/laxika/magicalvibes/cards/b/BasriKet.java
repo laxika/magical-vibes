@@ -32,8 +32,8 @@ public class BasriKet extends Card {
 
     private static final String EMBLEM_TEXT =
             "At the beginning of combat on your turn, create a 1/1 white Soldier creature token, then put a +1/+1 counter on each creature you control.";
-    private static final CreateTokenEffect SOLDIER_TOKEN = new CreateTokenEffect(
-            1, "Soldier", 1, 1, CardColor.WHITE, List.of(CardSubtype.SOLDIER), true);
+    private static final CreateTokenEffect SOLDIER_TOKEN =
+            CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER).tappedAndAttacking();
 
     public BasriKet() {
         addActivatedAbility(new ActivatedAbility(

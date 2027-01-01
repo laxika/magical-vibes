@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
@@ -35,27 +34,9 @@ public class FreyaliseLlanowarsFury extends Card {
         // +2: Create a 1/1 green Elf Druid creature token with "{T}: Add {G}."
         addActivatedAbility(new ActivatedAbility(
                 +2,
-                List.of(new CreateTokenEffect(
-                        CardType.CREATURE,
-                        1,
-                        "Elf Druid",
-                        1,
-                        1,
-                        CardColor.GREEN,
-                        null,
-                        List.of(CardSubtype.ELF, CardSubtype.DRUID),
-                        Set.of(),
-                        Set.of(),
-                        false,
-                        false,
-                        List.of(),
-                        List.of(ManaAbilities.tapFor(ManaColor.GREEN)),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Elf Druid", 1, 1, CardColor.GREEN,
+                        CardSubtype.ELF, CardSubtype.DRUID)
+                        .withActivatedAbilities(List.of(ManaAbilities.tapFor(ManaColor.GREEN)))),
                 "+2: Create a 1/1 green Elf Druid creature token with \"{T}: Add {G}.\""
         ));
 

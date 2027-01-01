@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "104")
 @CardRegistration(set = "MSC", collectorNumber = "433")
@@ -26,15 +24,9 @@ public class TheFantasticar extends Card {
     private static final CardNotPredicate NONCREATURE_SPELL =
             new CardNotPredicate(new CardTypePredicate(CardType.CREATURE));
 
-    private static final CreateTokenEffect CONSTRUCTS = new CreateTokenEffect(
-            4,
-            "Construct",
-            4,
-            4,
-            null,
-            List.of(CardSubtype.CONSTRUCT),
-            Set.of(Keyword.FLYING, Keyword.HASTE),
-            Set.of(CardType.ARTIFACT));
+    private static final CreateTokenEffect CONSTRUCTS =
+            CreateTokenEffect.colorlessCreature("Construct", 4, 4, CardSubtype.CONSTRUCT).withAmount(4)
+                    .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING, Keyword.HASTE);
 
     public TheFantasticar() {
         // Whenever you cast a noncreature spell, you may have The Fantasticar become an artifact

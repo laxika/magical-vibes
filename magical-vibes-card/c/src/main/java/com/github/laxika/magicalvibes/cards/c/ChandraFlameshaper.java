@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
@@ -19,8 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "81")
 @CardRegistration(set = "FDN", collectorNumber = "360")
@@ -38,10 +37,9 @@ public class ChandraFlameshaper extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenCopyOfTargetPermanentEffect(
-                        List.of(), Set.of(), null, null, Map.of(), false, false, false, false, false, false,
-                        null, Set.of(Keyword.HASTE), false,
-                        List.of(new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), new SacrificeSelfEffect())))),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                        .except(CopyExceptions.withKeywords(Keyword.HASTE)
+                        .alsoWithAbilities(new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), new SacrificeSelfEffect())))),
                 "+1: Create a token that's a copy of target creature you control, except it has haste and \"At the beginning of the end step, sacrifice this token.\"",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

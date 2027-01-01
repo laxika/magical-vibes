@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPre
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1199")
 public class TeveshSzatDoomOfFools extends Card {
@@ -42,9 +41,7 @@ public class TeveshSzatDoomOfFools extends Card {
     public TeveshSzatDoomOfFools() {
         addActivatedAbility(new ActivatedAbility(
                 +2,
-                List.of(new CreateTokenEffect(
-                        2, "Thrull", 0, 1, CardColor.BLACK,
-                        List.of(CardSubtype.THRULL), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Thrull", 0, 1, CardColor.BLACK, CardSubtype.THRULL).withAmount(2)),
                 "+2: Create two 0/1 black Thrull creature tokens."
         ));
 

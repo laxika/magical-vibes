@@ -16,16 +16,14 @@ import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "58")
 @CardRegistration(set = "LTC", collectorNumber = "465")
 public class InTheDarknessBindThem extends Card {
 
     public InTheDarknessBindThem() {
-        var wraith = new CreateTokenEffect(1, "Wraith", 3, 3, CardColor.BLACK,
-                List.of(CardSubtype.WRAITH), Set.of(Keyword.MENACE), Set.of());
+        var wraith = CreateTokenEffect.creature("Wraith", 3, 3, CardColor.BLACK, CardSubtype.WRAITH)
+                .withKeywords(Keyword.MENACE);
         addTrigger(Triggers.chapter(1), wraith, new RingTemptsYouEffect());
         addTrigger(Triggers.chapter(2), wraith, new RingTemptsYouEffect());
         addTrigger(Triggers.chapter(3), wraith, new RingTemptsYouEffect());

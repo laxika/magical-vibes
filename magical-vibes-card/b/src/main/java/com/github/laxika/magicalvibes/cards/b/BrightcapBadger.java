@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredica
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "BLC", collectorNumber = "28")
@@ -30,9 +29,8 @@ public class BrightcapBadger extends Card {
                 ManaAbilities.tapFor(ManaColor.GREEN),
                 Subjects.permanentsYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.FUNGUS, CardSubtype.SAPROLING))));
-        addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect(
-                "Saproling", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+        addTrigger(Triggers.endStep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING));
     }
 
     @Override

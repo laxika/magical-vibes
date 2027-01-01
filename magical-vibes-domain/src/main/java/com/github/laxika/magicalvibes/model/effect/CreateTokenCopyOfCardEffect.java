@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 
 import java.util.List;
 
@@ -22,29 +21,28 @@ import java.util.List;
  * exile ("choose up to one target creature card exiled this way. Create a token that's a copy of that card", Espers to
  * Magicite); only then does this effect declare a target.
  *
- * @param sourceCard           the card to copy when {@code cards} is {@code null}; {@code null} for the triggering card
- * @param tokenCopyEffect      the copy's exceptions and riders, and the number of copies of each card
- * @param cards                the cards to copy, or {@code null} for {@code sourceCard}
- * @param creatureTypesInstead "except it's a [creature types]" without "in addition to its other types" (CR 707.9b): the
- *                             copy's creature types are replaced by these; empty to keep them
+ * @param sourceCard      the card to copy when {@code cards} is {@code null}; {@code null} for the triggering card
+ * @param tokenCopyEffect the copy's exceptions and riders, and the number of copies of each card
+ * @param cards           the cards to copy, or {@code null} for {@code sourceCard}
  */
 public record CreateTokenCopyOfCardEffect(
         Card sourceCard,
         CreateTokenCopyOfTargetPermanentEffect tokenCopyEffect,
-        CardSubject cards,
-        List<CardSubtype> creatureTypesInstead
+        CardSubject cards
 ) implements CardEffect {
 
     public CreateTokenCopyOfCardEffect {
-        creatureTypesInstead = creatureTypesInstead == null ? List.of() : List.copyOf(creatureTypesInstead);
         if (cards != null && sourceCard != null) {
             throw new IllegalArgumentException("A token copy copies a fixed card or a card subject, not both");
+        }
+        if (tokenCopyEffect.instructions().attackTarget() != null) {
+            throw new IllegalArgumentException("What a card's copies attack is their controller's choice");
         }
     }
 
     /** Creates a token copy of {@code sourceCard}, or of the triggering card when it is {@code null}. */
     public CreateTokenCopyOfCardEffect(Card sourceCard, CreateTokenCopyOfTargetPermanentEffect tokenCopyEffect) {
-        this(sourceCard, tokenCopyEffect, null, List.of());
+        this(sourceCard, tokenCopyEffect, null);
     }
 
     /** Creates a token copy of the card that caused the resolving trigger. */
@@ -56,12 +54,7 @@ public record CreateTokenCopyOfCardEffect(
     /** "Create a token that's a copy of [it]": a copy of each card {@code cards} names, with {@code tokenCopyEffect}'s options. */
     public static CreateTokenCopyOfCardEffect of(CardSubject cards,
                                                  CreateTokenCopyOfTargetPermanentEffect tokenCopyEffect) {
-        return new CreateTokenCopyOfCardEffect(null, tokenCopyEffect, cards, List.of());
-    }
-
-    /** This copy "except it's a [creature types]": the copy's creature types are {@code creatureTypes} instead. */
-    public CreateTokenCopyOfCardEffect withCreatureTypesInstead(List<CardSubtype> creatureTypes) {
-        return new CreateTokenCopyOfCardEffect(sourceCard, tokenCopyEffect, cards, creatureTypes);
+        return new CreateTokenCopyOfCardEffect(null, tokenCopyEffect, cards);
     }
 
     @Override

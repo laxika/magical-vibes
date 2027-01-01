@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "217")
 public class LyraTolarianArchangel extends Card {
@@ -26,8 +25,8 @@ public class LyraTolarianArchangel extends Card {
         // create a 3/3 blue Angel creature token with flying.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsDrawnThisTurnAtLeast(3)),
-                new CreateTokenEffect(1, "Angel", 3, 3, CardColor.BLUE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Angel", 3, 3, CardColor.BLUE, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING));
 
         // {3}{U}{U}: Until end of turn, whenever Lyra deals combat damage to a player, draw two cards.
         addActivatedAbility(new ActivatedAbility(false, "{3}{U}{U}",

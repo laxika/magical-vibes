@@ -13,6 +13,6 @@ public class Agent13SharonCarter extends Card {
     public Agent13SharonCarter() {
         addTrigger(Triggers.creatureYouControlAttacks(),
                 TriggerOptions.DEFAULT.withEventCondition(new AttacksAlone()),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

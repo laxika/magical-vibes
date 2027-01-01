@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "143")
 public class MeldedMoxite extends Card {
@@ -36,8 +35,8 @@ public class MeldedMoxite extends Card {
                 "{3}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(1, "Robot", 2, 2, null,
-                                List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT), true)
+                        CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT)
+                                .withTypes(CardType.ARTIFACT).tapped()
                 ),
                 "{3}, Sacrifice this artifact: Create a tapped 2/2 colorless Robot artifact creature token."
         ));

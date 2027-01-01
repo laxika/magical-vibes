@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "94")
 public class Lictor extends Card {
@@ -26,9 +24,8 @@ public class Lictor extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.anOpponent(Conditions.permanentsEnteredThisTurnAtLeast(1,
                                 new CardTypePredicate(CardType.CREATURE)))),
-                new CreateTokenEffect(
-                        "Tyranid Warrior", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.TYRANID, CardSubtype.WARRIOR),
-                        Set.of(Keyword.TRAMPLE), Set.of()));
+                CreateTokenEffect.creature("Tyranid Warrior", 3, 3, CardColor.GREEN,
+                        CardSubtype.TYRANID, CardSubtype.WARRIOR)
+                        .withKeywords(Keyword.TRAMPLE));
     }
 }

@@ -29,7 +29,7 @@ public class RikuOfTwoReflections extends Card {
         // Whenever another nontoken creature you control enters, you may pay {G}{U}. If you do,
         // create a token that's a copy of that creature.
         addTrigger(Triggers.enters(Triggers.NONTOKEN_CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
-                UnlessPaysEffect.youMayPay("{G}{U}", new CreateTokenCopyOfTargetPermanentEffect().ofTriggeringPermanent())
+                UnlessPaysEffect.youMayPay("{G}{U}", CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent())
                         .withPrompt("Pay {G}{U} to create a token that's a copy of that creature?"));
     }
 }

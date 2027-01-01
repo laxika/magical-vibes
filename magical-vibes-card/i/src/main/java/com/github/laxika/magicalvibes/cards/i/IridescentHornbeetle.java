@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "187")
 public class IridescentHornbeetle extends Card {
@@ -18,15 +16,8 @@ public class IridescentHornbeetle extends Card {
     public IridescentHornbeetle() {
         // At the beginning of your end step, create a 1/1 green Insect creature token for each
         // +1/+1 counter you've put on creatures under your control this turn.
-        addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect(
-                new PlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(),
-                "Insect",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.INSECT),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.endStep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT)
+                        .withAmount(new PlusOnePlusOneCountersPutOnControlledCreaturesThisTurn()));
     }
 }

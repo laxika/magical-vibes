@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "242")
 @CardRegistration(set = "FDN", collectorNumber = "349")
@@ -24,9 +23,9 @@ import java.util.Set;
 public class LathrilBladeOfTheElves extends Card {
 
     public LathrilBladeOfTheElves() {
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new CreateTokenEffect(
-                new EventValue(), "Elf Warrior", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()));
+        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR)
+                        .withAmount(new EventValue()));
 
         addActivatedAbility(new ActivatedAbility(
                 true, null,

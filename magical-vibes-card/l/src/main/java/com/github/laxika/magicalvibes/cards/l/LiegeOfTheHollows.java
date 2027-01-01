@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WTH", collectorNumber = "131")
 public class LiegeOfTheHollows extends Card {
@@ -20,8 +18,7 @@ public class LiegeOfTheHollows extends Card {
     public LiegeOfTheHollows() {
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
                 EachPlayerPaysAnyManaEffect.inApnapOrder(),
-                new CreateTokenEffect("Squirrel", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SQUIRREL), Set.of(), Set.of())
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)
                         .withAmount(AmountThisWay.manaPaidByYou()).forController(Subjects.eachPlayer())));
     }
 }

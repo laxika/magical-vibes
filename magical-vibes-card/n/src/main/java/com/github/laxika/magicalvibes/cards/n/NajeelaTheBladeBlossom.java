@@ -30,8 +30,8 @@ public class NajeelaTheBladeBlossom extends Card {
 
     public NajeelaTheBladeBlossom() {
         MayEffect createToken = new MayEffect(
-                new CreateTokenEffect(1, "Warrior", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.WARRIOR), true).forController(Subjects.controllerOf(Subjects.triggering())),
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR).tappedAndAttacking()
+                        .forController(Subjects.controllerOf(Subjects.triggering())),
                 "Have its controller create a 1/1 white Warrior creature token that's tapped and attacking?");
         addTrigger(Triggers.creatureAttacks().withFilter(new PermanentHasSubtypePredicate(CardSubtype.WARRIOR)),
                 createToken);

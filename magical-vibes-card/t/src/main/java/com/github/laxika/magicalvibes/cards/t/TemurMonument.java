@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "248")
 public class TemurMonument extends Card {
@@ -42,8 +41,7 @@ public class TemurMonument extends Card {
                 "{3}{G}{U}{R}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect("Elephant", 5, 5, CardColor.GREEN,
-                                List.of(CardSubtype.ELEPHANT), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Elephant", 5, 5, CardColor.GREEN, CardSubtype.ELEPHANT)),
                 "{3}{G}{U}{R}, {T}, Sacrifice this artifact: Create a 5/5 green Elephant creature token. "
                         + "Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

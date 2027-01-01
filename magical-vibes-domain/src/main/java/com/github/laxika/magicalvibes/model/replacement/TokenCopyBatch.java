@@ -19,11 +19,13 @@ import java.util.function.Consumer;
  * creation can continue after the creating player has ordered its replacements.
  *
  * @param entry           the resolving stack entry that creates the copies
- * @param sourcePermanent the permanent the effect copies from, whose attack target attacking copies take, or {@code null}
  * @param effect          the copy effect, with its copy exceptions and the riders of the created tokens
- * @param copyException   an extra exception applied to each copy as it is built, or {@code null}
- * @param attackTargets   the player, planeswalker or battle the copies of each copied card (by identity) attack, or
- *                        {@code null} when the copies take {@code sourcePermanent}'s attack target
+ * @param attackTargets   the player the copies of each copied card (by identity) attack when the effect says which, or
+ *                        {@code null} when the creating player chooses, as they enter, which defending player or
+ *                        planeswalker each token of the event attacks (CR 508.4), once the replacements have fixed how
+ *                        many tokens there are
+ * @param orTheirPlaneswalkers whether the creating player chooses for each token between the player
+ *                        {@code attackTargets} names and a planeswalker that player controls (myriad)
  * @param copyRider       set-up applied to each copy's permanent (not to added tokens) before it enters, given the
  *                        copied card and the copy, such as a link to a card that isn't part of the copiable values,
  *                        or {@code null}
@@ -37,18 +39,14 @@ import java.util.function.Consumer;
  *                        substitutes gets the card of the token it replaces (her substitutes keep the creating
  *                        effect's instructions), and a token a replacement adds (Queen Allenal's Soldier) gets
  *                        {@code null}; or {@code null}
- * @param chooseAttackTargets whether the creating player chooses, as they enter, which defending player or
- *                        planeswalker each creature token of the event attacks (CR 508.4), once the replacements
- *                        have fixed how many tokens there are; {@code attackTargets} is then either {@code null}
- *                        (any opponent or a planeswalker one controls) or names, for each copied card, the opponent
- *                        whose planeswalkers its copies may attack instead of that opponent (myriad)
  * @param afterEntry      the creating effect's follow-up, run once with the game and every token the event created
  *                        after they have all entered, whichever call the creation finishes on, or {@code null}
  */
-public record TokenCopyBatch(StackEntry entry, Permanent sourcePermanent, CreateTokenCopyOfTargetPermanentEffect effect,
-                             Consumer<Card> copyException, Map<Card, UUID> attackTargets,
+public record TokenCopyBatch(StackEntry entry, CreateTokenCopyOfTargetPermanentEffect effect,
+                             Map<Card, UUID> attackTargets, boolean orTheirPlaneswalkers,
                              BiConsumer<Card, Permanent> copyRider, Consumer<Permanent> tokenRider,
-                             BiConsumer<Card, Permanent> instructionRider, boolean chooseAttackTargets, BiConsumer<GameData, List<Permanent>> afterEntry) {
+                             BiConsumer<Card, Permanent> instructionRider,
+                             BiConsumer<GameData, List<Permanent>> afterEntry) {
 
     public TokenCopyBatch {
         if (attackTargets != null) {

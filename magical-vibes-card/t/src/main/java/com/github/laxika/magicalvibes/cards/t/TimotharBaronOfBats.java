@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -25,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCC", collectorNumber = "210")
 @CardRegistration(set = "VOC", collectorNumber = "4")
@@ -48,8 +46,7 @@ public class TimotharBaronOfBats extends Card {
     }
 
     private static CreateTokenEffect batToken() {
-        return new CreateTokenEffect(1, "Bat", 1, 1, CardColor.BLACK, List.of(CardSubtype.BAT),
-                Set.of(Keyword.FLYING), Set.<CardType>of());
+        return CreateTokenEffect.creature("Bat", 1, 1, CardColor.BLACK, CardSubtype.BAT).withKeywords(Keyword.FLYING);
     }
 
     private static TriggeredAbility batAbility() {

@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VMA", collectorNumber = "138")
 @CardRegistration(set = "NCC", collectorNumber = "258")
@@ -25,7 +23,7 @@ public class ReignOfThePit extends Card {
         // The total of the last-known powers, negative ones included (its ruling); a negative total sets the
         // token's power and toughness as it is (CR 107.1b).
         DynamicAmount totalPower = AmountThisWay.sacrificedPower().keepingNegative();
-        addSpellEffect(new CreateTokenEffect("Demon", totalPower, totalPower, CardColor.BLACK,
-                List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Demon", totalPower, CardColor.BLACK, CardSubtype.DEMON)
+                .withKeywords(Keyword.FLYING));
     }
 }

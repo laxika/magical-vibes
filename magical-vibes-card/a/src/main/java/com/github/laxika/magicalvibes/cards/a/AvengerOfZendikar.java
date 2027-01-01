@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WWK", collectorNumber = "96")
 @CardRegistration(set = "DDP", collectorNumber = "1")
@@ -37,9 +36,9 @@ public class AvengerOfZendikar extends Card {
     public AvengerOfZendikar() {
         PermanentCount landsYouControl = new PermanentCount(
                 new PermanentIsLandPredicate(), CountScope.CONTROLLER);
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                landsYouControl, "Plant", 0, 1, CardColor.GREEN,
-                List.of(CardSubtype.PLANT), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Plant", 0, 1, CardColor.GREEN, CardSubtype.PLANT)
+                        .withAmount(landsYouControl));
 
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL), new MayEffect(
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentAllOfPredicate(List.of(

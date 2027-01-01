@@ -6,20 +6,11 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 public class TrainTroops extends Card {
 
     public TrainTroops() {
-        addSpellEffect(new CreateTokenEffect(
-                2,
-                "Knight",
-                2,
-                2,
-                CardColor.WHITE,
-                List.of(CardSubtype.KNIGHT),
-                Set.of(Keyword.VIGILANCE),
-                Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT).withAmount(2)
+                .withKeywords(Keyword.VIGILANCE));
     }
 }

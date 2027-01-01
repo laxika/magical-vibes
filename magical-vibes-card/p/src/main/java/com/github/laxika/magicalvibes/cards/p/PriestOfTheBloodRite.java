@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ORI", collectorNumber = "112")
 @CardRegistration(set = "DDR", collectorNumber = "57")
@@ -24,8 +22,8 @@ public class PriestOfTheBloodRite extends Card {
     public PriestOfTheBloodRite() {
         // When this creature enters, create a 5/5 black Demon creature token with flying.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Demon", 5, 5, CardColor.BLACK,
-                        List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Demon", 5, 5, CardColor.BLACK, CardSubtype.DEMON)
+                        .withKeywords(Keyword.FLYING));
 
         // At the beginning of your upkeep, you lose 2 life.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new LoseLifeEffect(2));

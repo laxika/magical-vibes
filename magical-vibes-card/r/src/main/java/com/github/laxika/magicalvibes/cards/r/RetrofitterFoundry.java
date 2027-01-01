@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLC", collectorNumber = "18")
 @CardRegistration(set = "SLC", collectorNumber = "45")
@@ -35,9 +34,8 @@ public class RetrofitterFoundry extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                List.of(new CreateTokenEffect(
-                        1, "Servo", 1, 1, null,
-                        List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                        .withTypes(CardType.ARTIFACT)),
                 "{2}, {T}: Create a 1/1 colorless Servo artifact creature token."
         ));
 
@@ -50,9 +48,8 @@ public class RetrofitterFoundry extends Card {
                         new SacrificePermanentCost(
                                 new PermanentHasSubtypePredicate(CardSubtype.SERVO),
                                 "Sacrifice a Servo", false),
-                        new CreateTokenEffect(
-                                1, "Thopter", 1, 1, null,
-                                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT))),
+                        CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)),
                 "{1}, {T}, Sacrifice a Servo: Create a 1/1 colorless Thopter artifact creature token with flying."
         ));
 
@@ -64,9 +61,8 @@ public class RetrofitterFoundry extends Card {
                         new SacrificePermanentCost(
                                 new PermanentHasSubtypePredicate(CardSubtype.THOPTER),
                                 "Sacrifice a Thopter", false),
-                        new CreateTokenEffect(
-                                1, "Construct", 4, 4, null,
-                                List.of(CardSubtype.CONSTRUCT), Set.of(), Set.of(CardType.ARTIFACT))),
+                        CreateTokenEffect.colorlessCreature("Construct", 4, 4, CardSubtype.CONSTRUCT)
+                                .withTypes(CardType.ARTIFACT)),
                 "{T}, Sacrifice a Thopter: Create a 4/4 colorless Construct artifact creature token."
         ));
     }

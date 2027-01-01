@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
@@ -20,11 +21,8 @@ public class SvellaIceShaper extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{3}",
-                List.of(CreateTokenEffect.ofSnowArtifactToken(
-                        1,
-                        "Icy Manalith",
-                        List.of(),
-                        List.of(new ActivatedAbility(
+                List.of(CreateTokenEffect.artifact("Icy Manalith").withSupertypes(CardSupertype.SNOW)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                 true,
                                 null,
                                 List.of(new AwardAnyColorManaEffect()),

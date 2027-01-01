@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "127")
 public class Wight extends Card {
@@ -22,8 +20,7 @@ public class Wight extends Card {
         addStaticEffect(new EntersTappedEffect());
         addTrigger(Triggers.creatureDies(ObjectRelation.DAMAGED_BY_THIS),
                 SequenceEffect.of(
-                        new CreateTokenEffect(1, "Zombie", 2, 2, CardColor.BLACK,
-                                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(), true),
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).tapped(),
                         ExileCardsEffect.cards(Subjects.triggeringCards())));
     }
 }

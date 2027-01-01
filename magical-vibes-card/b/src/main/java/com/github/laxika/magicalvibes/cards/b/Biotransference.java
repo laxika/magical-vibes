@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "30")
 public class Biotransference extends Card {
@@ -25,8 +23,8 @@ public class Biotransference extends Card {
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)),
                 new LoseLifeEffect(1),
-                new CreateTokenEffect(1, "Necron Warrior", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.NECRON, CardSubtype.WARRIOR), Set.of(),
-                        Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.creature("Necron Warrior", 2, 2, CardColor.BLACK,
+                        CardSubtype.NECRON, CardSubtype.WARRIOR)
+                        .withTypes(CardType.ARTIFACT));
     }
 }

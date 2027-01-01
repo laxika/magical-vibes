@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DRB", collectorNumber = "12")
 @CardRegistration(set = "INV", collectorNumber = "267")
@@ -29,8 +27,7 @@ public class RithTheAwakener extends Card {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 UnlessPaysEffect.youMayPay("{2}{G}", SequenceEffect.of(
                                 new ChooseColorAtResolutionEffect(),
-                                new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
-                                        List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
+                                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                                         .withAmount(new PermanentCount(new PermanentHasChosenSpellColorPredicate(),
                                                 CountScope.ANY_PLAYER)))));
     }

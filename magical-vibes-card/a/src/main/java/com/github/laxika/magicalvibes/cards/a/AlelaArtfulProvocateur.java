@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1197")
 @CardRegistration(set = "SLD", collectorNumber = "1630")
@@ -35,7 +34,7 @@ public class AlelaArtfulProvocateur extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.ARTIFACT),
                                 new CardTypePredicate(CardType.ENCHANTMENT)))),
-                new CreateTokenEffect("Faerie", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.FAERIE), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Faerie", 1, 1, CardColor.BLUE, CardSubtype.FAERIE)
+                        .withKeywords(Keyword.FLYING));
     }
 }

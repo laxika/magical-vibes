@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "1")
 @CardRegistration(set = "WHO", collectorNumber = "192")
@@ -40,8 +39,8 @@ public class DavrosDalekCreator extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new ConditionalEffect(
                 Conditions.anOpponent(Conditions.lifeLostThisTurnAtLeast(3)),
                 SequenceEffect.of(
-                        new CreateTokenEffect("Dalek", 3, 3, CardColor.BLACK,
-                                List.of(CardSubtype.DALEK), Set.of(Keyword.MENACE), Set.of(CardType.ARTIFACT)),
+                        CreateTokenEffect.creature("Dalek", 3, 3, CardColor.BLACK, CardSubtype.DALEK)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.MENACE),
                         TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(
                                 Subjects.matching(Subjects.eachOpponent(), new PlayerLostLifeThisTurnPredicate(3)),
                                 List.of(

@@ -30,11 +30,8 @@ public class Junktown extends Card {
     }
 
     private static CreateTokenEffect junkTokens() {
-        return CreateTokenEffect.ofArtifactToken(
-                3,
-                "Junk",
-                List.of(CardSubtype.JUNK),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.artifact("Junk", CardSubtype.JUNK).withAmount(3)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         null,
                         List.of(new SacrificeSelfCost(), new ExileTopCardMayPlayThisTurnEffect(false)),

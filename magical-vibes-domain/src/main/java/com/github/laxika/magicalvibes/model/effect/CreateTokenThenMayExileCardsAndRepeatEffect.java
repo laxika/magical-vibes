@@ -32,7 +32,7 @@ public record CreateTokenThenMayExileCardsAndRepeatEffect(
 
     @Override
     public CardType tokenType() {
-        return tokenEffect.primaryType();
+        return tokenEffect.profile().type();
     }
 
     @Override

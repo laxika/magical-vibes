@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "46")
 public class AtlantisAttacks extends Card {
@@ -34,9 +33,8 @@ public class AtlantisAttacks extends Card {
         var nonlandPermanent = new PermanentPredicateTargetFilter(
                 new PermanentNotPredicate(new PermanentIsLandPredicate()),
                 "Target must be a nonland permanent.");
-        var leviathan = new CreateTokenEffect(
-                "Leviathan", 6, 5, CardColor.BLUE, List.of(CardSubtype.LEVIATHAN),
-                Set.of(Keyword.HEXPROOF), Set.of()).forController(Subjects.targetPlayer());
+        var leviathan = CreateTokenEffect.creature("Leviathan", 6, 5, CardColor.BLUE, CardSubtype.LEVIATHAN)
+                .withKeywords(Keyword.HEXPROOF).forController(Subjects.targetPlayer());
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "244")
 public class JeskaiMonument extends Card {
@@ -43,8 +42,8 @@ public class JeskaiMonument extends Card {
                 "{1}{U}{R}{W}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(2, "Bird", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())),
+                        CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD).withAmount(2)
+                                .withKeywords(Keyword.FLYING)),
                 "{1}{U}{R}{W}, {T}, Sacrifice this artifact: Create two 1/1 white Bird creature tokens with flying. "
                         + "Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

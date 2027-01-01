@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CardsDiscardedOrCycledThisTurn;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -15,10 +16,8 @@ public class LivingLaser extends Card {
         // Whenever Living Laser attacks, for each card you've discarded this turn, create a token
         // that's a copy of Living Laser, except the token isn't legendary. The tokens enter tapped
         // and attacking and are exiled at the beginning of the next end step.
-        addTrigger(Triggers.attacks(), CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoice()
-                .notLegendary()
-                .withAmount(new CardsDiscardedOrCycledThisTurn())
-                .exiledAtNextEndStep()
-                .ofSource());
+        addTrigger(Triggers.attacks(), CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                .withAmount(new CardsDiscardedOrCycledThisTurn()).except(CopyExceptions.notLegendary())
+                .tappedAndAttacking().exiledAtNextEndStep());
     }
 }

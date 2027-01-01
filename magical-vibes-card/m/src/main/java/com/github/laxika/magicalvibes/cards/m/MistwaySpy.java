@@ -16,6 +16,6 @@ public class MistwaySpy extends Card {
         addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
                 new RegisterGlobalTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                        CreateTokenEffect.ofClueToken(1))));
+                        CreateTokenEffect.investigate(1))));
     }
 }

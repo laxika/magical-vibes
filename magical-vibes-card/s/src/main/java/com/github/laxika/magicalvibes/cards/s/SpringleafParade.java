@@ -13,17 +13,15 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECC", collectorNumber = "19")
 @CardRegistration(set = "ECC", collectorNumber = "39")
 public class SpringleafParade extends Card {
 
     public SpringleafParade() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new XValue(), "Shapeshifter", 1, 1, null,
-                List.of(CardSubtype.SHAPESHIFTER), Set.of(Keyword.CHANGELING), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Shapeshifter", 1, 1, CardSubtype.SHAPESHIFTER)
+                        .withAmount(new XValue()).withKeywords(Keyword.CHANGELING));
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 ManaAbilities.tapForAnyColor(), Subjects.creaturesYouControl(),

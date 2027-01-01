@@ -58,9 +58,8 @@ public class ObNixilisTheAdversary extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        1, "Devil", 1, 1, CardColor.RED, List.of(CardSubtype.DEVIL),
-                        Set.of(), Set.of(), List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1))))),
+                List.of(CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL)
+                        .withAbilities(List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1))))),
                 "−2: Create a 1/1 red Devil creature token with \"When this token dies, it deals 1 damage to any target.\""
         ));
 

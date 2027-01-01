@@ -20,8 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C20", collectorNumber = "1")
 public class TrynnChampionOfFreedom extends Card {
@@ -46,7 +44,7 @@ public class TrynnChampionOfFreedom extends Card {
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new Raid()),
-                new CreateTokenEffect("Human Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER));
     }
 }

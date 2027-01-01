@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZEN", collectorNumber = "108")
 @CardRegistration(set = "DDR", collectorNumber = "58")
@@ -32,8 +31,8 @@ public class QuestForTheGravelord extends Card {
                 List.of(
                         new RemoveCounterFromSourceCost(3, CounterType.QUEST),
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect("Zombie Giant", 5, 5, CardColor.BLACK,
-                                List.of(CardSubtype.ZOMBIE, CardSubtype.GIANT), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Zombie Giant", 5, 5, CardColor.BLACK,
+                                CardSubtype.ZOMBIE, CardSubtype.GIANT)
                 ),
                 "Remove three quest counters from Quest for the Gravelord and sacrifice it: Create a 5/5 black Zombie Giant creature token."
         ));

@@ -23,8 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "234")
 public class WakingTheTrolls extends Card {
@@ -41,9 +39,10 @@ public class WakingTheTrolls extends Card {
         PermanentCount targetLands = new PermanentCount(new PermanentIsLandPredicate(), CountScope.TARGET_PLAYER);
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
-                .addTrigger(Triggers.chapter(3), new CreateTokenEffect(
-                        new Max(new Fixed(0), new Sum(yourLands, new Scaled(targetLands, -1))),
-                        "Troll Warrior", 4, 4, CardColor.GREEN,
-                        List.of(CardSubtype.TROLL, CardSubtype.WARRIOR), Set.of(Keyword.TRAMPLE), Set.of()));
+                .addTrigger(Triggers.chapter(3),
+                        CreateTokenEffect.creature("Troll Warrior", 4, 4, CardColor.GREEN,
+                                CardSubtype.TROLL, CardSubtype.WARRIOR)
+                                .withAmount(new Max(new Fixed(0), new Sum(yourLands, new Scaled(targetLands, -1))))
+                                .withKeywords(Keyword.TRAMPLE));
     }
 }

@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "MH1", collectorNumber = "57")
@@ -36,8 +35,7 @@ public class MirrodinBesieged extends Card {
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode(MIRRAN)),
-                new CreateTokenEffect("Myr", 1, 1, null,
-                        List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.MYR).withTypes(CardType.ARTIFACT));
 
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),

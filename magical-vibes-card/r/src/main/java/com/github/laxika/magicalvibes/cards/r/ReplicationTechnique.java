@@ -15,7 +15,7 @@ public class ReplicationTechnique extends Card {
 
     public ReplicationTechnique() {
         target(TargetFilters.permanentYouControl())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
         addTrigger(Triggers.youCastThisSpell(),
                 new MayEffect(new DemonstrateEffect(), "Copy Replication Technique?"));
     }

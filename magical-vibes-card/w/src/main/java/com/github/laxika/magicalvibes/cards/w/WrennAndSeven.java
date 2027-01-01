@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "226")
 @CardRegistration(set = "MID", collectorNumber = "208")
@@ -53,12 +52,9 @@ public class WrennAndSeven extends Card {
         PermanentCount landsYouControl = new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER);
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new CreateTokenEffect(
-                        1, "Treefolk", 0, 0,
-                        CardColor.GREEN, List.of(CardSubtype.TREEFOLK),
-                        Set.of(Keyword.REACH), Set.of(),
-                        List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(landsYouControl, landsYouControl)))
-                )),
+                List.of(CreateTokenEffect.creature("Treefolk", 0, 0, CardColor.GREEN, CardSubtype.TREEFOLK)
+                        .withKeywords(Keyword.REACH)
+                        .withAbilities(List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(landsYouControl, landsYouControl))))),
                 "\u22123: Create a green Treefolk creature token with reach and \"This token's power and toughness are each equal to the number of lands you control.\""
         ));
 

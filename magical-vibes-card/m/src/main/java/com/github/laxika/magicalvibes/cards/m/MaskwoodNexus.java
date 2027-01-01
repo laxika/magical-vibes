@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "240")
 @CardRegistration(set = "KHM", collectorNumber = "369")
@@ -31,9 +30,8 @@ public class MaskwoodNexus extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{3}",
-                List.of(new CreateTokenEffect(
-                        "Shapeshifter", 2, 2, CardColor.BLUE,
-                        List.of(CardSubtype.SHAPESHIFTER), Set.of(Keyword.CHANGELING), Set.of())),
+                List.of(CreateTokenEffect.creature("Shapeshifter", 2, 2, CardColor.BLUE, CardSubtype.SHAPESHIFTER)
+                        .withKeywords(Keyword.CHANGELING)),
                 "{3}, {T}: Create a 2/2 blue Shapeshifter creature token with changeling."
         ));
     }

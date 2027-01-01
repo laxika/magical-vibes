@@ -10,15 +10,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "REX", collectorNumber = "20")
 @CardRegistration(set = "REX", collectorNumber = "45")
@@ -37,30 +35,9 @@ public class DinoDNA extends Card {
                 "{1}, {T}: Exile target creature card from a graveyard. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED));
 
-        CreateTokenCopyOfTargetPermanentEffect tokenCopy = new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(),
-                Set.of(),
-                6,
-                6,
-                Map.of(),
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                CardColor.GREEN,
-                Set.of(Keyword.TRAMPLE),
-                false,
-                List.of(),
-                List.of(CardSubtype.DINOSAUR),
-                false,
-                false,
-                new Fixed(1),
-                false,
-                Set.of(),
-                false,
-                List.of());
+        CreateTokenCopyOfTargetPermanentEffect tokenCopy = CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                .except(CopyExceptions.withBasePowerToughness(6, 6).alsoACreatureOfTypes(CardSubtype.DINOSAUR)
+                .alsoOfColor(CardColor.GREEN).alsoWithKeywords(Keyword.TRAMPLE));
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{6}",

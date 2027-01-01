@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "131")
 public class GoblinWarParty extends Card {
@@ -23,8 +22,7 @@ public class GoblinWarParty extends Card {
         addSpellEffect(ChooseOneEffect.oneOrMore(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create three 1/1 red Goblin creature tokens",
-                        new CreateTokenEffect(3, "Goblin", 1, 1, CardColor.RED,
-                                List.of(CardSubtype.GOBLIN), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(3)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Creatures you control get +1/+1 and gain haste until end of turn",
                         List.of(

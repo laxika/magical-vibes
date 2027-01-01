@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceIsToken;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -25,7 +26,8 @@ public class TheNotaryHobbits extends Card {
     public TheNotaryHobbits() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new SourceIsToken())),
-                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().notLegendary().withAmount(2));
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().withAmount(2)
+                        .except(CopyExceptions.notLegendary()));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

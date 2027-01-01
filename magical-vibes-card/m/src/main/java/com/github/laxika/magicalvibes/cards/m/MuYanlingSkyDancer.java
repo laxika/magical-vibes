@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M20", collectorNumber = "68")
 public class MuYanlingSkyDancer extends Card {
@@ -41,8 +40,9 @@ public class MuYanlingSkyDancer extends Card {
         // -3: Create a 4/4 blue Elemental Bird creature token with flying.
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new CreateTokenEffect("Elemental Bird", 4, 4, CardColor.BLUE,
-                        List.of(CardSubtype.ELEMENTAL, CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Elemental Bird", 4, 4, CardColor.BLUE,
+                        CardSubtype.ELEMENTAL, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING)),
                 "-3: Create a 4/4 blue Elemental Bird creature token with flying."));
 
         // -8: You get an emblem with "Islands you control have '{T}: Draw a card.'"

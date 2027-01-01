@@ -59,7 +59,7 @@ class CreateTokenCopyOfCardEffectHandlerTest extends BaseCardTest {
     @DisplayName("A token copy of a fixed card is created by each player its token controller subject names")
     void copyOfFixedCardIsCreatedByTheNamedPlayer() {
         CardEffect copy = new CreateTokenCopyOfCardEffect(new GrizzlyBears(),
-                new CreateTokenCopyOfTargetPermanentEffect().forController(Subjects.eachOpponent()));
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().forController(Subjects.eachOpponent()));
         StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Test ability", List.of(copy));
         gd.stack.add(entry);
         CreateTokenCopyOfCardEffectHandler handler =
@@ -75,7 +75,7 @@ class CreateTokenCopyOfCardEffectHandlerTest extends BaseCardTest {
 
     private void resolveCopyOfExiledCards(Card exiled) {
         CardEffect copy = CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                new CreateTokenCopyOfTargetPermanentEffect());
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget());
         StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Test ability", List.of(copy));
         entry.recordStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(exiled.getId()), List.of(player2.getId())));
         gd.stack.add(entry);

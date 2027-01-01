@@ -16,16 +16,15 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "11")
 public class DefendersOfHumanity extends Card {
 
     public DefendersOfHumanity() {
-        CreateTokenEffect astartesWarriors = new CreateTokenEffect(
-                new XValue(), "Astartes Warrior", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.ASTARTES, CardSubtype.WARRIOR),
-                Set.of(Keyword.VIGILANCE), Set.of());
+        CreateTokenEffect astartesWarriors =
+                CreateTokenEffect.creature("Astartes Warrior", 2, 2, CardColor.WHITE,
+                        CardSubtype.ASTARTES, CardSubtype.WARRIOR)
+                        .withAmount(new XValue()).withKeywords(Keyword.VIGILANCE);
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), astartesWarriors);
 

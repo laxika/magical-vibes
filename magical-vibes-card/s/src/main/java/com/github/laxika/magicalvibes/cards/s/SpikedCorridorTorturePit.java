@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "28")
 public class SpikedCorridorTorturePit extends Card {
@@ -34,9 +33,8 @@ public class SpikedCorridorTorturePit extends Card {
         List<Ability> devilTokenEffects =
                 List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)));
         addTrigger(Triggers.doorUnlocked(0),
-                new CreateTokenEffect(
-                        3, "Devil", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.DEVIL), Set.of(), Set.of(), devilTokenEffects));
+                CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL).withAmount(3)
+                        .withAbilities(devilTokenEffects));
 
         addStaticEffect(new ConditionalEffect(
                 new SourceRoomDoorUnlocked(1),

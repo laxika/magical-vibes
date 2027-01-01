@@ -15,15 +15,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GNT", collectorNumber = "4")
 public class GoblinGoliath extends Card {
 
     public GoblinGoliath() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(new Sum(new PlayersInGame(), new Fixed(-1)),
-                        "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                        .withAmount(new Sum(new PlayersInGame(), new Fixed(-1))));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

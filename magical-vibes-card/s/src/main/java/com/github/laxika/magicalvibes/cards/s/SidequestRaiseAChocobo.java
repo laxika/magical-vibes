@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -19,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "201")
 public class SidequestRaiseAChocobo extends Card {
@@ -43,9 +41,6 @@ public class SidequestRaiseAChocobo extends Card {
         List<Ability> tokenEffects = List.of(new TriggeredAbility(Triggers.enters(Triggers.LAND,
                 ObjectRelation.YOU_CONTROL),
                 BoostEffect.self(1, 0)));
-        return new CreateTokenEffect(
-                CardType.CREATURE, 1, "Bird", 2, 2,
-                CardColor.GREEN, null, List.of(CardSubtype.BIRD), Set.of(), Set.of(),
-                false, false, tokenEffects, List.of(), false, false, false, 0, Set.of());
+        return CreateTokenEffect.creature("Bird", 2, 2, CardColor.GREEN, CardSubtype.BIRD).withAbilities(tokenEffects);
     }
 }

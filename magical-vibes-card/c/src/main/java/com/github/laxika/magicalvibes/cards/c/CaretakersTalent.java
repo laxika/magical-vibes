@@ -57,7 +57,7 @@ public class CaretakersTalent extends Card {
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(new PermanentIsTokenPredicate())),
                 "Target must be a token you control")).addTrigger(Triggers.reachesLevelTwo(),
-                        new CreateTokenCopyOfTargetPermanentEffect());
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget());
 
         addStaticEffect(new ConditionalEffect(
                 new SourceClassLevelAtLeast(3),

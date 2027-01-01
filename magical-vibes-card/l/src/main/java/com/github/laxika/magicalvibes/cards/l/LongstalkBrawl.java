@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "182")
 public class LongstalkBrawl extends Card {
@@ -46,7 +45,6 @@ public class LongstalkBrawl extends Card {
     }
 
     private static CreateTokenEffect fishToken() {
-        return new CreateTokenEffect(1, "Fish", 1, 1, CardColor.BLUE, List.of(CardSubtype.FISH),
-                Set.of(), Set.of(), true);
+        return CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH).tapped();
     }
 }

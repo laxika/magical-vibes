@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardToHandOrStudyCounterEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "152")
 public class Kianne extends Card {
@@ -30,8 +29,8 @@ public class Kianne extends Card {
                 "{T}: Exile the top card of your library. If it's a land card, put it into your hand. "
                         + "Otherwise, put a study counter on it."));
         addActivatedAbility(new ActivatedAbility(false, "{4}{G}", List.of(
-                new CreateTokenEffect(1, "Fractal", 0, 0, CardColor.GREEN,
-                        Set.of(CardColor.GREEN, CardColor.BLUE), List.of(CardSubtype.FRACTAL)),
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL),
                 new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE,
                         new DistinctManaValuesAmongStudyCounterCardsInExile())),
                 "{4}{G}: Create a 0/0 green and blue Fractal creature token. Put a +1/+1 counter on it "

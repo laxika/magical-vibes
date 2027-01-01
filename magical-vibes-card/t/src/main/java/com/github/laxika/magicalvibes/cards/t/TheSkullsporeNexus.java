@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "212")
 @CardRegistration(set = "LCI", collectorNumber = "340")
@@ -27,8 +26,8 @@ public class TheSkullsporeNexus extends Card {
         addStaticEffect(new ReduceOwnCastCostEffect(new GreatestPowerAmongControlled()));
         addTrigger(new TriggerCondition(Triggers.nontokenCreatureDies(ObjectRelation.YOU_CONTROL)),
                 TriggerOptions.ONE_OR_MORE,
-                new CreateTokenEffect("Fungus Dinosaur", new EventValue(), new EventValue(), CardColor.GREEN,
-                        List.of(CardSubtype.FUNGUS, CardSubtype.DINOSAUR), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Fungus Dinosaur", new EventValue(), CardColor.GREEN,
+                        CardSubtype.FUNGUS, CardSubtype.DINOSAUR));
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",

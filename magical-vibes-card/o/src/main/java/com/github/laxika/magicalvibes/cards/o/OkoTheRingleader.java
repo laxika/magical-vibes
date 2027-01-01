@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "OTJ", collectorNumber = "223")
@@ -48,8 +47,7 @@ public class OkoTheRingleader extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -1,
-                List.of(new CreateTokenEffect("Elk", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.ELK), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Elk", 3, 3, CardColor.GREEN, CardSubtype.ELK)),
                 "−1: Create a 3/3 green Elk creature token."));
 
         addActivatedAbility(new ActivatedAbility(

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMD", collectorNumber = "241")
 public class AcornCatapult extends Card {
@@ -18,8 +17,7 @@ public class AcornCatapult extends Card {
     public AcornCatapult() {
         addActivatedAbility(new ActivatedAbility(true, "{1}", List.of(
                 DealDamageEffect.toAnyTarget(1),
-                new CreateTokenEffect("Squirrel", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SQUIRREL), Set.of(), Set.of())
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)
                         .forController(Subjects.allOf(Subjects.controllerOf(Subjects.target()),
                                 Subjects.targetPlayerDeclaredElsewhere()))),
                 "{1}, {T}: This artifact deals 1 damage to any target. That permanent's controller or that player creates a 1/1 green Squirrel creature token."));

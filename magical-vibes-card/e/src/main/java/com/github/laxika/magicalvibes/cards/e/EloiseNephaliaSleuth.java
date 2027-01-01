@@ -14,7 +14,7 @@ public class EloiseNephaliaSleuth extends Card {
 
     public EloiseNephaliaSleuth() {
         // Whenever another creature you control dies, investigate.
-        addTrigger(Triggers.creatureDies(ObjectRelation.ANOTHER_YOU_CONTROL), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.creatureDies(ObjectRelation.ANOTHER_YOU_CONTROL), CreateTokenEffect.investigate(1));
 
         // Whenever you sacrifice a token, surveil 1.
         addTrigger(Triggers.sacrificed(new PermanentIsTokenPredicate(), ObjectRelation.YOU_CONTROL),

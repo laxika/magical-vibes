@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "100")
 @CardRegistration(set = "ELD", collectorNumber = "355")
@@ -33,15 +32,7 @@ public class PiperOfTheSwarm extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}{B}",
-                List.of(new CreateTokenEffect(
-                        1,
-                        "Rat",
-                        1,
-                        1,
-                        CardColor.BLACK,
-                        List.of(CardSubtype.RAT),
-                        Set.of(),
-                        Set.of())),
+                List.of(CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)),
                 "{1}{B}, {T}: Create a 1/1 black Rat creature token."));
 
         addActivatedAbility(new ActivatedAbility(

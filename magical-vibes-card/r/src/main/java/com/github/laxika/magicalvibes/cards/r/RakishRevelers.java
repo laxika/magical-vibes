@@ -26,9 +26,9 @@ import java.util.Set;
 public class RakishRevelers extends Card {
 
     public RakishRevelers() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Citizen", 1, 1, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.CITIZEN));
 
         ActivatedAbility landManaAbility = new ActivatedAbility(
                 true,

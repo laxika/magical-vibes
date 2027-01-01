@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -21,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "91")
 public class TheBookOfVileDarkness extends Card {
@@ -33,28 +30,9 @@ public class TheBookOfVileDarkness extends Card {
 
         PermanentAllOfPredicate eyeOfVecna = artifactNamed("Eye of Vecna");
         PermanentAllOfPredicate handOfVecna = artifactNamed("Hand of Vecna");
-        CreateTokenEffect vecna = new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Vecna",
-                8,
-                8,
-                CardColor.BLACK,
-                Set.of(),
-                List.of(CardSubtype.ZOMBIE, CardSubtype.GOD),
-                Set.of(Keyword.INDESTRUCTIBLE),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                true,
-                0,
-                Set.of(),
-                Set.of(CardSupertype.LEGENDARY)
-        );
+        CreateTokenEffect vecna =
+                CreateTokenEffect.creature("Vecna", 8, 8, CardColor.BLACK, CardSubtype.ZOMBIE, CardSubtype.GOD)
+                        .legendary().withKeywords(Keyword.INDESTRUCTIBLE);
 
         addActivatedAbility(new ActivatedAbility(
                 true,

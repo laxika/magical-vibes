@@ -18,14 +18,14 @@ public class OngoingInvestigation extends Card {
 
     public OngoingInvestigation() {
         addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
 
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}{G}",
                 List.of(
                         ExileCardsFromGraveyardCost.one(CardType.CREATURE),
-                        CreateTokenEffect.ofClueToken(1),
+                        CreateTokenEffect.investigate(1),
                         new GainLifeEffect(2)
                 ),
                 "{1}{G}, Exile a creature card from your graveyard: Investigate. You gain 2 life."

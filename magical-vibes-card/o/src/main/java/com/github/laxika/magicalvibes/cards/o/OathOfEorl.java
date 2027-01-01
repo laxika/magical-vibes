@@ -13,22 +13,20 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "64")
 @CardRegistration(set = "LTC", collectorNumber = "471")
 public class OathOfEorl extends Card {
 
     public OathOfEorl() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                2, "Human Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER)
+                        .withAmount(2));
 
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                2, "Human Knight", 2, 2, CardColor.RED,
-                List.of(CardSubtype.HUMAN, CardSubtype.KNIGHT),
-                Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of()));
+        addTrigger(Triggers.chapter(2),
+                CreateTokenEffect.creature("Human Knight", 2, 2, CardColor.RED, CardSubtype.HUMAN, CardSubtype.KNIGHT)
+                        .withAmount(2).withKeywords(Keyword.TRAMPLE, Keyword.HASTE));
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.HUMAN), "Target must be a Human"), 0, 1)

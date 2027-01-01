@@ -19,7 +19,8 @@ public class EagerTrufflesnout extends Card {
     }
 
     private static CreateTokenEffect foodToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

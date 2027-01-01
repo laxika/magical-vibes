@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredica
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "AKH", collectorNumber = "24")
@@ -25,7 +24,8 @@ public class RegalCaracal extends Card {
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.CAT))));
 
         // When Regal Caracal enters, create two 1/1 white Cat creature tokens with lifelink.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(2, "Cat", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.CAT), Set.of(Keyword.LIFELINK), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Cat", 1, 1, CardColor.WHITE, CardSubtype.CAT).withAmount(2)
+                        .withKeywords(Keyword.LIFELINK));
     }
 }

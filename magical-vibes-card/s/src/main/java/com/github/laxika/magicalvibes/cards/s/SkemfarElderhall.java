@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "268")
 public class SkemfarElderhall extends Card {
@@ -31,15 +30,9 @@ public class SkemfarElderhall extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         BoostEffect.target(-2, -2),
-                        new CreateTokenEffect(
-                                2,
-                                "Elf Warrior",
-                                1,
-                                1,
-                                CardColor.GREEN,
-                                List.of(CardSubtype.ELF, CardSubtype.WARRIOR),
-                                Set.of(),
-                                Set.of())
+                        CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN,
+                                CardSubtype.ELF, CardSubtype.WARRIOR)
+                                .withAmount(2)
                 ),
                 "{2}{B}{B}{G}, {T}, Sacrifice this land: Up to one target creature you don't control gets -2/-2 until end of turn. Create two 1/1 green Elf Warrior creature tokens. Activate only as a sorcery.",
                 null,

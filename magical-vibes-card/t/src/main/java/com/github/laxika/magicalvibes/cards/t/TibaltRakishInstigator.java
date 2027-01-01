@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WAR", collectorNumber = "146")
 @CardRegistration(set = "SLD", collectorNumber = "515")
@@ -28,9 +27,8 @@ public class TibaltRakishInstigator extends Card {
                 List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)));
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        1, "Devil", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.DEVIL), Set.of(), Set.of(), devilTokenEffects)),
+                List.of(CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL)
+                        .withAbilities(devilTokenEffects)),
                 "-2: Create a 1/1 red Devil creature token with \"When this token dies, it deals 1 damage to any target.\""));
     }
 }

@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOR", collectorNumber = "113")
 @CardRegistration(set = "DDS", collectorNumber = "42")
@@ -19,7 +17,6 @@ public class AmbassadorOak extends Card {
     public AmbassadorOak() {
         // When this creature enters, create a 1/1 green Elf Warrior creature token.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Elf Warrior", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR));
     }
 }

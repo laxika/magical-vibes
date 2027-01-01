@@ -11,12 +11,12 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @CardRegistration(set = "MB2", collectorNumber = "376")
@@ -63,11 +63,9 @@ public class LazotepArchway extends Card {
                 "{3}{W}{B}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.ZOMBIE), Set.of(CardType.CREATURE), 4, 4,
-                                Map.of(), CardColor.BLACK, Set.of())
-                                .withReplacedCardTypes()
-                                .withoutManaCost()
-                                .ofSource()
+                        CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                                .except(CopyExceptions.onlyA(CardType.CREATURE).alsoWithSubtypes(CardSubtype.ZOMBIE)
+                                .alsoWithBasePowerToughness(4, 4).alsoOfColor(CardColor.BLACK).alsoWithoutManaCost())
                 ),
                 "Eternalize {3}{W}{B} ({3}{W}{B}, Exile this card from your graveyard: Create a token "
                         + "that's a copy of it, except it's a 4/4 black Zombie creature and loses all other card "

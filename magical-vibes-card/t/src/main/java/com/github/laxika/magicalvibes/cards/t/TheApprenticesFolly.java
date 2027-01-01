@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -19,8 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "200")
 public class TheApprenticesFolly extends Card {
@@ -44,9 +43,9 @@ public class TheApprenticesFolly extends Card {
 
     /** "Has haste" is an exception to the copy (CR 707.9b), so copies of a Reflection also have haste. */
     private CreateTokenCopyOfTargetPermanentEffect copyEffect() {
-        return new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(CardSubtype.REFLECTION), Set.of(), null, null, Map.of(),
-                false, false, false, false, false, false, null, Set.of(Keyword.HASTE), true);
+        return CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                .except(CopyExceptions.withSubtypes(CardSubtype.REFLECTION).alsoNotLegendary()
+                .alsoWithKeywords(Keyword.HASTE));
     }
 
     private static TargetFilter copyTarget() {

@@ -28,8 +28,8 @@ public class HomaridSpawningBed extends Card {
                 "{1}{U}{U}",
                 List.of(
                         new SacrificePermanentCost(blueCreature, "a blue creature", false, false, true, false),
-                        new CreateTokenEffect(new XValue(), "Camarid", 1, 1,
-                                CardColor.BLUE, List.of(CardSubtype.CAMARID), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Camarid", 1, 1, CardColor.BLUE, CardSubtype.CAMARID)
+                                .withAmount(new XValue())
                 ),
                 "{1}{U}{U}, Sacrifice a blue creature: Create X 1/1 blue Camarid creature tokens, "
                         + "where X is the sacrificed creature's mana value."

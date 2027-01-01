@@ -9,15 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 public class CosmiumKiln extends Card {
 
     public CosmiumKiln() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Gnome", 1, 1, null, List.of(CardSubtype.GNOME), Set.of(),
-                Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Gnome", 1, 1, CardSubtype.GNOME).withAmount(2)
+                        .withTypes(CardType.ARTIFACT));
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl()));
     }
 }

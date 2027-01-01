@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MID", collectorNumber = "14")
 @CardRegistration(set = "DBL", collectorNumber = "14")
@@ -18,7 +16,6 @@ public class ClarionCathars extends Card {
     public ClarionCathars() {
         // When this creature enters, create a 1/1 white Human creature token.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Human", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN));
     }
 }

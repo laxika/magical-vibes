@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NPH", collectorNumber = "81")
 public class ChancellorOfTheForge extends Card {
@@ -24,19 +22,19 @@ public class ChancellorOfTheForge extends Card {
         // You may reveal this card from your opening hand. If you do, at the beginning of
         // the first upkeep, create a 1/1 red Phyrexian Goblin creature token with haste.
         addStaticEffect(new MayEffect(
-                new RegisterOpeningHandUpkeepTriggerEffect(new CreateTokenEffect(
-                        "Phyrexian Goblin", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.PHYREXIAN, CardSubtype.GOBLIN),
-                        Set.of(Keyword.HASTE), Set.of())),
+                new RegisterOpeningHandUpkeepTriggerEffect(
+                        CreateTokenEffect.creature("Phyrexian Goblin", 1, 1, CardColor.RED,
+                                CardSubtype.PHYREXIAN, CardSubtype.GOBLIN)
+                                .withKeywords(Keyword.HASTE)),
                 "Reveal this card from your opening hand?"
         ));
 
         // When this creature enters, create X 1/1 red Phyrexian Goblin creature tokens with haste,
         // where X is the number of creatures you control.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER),
-                "Phyrexian Goblin", 1, 1, CardColor.RED,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOBLIN),
-                Set.of(Keyword.HASTE), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Phyrexian Goblin", 1, 1, CardColor.RED,
+                        CardSubtype.PHYREXIAN, CardSubtype.GOBLIN)
+                        .withAmount(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER))
+                        .withKeywords(Keyword.HASTE));
     }
 }

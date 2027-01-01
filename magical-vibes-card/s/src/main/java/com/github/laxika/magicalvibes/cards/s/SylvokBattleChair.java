@@ -14,16 +14,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "184")
 public class SylvokBattleChair extends Card {
 
     public SylvokBattleChair() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Rebel", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.REBEL), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.creature("Rebel", 2, 2, CardColor.RED, CardSubtype.REBEL)));
         addStaticEffect(new StaticBoostEffect(4, 4, Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{5}{G}{G}"));

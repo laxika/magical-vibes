@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "91")
 public class TheSibsigCeremony extends Card {
@@ -38,7 +37,7 @@ public class TheSibsigCeremony extends Card {
                         ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         new DestroyTargetPermanentEffect(Subjects.triggering()),
-                        new CreateTokenEffect("Zombie Druid", 2, 2, CardColor.BLACK,
-                                List.of(CardSubtype.ZOMBIE, CardSubtype.DRUID), Set.of(), Set.of())));
+                        CreateTokenEffect.creature("Zombie Druid", 2, 2, CardColor.BLACK,
+                                CardSubtype.ZOMBIE, CardSubtype.DRUID)));
     }
 }

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "499")
 @CardRegistration(set = "SLD", collectorNumber = "1559")
@@ -34,7 +33,7 @@ public class QueenMarchesa extends Card {
                         new AllConditions(List.of(
                                 new NotCondition(new ControllerIsMonarch()),
                                 new NotCondition(new NoMonarch())))),
-                new CreateTokenEffect("Assassin", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.ASSASSIN), Set.of(Keyword.DEATHTOUCH, Keyword.HASTE), Set.of()));
+                CreateTokenEffect.creature("Assassin", 1, 1, CardColor.BLACK, CardSubtype.ASSASSIN)
+                        .withKeywords(Keyword.DEATHTOUCH, Keyword.HASTE));
     }
 }

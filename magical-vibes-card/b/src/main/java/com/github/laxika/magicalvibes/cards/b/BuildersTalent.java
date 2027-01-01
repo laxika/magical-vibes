@@ -30,15 +30,14 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "5")
 public class BuildersTalent extends Card {
 
     public BuildersTalent() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Wall", 0, 4, CardColor.WHITE,
-                        List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), Set.<CardType>of()));
+                CreateTokenEffect.creature("Wall", 0, 4, CardColor.WHITE, CardSubtype.WALL)
+                        .withKeywords(Keyword.DEFENDER));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

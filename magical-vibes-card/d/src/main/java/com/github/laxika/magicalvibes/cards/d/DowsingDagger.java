@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "XLN", collectorNumber = "235")
 public class DowsingDagger extends Card {
@@ -32,9 +30,9 @@ public class DowsingDagger extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(2, "Plant", 0, 2,
-                        CardColor.GREEN, List.of(CardSubtype.PLANT),
-                        Set.of(Keyword.DEFENDER), Set.of()).forController(Subjects.targetPlayer()));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Plant", 0, 2, CardColor.GREEN, CardSubtype.PLANT).withAmount(2)
+                        .withKeywords(Keyword.DEFENDER).forController(Subjects.targetPlayer()));
 
         // Equipped creature gets +2/+1.
         addStaticEffect(new StaticBoostEffect(2, 1, Subjects.attachedCreature()));

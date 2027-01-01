@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * Chainer's Torment — {3}{B} Enchantment — Saga
@@ -40,8 +38,8 @@ public class ChainersTorment extends Card {
         // Chapter III: create X/X black Nightmare Horror token, it deals X damage to you
         var halfYourLife = new DeterminedOnce(HalvedRoundedUp.ofControllerLife());
         addTrigger(Triggers.chapter(3),
-                new CreateTokenEffect("Nightmare Horror", halfYourLife, halfYourLife, CardColor.BLACK,
-                        List.of(CardSubtype.NIGHTMARE, CardSubtype.HORROR), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Nightmare Horror", halfYourLife, CardColor.BLACK,
+                        CardSubtype.NIGHTMARE, CardSubtype.HORROR),
                 DealDamageEffect.to(Subjects.you(), halfYourLife).dealtBy(Subjects.createdThisResolution()));
     }
 }

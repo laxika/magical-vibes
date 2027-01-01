@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "206")
 @CardRegistration(set = "WOE", collectorNumber = "363")
@@ -29,9 +28,8 @@ public class HyldaOfTheIcyCrown extends Card {
                 UnlessPaysEffect.youMayPay("{1}", new QueueReflexiveAbilityEffect(new ChooseOneEffect(List.of(
                         new ChooseOneEffect.ChooseOneOption(
                                 "Create a 4/4 white and blue Elemental creature token",
-                                new CreateTokenEffect("Elemental", 4, 4, CardColor.WHITE,
-                                        Set.of(CardColor.WHITE, CardColor.BLUE),
-                                        List.of(CardSubtype.ELEMENTAL))),
+                                CreateTokenEffect.creature("Elemental", 4, 4, List.of(CardColor.WHITE, CardColor.BLUE),
+                                        CardSubtype.ELEMENTAL)),
                         new ChooseOneEffect.ChooseOneOption(
                                 "Put a +1/+1 counter on each creature you control",
                                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate())),

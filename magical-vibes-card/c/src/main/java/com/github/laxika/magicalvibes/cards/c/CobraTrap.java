@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.NoncreaturePermanentDestroyedByOpponentThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZEN", collectorNumber = "160")
 @CardRegistration(set = "CMD", collectorNumber = "146")
@@ -21,7 +19,6 @@ public class CobraTrap extends Card {
                 "{G}",
                 new NoncreaturePermanentDestroyedByOpponentThisTurn(),
                 false));
-        addSpellEffect(new CreateTokenEffect(4, "Snake", 1, 1,
-                CardColor.GREEN, List.of(CardSubtype.SNAKE), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Snake", 1, 1, CardColor.GREEN, CardSubtype.SNAKE).withAmount(4));
     }
 }

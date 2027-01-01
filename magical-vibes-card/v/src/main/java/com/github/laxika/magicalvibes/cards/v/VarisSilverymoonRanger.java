@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "209")
 public class VarisSilverymoonRanger extends Card {
@@ -31,7 +30,6 @@ public class VarisSilverymoonRanger extends Card {
                 new VentureIntoDungeonEffect());
 
         addTrigger(Triggers.youCompleteDungeon(),
-                new CreateTokenEffect("Wolf", 2, 2, CardColor.GREEN,
-                        List.of(CardSubtype.WOLF), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF));
     }
 }

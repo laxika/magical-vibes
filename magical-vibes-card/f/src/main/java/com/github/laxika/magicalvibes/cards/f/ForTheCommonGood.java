@@ -30,7 +30,7 @@ public class ForTheCommonGood extends Card {
                 )),
                 "Target must be a token you control."
         ));
-        addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect(new XValue()));
+        addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget().withAmount(new XValue()));
         addSpellEffect(new GrantKeywordEffect(
                 Set.of(Keyword.INDESTRUCTIBLE),
                 Subjects.permanentsYouControl(),

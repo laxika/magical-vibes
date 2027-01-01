@@ -54,7 +54,7 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
                                  TokenCopyBatch copyBatch, AttackTargetRestriction.Side attackSide) implements ReplacementEvent {
 
     private static final Comparator<TokenGroup> GROUP_ORDER = Comparator
-            .comparing((TokenGroup group) -> group.blueprint().tokenName())
+            .comparing((TokenGroup group) -> group.blueprint().profile().name())
             .thenComparing(group -> group.blueprint().toString())
             .thenComparing((TokenGroup group) -> group.added());
 
@@ -121,7 +121,7 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
         }
 
         public boolean creature() {
-            return copies() ? copyCreature : blueprint.primaryType() == CardType.CREATURE;
+            return copies() ? copyCreature : blueprint.profile().type() == CardType.CREATURE;
         }
 
         /** This group with {@code newCount} tokens. */

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "155")
 @CardRegistration(set = "MSC", collectorNumber = "346")
@@ -35,8 +34,7 @@ public class BlackMarketConnections extends Card {
     }
 
     private static CreateTokenEffect shapeshifterToken() {
-        return new CreateTokenEffect(
-                "Shapeshifter", 3, 2, null,
-                List.of(CardSubtype.SHAPESHIFTER), Set.of(Keyword.CHANGELING), Set.of());
+        return CreateTokenEffect.colorlessCreature("Shapeshifter", 3, 2, CardSubtype.SHAPESHIFTER)
+                .withKeywords(Keyword.CHANGELING);
     }
 }

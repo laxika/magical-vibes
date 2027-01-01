@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredic
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "151")
 @CardRegistration(set = "THB", collectorNumber = "320")
@@ -29,8 +28,9 @@ public class PurphorossIntervention extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Create an X/1 red Elemental creature token with trample and haste. Sacrifice it at the beginning of the next end step",
                         List.of(
-                                new CreateTokenEffect("Elemental", new XValue(), new Fixed(1), CardColor.RED,
-                                        List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of()),
+                                CreateTokenEffect.creature("Elemental", 0, 0, CardColor.RED, CardSubtype.ELEMENTAL)
+                                        .withPowerToughness(new XValue(), new Fixed(1))
+                                        .withKeywords(Keyword.TRAMPLE, Keyword.HASTE),
                                 new SacrificeCreatedPermanentsAtEndStepEffect()
                         )),
                 new ChooseOneEffect.ChooseOneOption(

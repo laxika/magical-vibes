@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "106")
 @CardRegistration(set = "MM2", collectorNumber = "82")
@@ -26,8 +24,8 @@ public class EndrekSahrMasterBreeder extends Card {
 
     public EndrekSahrMasterBreeder() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.CREATURE)),
-                new CreateTokenEffect(new TargetSpellManaValue(), "Thrull", 1, 1,
-                                CardColor.BLACK, List.of(CardSubtype.THRULL), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Thrull", 1, 1, CardColor.BLACK, CardSubtype.THRULL)
+                        .withAmount(new TargetSpellManaValue()));
 
         addTrigger(Triggers.sourceState(new PermanentNotPredicate(new PermanentControllerControlsPermanentCountAtMostPredicate(
                         6, new PermanentHasSubtypePredicate(CardSubtype.THRULL)))),

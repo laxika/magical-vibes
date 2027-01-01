@@ -13,19 +13,18 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "196")
 public class DetectivesSatchel extends Card {
 
     public DetectivesSatchel() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(2));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(2));
 
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new CreateTokenEffect("Thopter", 1, 1, null,
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)),
                 "{T}: Create a 1/1 colorless Thopter artifact creature token with flying. Activate only if "
                         + "you've sacrificed an artifact this turn."
         ).withActivationCondition(Conditions.sacrificedPermanentThisTurn(new CardTypePredicate(CardType.ARTIFACT)),

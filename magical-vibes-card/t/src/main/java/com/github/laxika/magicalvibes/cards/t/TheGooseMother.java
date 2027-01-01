@@ -40,11 +40,8 @@ public class TheGooseMother extends Card {
     }
 
     private static CreateTokenEffect foodTokens() {
-        return CreateTokenEffect.ofArtifactToken(
-                new HalvedRoundedUp(new XValue()),
-                "Food",
-                List.of(CardSubtype.FOOD),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD).withAmount(new HalvedRoundedUp(new XValue()))
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         "{2}",
                         List.of(new SacrificeSelfCost(), new GainLifeEffect(3)),

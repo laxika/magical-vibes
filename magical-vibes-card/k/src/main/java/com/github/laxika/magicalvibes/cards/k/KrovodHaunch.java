@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "21")
 public class KrovodHaunch extends Card {
@@ -31,8 +30,9 @@ public class KrovodHaunch extends Card {
                 "{2}, {T}, Sacrifice this Equipment: You gain 3 life."
         ));
         addTrigger(Triggers.putIntoGraveyardFrom(Zone.BATTLEFIELD, ObjectRelation.THIS),
-                UnlessPaysEffect.youMayPay("{1}{W}", new CreateTokenEffect(2, "Dog", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.DOG), Set.of(), Set.of())).withPrompt("Pay {1}{W} to create two Dog tokens?"));
+                UnlessPaysEffect.youMayPay("{1}{W}",
+                        CreateTokenEffect.creature("Dog", 1, 1, CardColor.WHITE, CardSubtype.DOG)
+                                .withAmount(2)).withPrompt("Pay {1}{W} to create two Dog tokens?"));
         addActivatedAbility(new EquipActivatedAbility("{2}"));
     }
 }

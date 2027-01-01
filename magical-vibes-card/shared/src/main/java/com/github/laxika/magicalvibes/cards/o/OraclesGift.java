@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -13,16 +12,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceCo
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 public class OraclesGift extends Card {
 
     public OraclesGift() {
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE, new XValue(), "Fractal", 0, 0,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                List.of(CardSubtype.FRACTAL), Set.of(), Set.of(), false, false,
-                List.of(), List.of(), false, false, false, 0, Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL)
+                        .withAmount(new XValue()));
         addSpellEffect(PutCountersEffect.onEach(CounterType.PLUS_ONE_PLUS_ONE, new XValue(), new PermanentAllOfPredicate(List.of(
                         new PermanentHasSubtypePredicate(CardSubtype.FRACTAL),
                         new PermanentControlledBySourceControllerPredicate()))));

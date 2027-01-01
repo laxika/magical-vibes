@@ -32,7 +32,7 @@ public class TivitSellerOfSecrets extends Card {
     private static CardEffect councilsDilemma() {
         return SequenceEffect.of(
                 VoteEffect.startingWithYou(EVIDENCE, BRIBERY),
-                new RepeatEffect(new VotesFor(EVIDENCE), CreateTokenEffect.ofClueToken(1)),
+                new RepeatEffect(new VotesFor(EVIDENCE), CreateTokenEffect.investigate(1)),
                 new RepeatEffect(new VotesFor(BRIBERY), CreateTokenEffect.ofTreasureToken(1)));
     }
 }

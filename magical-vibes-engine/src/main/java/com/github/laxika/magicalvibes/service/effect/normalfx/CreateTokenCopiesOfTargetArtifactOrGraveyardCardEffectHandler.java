@@ -51,13 +51,10 @@ public class CreateTokenCopiesOfTargetArtifactOrGraveyardCardEffectHandler imple
             targetCard = PermanentCopierService.cardToCopy(targetPermanent);
         }
 
-        Permanent sourcePermanent = entry.getSourcePermanentId() == null
-                ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         tokenCopySupport.createTokenCopies(
                 gameData,
                 entry,
                 Collections.nCopies(copyEffect.amount(), targetCard),
-                sourcePermanent,
-                new CreateTokenCopyOfTargetPermanentEffect());
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C21", collectorNumber = "4")
 public class ZaffaiThunderConductor extends Card {
@@ -28,9 +27,9 @@ public class ZaffaiThunderConductor extends Card {
     private static final CardAnyOfPredicate INSTANT_OR_SORCERY = new CardAnyOfPredicate(List.of(
             new CardTypePredicate(CardType.INSTANT),
             new CardTypePredicate(CardType.SORCERY)));
-    private static final CreateTokenEffect ELEMENTAL_TOKEN = new CreateTokenEffect(
-            "Elemental", 4, 4, CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
-            List.of(CardSubtype.ELEMENTAL));
+    private static final CreateTokenEffect ELEMENTAL_TOKEN =
+            CreateTokenEffect.creature("Elemental", 4, 4, List.of(CardColor.BLUE, CardColor.RED),
+                    CardSubtype.ELEMENTAL);
 
     public ZaffaiThunderConductor() {
         // Magecraft is a single trigger: scry 1, then the mana-value-gated Elemental and damage, in order.

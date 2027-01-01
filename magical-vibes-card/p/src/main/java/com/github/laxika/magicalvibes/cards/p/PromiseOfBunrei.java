@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOK", collectorNumber = "24")
 @CardRegistration(set = "A25", collectorNumber = "30")
@@ -28,7 +26,6 @@ public class PromiseOfBunrei extends Card {
     }
 
     private static CreateTokenEffect spiritTokens() {
-        return new CreateTokenEffect(4, "Spirit", 1, 1, null,
-                List.of(CardSubtype.SPIRIT), Set.of(), Set.of());
+        return CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT).withAmount(4);
     }
 }

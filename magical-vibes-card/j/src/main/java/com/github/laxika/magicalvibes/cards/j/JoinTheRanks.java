@@ -6,14 +6,13 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WWK", collectorNumber = "9")
 public class JoinTheRanks extends Card {
 
     public JoinTheRanks() {
-        addSpellEffect(new CreateTokenEffect(2, "Soldier Ally", 1, 1,
-                CardColor.WHITE, List.of(CardSubtype.SOLDIER, CardSubtype.ALLY), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Soldier Ally", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER, CardSubtype.ALLY)
+                        .withAmount(2));
     }
 }

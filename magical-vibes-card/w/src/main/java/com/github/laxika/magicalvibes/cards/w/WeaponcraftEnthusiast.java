@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "105")
 @CardRegistration(set = "KLR", collectorNumber = "110")
@@ -27,8 +26,8 @@ public class WeaponcraftEnthusiast extends Card {
     }
 
     private CardEffect fabricateTwo() {
-        CardEffect servos = new CreateTokenEffect(2, "Servo", 1, 1, null,
-                List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT));
+        CardEffect servos = CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO).withAmount(2)
+                .withTypes(CardType.ARTIFACT);
         return new ConditionalReplacementEffect(new SourceIsOnBattlefield(), servos,
                 new ChooseOneAtResolutionEffect(new ChooseOneEffect(List.of(
                         new ChooseOneEffect.ChooseOneOption(

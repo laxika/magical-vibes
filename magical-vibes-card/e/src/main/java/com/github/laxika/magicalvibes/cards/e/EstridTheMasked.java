@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1327")
 @CardRegistration(set = "C18", collectorNumber = "40")
@@ -70,26 +69,7 @@ public class EstridTheMasked extends Card {
     }
 
     private static CreateTokenEffect maskToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Mask",
-                0,
-                0,
-                CardColor.WHITE,
-                null,
-                List.of(CardSubtype.AURA),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(StaticAbility.of(new TotemArmorEffect())),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of())
-                .withTokenTargetFilter(TargetFilters.permanent());
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Mask", List.of(CardColor.WHITE), CardSubtype.AURA)
+                .withAbilities(List.of(StaticAbility.of(new TotemArmorEffect()))).enchanting(TargetFilters.permanent());
     }
 }

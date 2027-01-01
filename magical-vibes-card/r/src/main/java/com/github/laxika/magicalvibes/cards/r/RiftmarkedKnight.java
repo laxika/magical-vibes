@@ -27,17 +27,9 @@ public class RiftmarkedKnight extends Card {
         addStaticEffect(new ProtectionFromColorsEffect(Set.of(CardColor.BLACK)));
         addTrigger(Triggers.timeCounterRemovedFromThisInExile(),
                 TriggerOptions.DEFAULT.withEventCondition(new NotCondition(new SourceCardSuspended())),
-                new CreateTokenEffect(
-                1,
-                "Knight",
-                2,
-                2,
-                CardColor.BLACK,
-                List.of(CardSubtype.KNIGHT),
-                Set.of(Keyword.FLANKING, Keyword.HASTE),
-                Set.of(),
-                List.of(StaticAbility.of(new ProtectionFromColorsEffect(Set.of(CardColor.WHITE))))
-        ));
+                CreateTokenEffect.creature("Knight", 2, 2, CardColor.BLACK, CardSubtype.KNIGHT)
+                        .withKeywords(Keyword.FLANKING, Keyword.HASTE)
+                        .withAbilities(List.of(StaticAbility.of(new ProtectionFromColorsEffect(Set.of(CardColor.WHITE))))));
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,
                 "{1}{W}{W}",

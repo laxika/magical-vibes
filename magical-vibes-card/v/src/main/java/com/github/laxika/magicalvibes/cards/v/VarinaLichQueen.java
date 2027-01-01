@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "SLD", collectorNumber = "861")
@@ -36,8 +35,7 @@ public class VarinaLichQueen extends Card {
                 "{2}",
                 List.of(
                         new ExileCardsFromGraveyardCost(2, null),
-                        new CreateTokenEffect(1, "Zombie", 2, 2, CardColor.BLACK,
-                                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(), true)),
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).tapped()),
                 "{2}, Exile two cards from your graveyard: Create a tapped 2/2 black Zombie creature token."));
     }
 }

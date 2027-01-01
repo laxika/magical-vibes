@@ -10,16 +10,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "20")
 public class GatherTheWhiteLotus extends Card {
 
     public GatherTheWhiteLotus() {
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.PLAINS), CountScope.CONTROLLER),
-                "Ally", 1, 1, CardColor.WHITE, List.of(CardSubtype.ALLY), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY)
+                .withAmount(new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.PLAINS), CountScope.CONTROLLER)));
         addSpellEffect(new ScryEffect(2));
     }
 }

@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RAV", collectorNumber = "55")
 public class HuntedPhantasm extends Card {
@@ -24,7 +22,8 @@ public class HuntedPhantasm extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(5, "Goblin", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.GOBLIN), Set.of(), Set.of()).forController(Subjects.targetPlayer()));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(5)
+                        .forController(Subjects.targetPlayer()));
     }
 }

@@ -24,11 +24,8 @@ public class KwiaVigorbloom extends Card {
         // "{T}, Sacrifice this token: Add three mana of any one color." This ability triggers only once each turn.
         addTrigger(Triggers.youGainLife(),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                CreateTokenEffect.ofArtifactToken(
-                        1,
-                        "Lotus",
-                        List.of(),
-                        List.of(new ActivatedAbility(
+                CreateTokenEffect.artifact("Lotus")
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                 true,
                                 null,
                                 List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect(3)),

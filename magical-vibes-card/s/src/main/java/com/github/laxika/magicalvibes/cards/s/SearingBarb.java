@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
@@ -22,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "163")
 public class SearingBarb extends Card {
@@ -54,10 +52,7 @@ public class SearingBarb extends Card {
                 List.of(new TransformSelfEffect()),
                 "{2}: Transform this token."
         );
-        return new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Incubator", 0, 0, null, null,
-                List.of(), Set.of(), Set.of(), false, false, List.of(), List.of(transform),
-                false, false, false, counters, Set.of()
-        );
+        return CreateTokenEffect.artifact("Incubator").withActivatedAbilities(List.of(transform))
+                .withPlusOnePlusOneCounters(counters);
     }
 }

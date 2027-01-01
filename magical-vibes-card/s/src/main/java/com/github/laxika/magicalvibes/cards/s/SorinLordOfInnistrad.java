@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DKA", collectorNumber = "142")
 @CardRegistration(set = "DDK", collectorNumber = "1")
@@ -33,8 +32,8 @@ public class SorinLordOfInnistrad extends Card {
         // +1: Create a 1/1 black Vampire creature token with lifelink.
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect("Vampire", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.VAMPIRE), Set.of(Keyword.LIFELINK), Set.of())),
+                List.of(CreateTokenEffect.creature("Vampire", 1, 1, CardColor.BLACK, CardSubtype.VAMPIRE)
+                        .withKeywords(Keyword.LIFELINK)),
                 "+1: Create a 1/1 black Vampire creature token with lifelink."
         ));
 

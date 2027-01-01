@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -21,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "196")
 public class JeskaiRevelation extends Card {
@@ -37,11 +35,8 @@ public class JeskaiRevelation extends Card {
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be any target")).addSpellEffect(DealDamageEffect.toAnyTarget(4));
 
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE, 2, "Monk", 1, 1,
-                CardColor.WHITE, null, List.of(CardSubtype.MONK),
-                Set.of(Keyword.PROWESS), Set.of(), false, false, List.of(), List.of(),
-                false, false, false, 0, Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Monk", 1, 1, CardColor.WHITE, CardSubtype.MONK).withAmount(2)
+                .withKeywords(Keyword.PROWESS));
         addSpellEffect(new DrawCardEffect(2));
         addSpellEffect(new GainLifeEffect(4));
     }

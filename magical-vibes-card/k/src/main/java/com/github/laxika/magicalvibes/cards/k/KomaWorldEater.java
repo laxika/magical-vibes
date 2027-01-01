@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "121")
 @CardRegistration(set = "FDN", collectorNumber = "347")
@@ -22,7 +20,6 @@ public class KomaWorldEater extends Card {
         addStaticEffect(new CantBeCounteredEffect());
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(4));
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new CreateTokenEffect(4, "Koma's Coil", 3, 3, CardColor.BLUE,
-                        List.of(CardSubtype.SERPENT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Koma's Coil", 3, 3, CardColor.BLUE, CardSubtype.SERPENT).withAmount(4));
     }
 }

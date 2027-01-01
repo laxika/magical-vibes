@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -21,8 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 import static com.github.laxika.magicalvibes.model.Keyword.HASTE;
 
@@ -39,7 +38,8 @@ public class OffspringsRevenge extends Card {
                                 new CardColorPredicate(CardColor.BLACK))))),
                                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                        new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), 1, 1, Map.of())),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                .except(CopyExceptions.withBasePowerToughness(1, 1))),
                 new GrantKeywordEffect(HASTE, Subjects.createdThisResolution(),
                         Duration.UNTIL_YOUR_NEXT_TURN)));
     }

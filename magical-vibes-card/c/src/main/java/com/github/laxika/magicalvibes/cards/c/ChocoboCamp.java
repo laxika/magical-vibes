@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "462")
 public class ChocoboCamp extends Card {
@@ -61,10 +60,8 @@ public class ChocoboCamp extends Card {
         List<Ability> birdTokenEffects = List.of(new TriggeredAbility(Triggers.enters(Triggers.LAND,
                 ObjectRelation.YOU_CONTROL),
                 BoostEffect.self(1, 0)));
-        CreateTokenEffect birdToken = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Bird", 2, 2,
-                CardColor.GREEN, null, List.of(CardSubtype.BIRD), Set.of(), Set.of(),
-                false, false, birdTokenEffects, List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect birdToken = CreateTokenEffect.creature("Bird", 2, 2, CardColor.GREEN, CardSubtype.BIRD)
+                .withAbilities(birdTokenEffects);
 
         addActivatedAbility(new ActivatedAbility(
                 true,

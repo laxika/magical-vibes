@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONS", collectorNumber = "297")
 @CardRegistration(set = "DD1", collectorNumber = "14")
@@ -25,8 +24,8 @@ public class VoiceOfTheWoods extends Card {
                 null,
                 List.of(
                         new TapMultiplePermanentsCost(5, new PermanentHasSubtypePredicate(CardSubtype.ELF)),
-                        new CreateTokenEffect("Elemental", 7, 7, CardColor.GREEN,
-                                List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.TRAMPLE), Set.of())
+                        CreateTokenEffect.creature("Elemental", 7, 7, CardColor.GREEN, CardSubtype.ELEMENTAL)
+                                .withKeywords(Keyword.TRAMPLE)
                 ),
                 "Tap five untapped Elves you control: Create a 7/7 green Elemental creature token with trample."
         ));

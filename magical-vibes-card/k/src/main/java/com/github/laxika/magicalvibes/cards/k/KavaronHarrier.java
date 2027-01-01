@@ -10,34 +10,14 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtE
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "139")
 public class KavaronHarrier extends Card {
 
     public KavaronHarrier() {
         addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay("{2}", SequenceEffect.of(
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                1,
-                                "Robot",
-                                2,
-                                2,
-                                null,
-                                null,
-                                List.of(CardSubtype.ROBOT),
-                                Set.of(),
-                                Set.of(CardType.ARTIFACT),
-                                true,
-                                false,
-                                List.of(),
-                                List.of(),
-                                false,
-                                false,
-                                false,
-                                0,
-                                Set.of()),
+                        CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT)
+                                .withTypes(CardType.ARTIFACT).tappedAndAttacking(),
                         new SacrificeCreatedPermanentsAtEndOfCombatEffect())).withPrompt("Pay {2} to create a Robot token?"));
     }
 }

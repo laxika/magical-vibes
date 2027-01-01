@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "69")
 public class NamorTheSubMariner extends Card {
@@ -34,8 +33,7 @@ public class NamorTheSubMariner extends Card {
                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
                 new CardHasColorManaSymbolPredicate(ManaColor.BLUE)));
         addTrigger(Triggers.youCastSpell().withFilter(noncreatureSpellWithBlueManaSymbol),
-                new CreateTokenEffect(new TriggeringSpellColorManaSymbols(ManaColor.BLUE),
-                        "Merfolk", 1, 1, CardColor.BLUE, List.of(CardSubtype.MERFOLK),
-                        Set.of(), Set.of()));
+                CreateTokenEffect.creature("Merfolk", 1, 1, CardColor.BLUE, CardSubtype.MERFOLK)
+                        .withAmount(new TriggeringSpellColorManaSymbols(ManaColor.BLUE)));
     }
 }

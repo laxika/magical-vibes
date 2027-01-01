@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M19", collectorNumber = "217")
 @CardRegistration(set = "FDN", collectorNumber = "241")
@@ -22,8 +20,7 @@ import java.util.Set;
 public class HeroicReinforcements extends Card {
 
     public HeroicReinforcements() {
-        addSpellEffect(new CreateTokenEffect(2, "Soldier", 1, 1,
-                CardColor.WHITE, List.of(CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER).withAmount(2));
         addSpellEffect(BoostEffect.creaturesYouControl(1, 1));
         addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.otherCreaturesYouControl()));
     }

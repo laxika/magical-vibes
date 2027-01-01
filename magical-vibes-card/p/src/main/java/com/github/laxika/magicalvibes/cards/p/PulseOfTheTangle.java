@@ -10,16 +10,13 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DST", collectorNumber = "80")
 public class PulseOfTheTangle extends Card {
 
     public PulseOfTheTangle() {
         // Create a 3/3 green Beast creature token.
-        addSpellEffect(new CreateTokenEffect(
-                "Beast", 3, 3, CardColor.GREEN, List.of(CardSubtype.BEAST), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST));
 
         // Then if an opponent controls more creatures than you, return Pulse of the Tangle to its owner's hand.
         addSpellEffect(new ConditionalEffect(

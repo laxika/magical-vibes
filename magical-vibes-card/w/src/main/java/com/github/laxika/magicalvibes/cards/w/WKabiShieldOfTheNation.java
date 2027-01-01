@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "70")
 @CardRegistration(set = "MSC", collectorNumber = "387")
@@ -29,7 +28,7 @@ public class WKabiShieldOfTheNation extends Card {
                         .withInterveningIf(new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentMinManaValuePredicate(4))))),
-                new CreateTokenEffect("Rhino", 4, 4, CardColor.GREEN,
-                        List.of(CardSubtype.RHINO), Set.of(Keyword.TRAMPLE), Set.of()));
+                CreateTokenEffect.creature("Rhino", 4, 4, CardColor.GREEN, CardSubtype.RHINO)
+                        .withKeywords(Keyword.TRAMPLE));
     }
 }

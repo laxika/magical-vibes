@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "23")
 public class OverlordOfTheMistmoors extends Card {
@@ -32,9 +31,8 @@ public class OverlordOfTheMistmoors extends Card {
     public OverlordOfTheMistmoors() {
         addCastingOption(new AlternateHandCast("{2}{W}{W}"));
 
-        CreateTokenEffect insect = new CreateTokenEffect(
-                2, "Insect", 2, 1, CardColor.WHITE, List.of(CardSubtype.INSECT),
-                Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect insect = CreateTokenEffect.creature("Insect", 2, 1, CardColor.WHITE, CardSubtype.INSECT)
+                .withAmount(2).withKeywords(Keyword.FLYING);
         addTrigger(Triggers.enters(ObjectRelation.THIS), insect);
         addTrigger(Triggers.attacks(), insect);
 

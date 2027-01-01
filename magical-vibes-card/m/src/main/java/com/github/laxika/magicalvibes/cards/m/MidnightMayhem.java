@@ -10,15 +10,13 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "222")
 public class MidnightMayhem extends Card {
 
     public MidnightMayhem() {
-        addSpellEffect(new CreateTokenEffect(
-                3, "Gremlin", 1, 1, CardColor.RED, List.of(CardSubtype.GREMLIN), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Gremlin", 1, 1, CardColor.RED, CardSubtype.GREMLIN).withAmount(3));
         addSpellEffect(new GrantKeywordEffect(
                 Set.of(Keyword.MENACE, Keyword.LIFELINK, Keyword.HASTE),
                 Subjects.permanentsYouControl(),

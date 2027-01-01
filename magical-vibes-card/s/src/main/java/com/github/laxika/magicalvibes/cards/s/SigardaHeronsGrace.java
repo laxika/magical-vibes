@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOI", collectorNumber = "250")
 @CardRegistration(set = "SIR", collectorNumber = "242")
@@ -35,8 +34,8 @@ public class SigardaHeronsGrace extends Card {
                 "{2}",
                 List.of(
                         ExileCardsFromGraveyardCost.one((CardType) null),
-                        new CreateTokenEffect("Human Soldier", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                                CardSubtype.HUMAN, CardSubtype.SOLDIER)
                 ),
                 "{2}, Exile a card from your graveyard: Create a 1/1 white Human Soldier creature token."
         ));

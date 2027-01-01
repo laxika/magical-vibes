@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsRepeatIfLastNonlandCreateTokensEffect;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOK", collectorNumber = "110")
 public class RallyTheHorde extends Card {
@@ -15,7 +13,6 @@ public class RallyTheHorde extends Card {
     public RallyTheHorde() {
         addSpellEffect(new ExileTopCardsRepeatIfLastNonlandCreateTokensEffect(
                 3,
-                new CreateTokenEffect(1, "Warrior", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.WARRIOR), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR)));
     }
 }

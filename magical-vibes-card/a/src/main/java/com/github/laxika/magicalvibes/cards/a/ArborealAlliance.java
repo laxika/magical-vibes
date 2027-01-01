@@ -13,17 +13,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "497")
 @CardRegistration(set = "LTC", collectorNumber = "541")
 public class ArborealAlliance extends Card {
 
     public ArborealAlliance() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Treefolk", new XValue(), new XValue(), CardColor.GREEN,
-                List.of(CardSubtype.TREEFOLK), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Treefolk", new XValue(), CardColor.GREEN, CardSubtype.TREEFOLK));
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
                         Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.ELF))),

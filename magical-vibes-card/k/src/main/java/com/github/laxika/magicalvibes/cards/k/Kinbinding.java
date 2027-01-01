@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "20")
 @CardRegistration(set = "ECL", collectorNumber = "299")
@@ -24,8 +23,8 @@ public class Kinbinding extends Card {
         var creaturesEntered = new CreaturesEnteredBattlefieldThisTurn(CountScope.CONTROLLER);
         addStaticEffect(new DynamicStaticBoostEffect(
                 creaturesEntered, creaturesEntered, Subjects.creaturesYouControl()));
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new CreateTokenEffect(
-                "Kithkin", 1, 1, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.KITHKIN)));
+        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Kithkin", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.KITHKIN));
     }
 }

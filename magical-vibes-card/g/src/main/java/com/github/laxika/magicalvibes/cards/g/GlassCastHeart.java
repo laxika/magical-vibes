@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCC", collectorNumber = "199")
 @CardRegistration(set = "VOC", collectorNumber = "18")
@@ -41,9 +40,9 @@ public class GlassCastHeart extends Card {
                 "{B}",
                 List.of(
                         new PayLifeCost(1),
-                        new CreateTokenEffect(1, "Vampire", 1, 1, CardColor.WHITE,
-                                Set.of(CardColor.WHITE, CardColor.BLACK),
-                                List.of(CardSubtype.VAMPIRE), Set.of(Keyword.LIFELINK), Set.of())
+                        CreateTokenEffect.creature("Vampire", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                                CardSubtype.VAMPIRE)
+                                .withKeywords(Keyword.LIFELINK)
                 ),
                 "{B}, {T}, Pay 1 life: Create a 1/1 white and black Vampire creature token with lifelink."
         ));

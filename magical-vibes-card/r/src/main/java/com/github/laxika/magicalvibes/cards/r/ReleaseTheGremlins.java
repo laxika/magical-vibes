@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AER", collectorNumber = "96")
 public class ReleaseTheGremlins extends Card {
@@ -21,7 +19,7 @@ public class ReleaseTheGremlins extends Card {
                 new PermanentIsArtifactPredicate(),
                 "Targets must be artifacts"
         ), 100).addSpellEffect(DestroyTargetPermanentEffect.eachTarget());
-        addSpellEffect(new CreateTokenEffect(new XValue(), "Gremlin", 2, 2,
-                CardColor.RED, List.of(CardSubtype.GREMLIN), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Gremlin", 2, 2, CardColor.RED, CardSubtype.GREMLIN)
+                .withAmount(new XValue()));
     }
 }

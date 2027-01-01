@@ -16,15 +16,12 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "145")
 public class GoblinMorningstar extends Card {
 
     public GoblinMorningstar() {
-        CreateTokenEffect goblin = new CreateTokenEffect(
-                "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), Set.of(), Set.of());
+        CreateTokenEffect goblin = CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN);
 
         addStaticEffect(new StaticBoostEffect(1, 0, Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.attachedCreature()));

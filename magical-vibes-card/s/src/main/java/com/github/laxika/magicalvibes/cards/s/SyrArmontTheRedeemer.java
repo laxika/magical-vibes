@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "214")
 public class SyrArmontTheRedeemer extends Card {
@@ -43,28 +42,10 @@ public class SyrArmontTheRedeemer extends Card {
     }
 
     private static CreateTokenEffect monsterRoleToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Monster",
-                0,
-                0,
-                null,
-                null,
-                List.of(CardSubtype.AURA, CardSubtype.ROLE),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Monster", CardSubtype.AURA, CardSubtype.ROLE)
+                .withAbilities(List.of(
                         StaticAbility.of(SequenceEffect.of(
                         new StaticBoostEffect(1, 1, Subjects.attachedCreature()),
-                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.attachedCreature())))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.<Keyword>of());
+                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.attachedCreature())))));
     }
 }

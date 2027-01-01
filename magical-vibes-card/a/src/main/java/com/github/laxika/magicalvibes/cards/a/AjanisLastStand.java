@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M19", collectorNumber = "4")
 public class AjanisLastStand extends Card {
@@ -40,7 +38,7 @@ public class AjanisLastStand extends Card {
     }
 
     private static CreateTokenEffect avatarToken() {
-        return new CreateTokenEffect("Avatar", 4, 4, CardColor.WHITE,
-                List.of(CardSubtype.AVATAR), Set.of(Keyword.FLYING), Set.of());
+        return CreateTokenEffect.creature("Avatar", 4, 4, CardColor.WHITE, CardSubtype.AVATAR)
+                .withKeywords(Keyword.FLYING);
     }
 }

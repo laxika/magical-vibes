@@ -21,7 +21,7 @@ public class FracturedIdentity extends Card {
     public FracturedIdentity() {
         target(TargetFilters.nonlandPermanent())
                 .addSpellEffect(new ExileTargetPermanentEffect())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect().forController(
-                        Subjects.except(Subjects.eachPlayer(), Subjects.controllerOf(Subjects.target()))));
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                        .forController(Subjects.except(Subjects.eachPlayer(), Subjects.controllerOf(Subjects.target()))));
     }
 }

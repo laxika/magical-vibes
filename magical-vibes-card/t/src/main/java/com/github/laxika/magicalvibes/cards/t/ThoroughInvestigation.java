@@ -14,7 +14,7 @@ public class ThoroughInvestigation extends Card {
 
     public ThoroughInvestigation() {
         // Whenever you attack, investigate.
-        addTrigger(Triggers.youAttack(), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.youAttack(), CreateTokenEffect.investigate(1));
 
         // Whenever you sacrifice a Clue, venture into the dungeon.
         addTrigger(Triggers.sacrificed(new PermanentHasSubtypePredicate(CardSubtype.CLUE), ObjectRelation.YOU_CONTROL),

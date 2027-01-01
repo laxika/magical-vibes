@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "72")
 @CardRegistration(set = "LCC", collectorNumber = "167")
@@ -29,9 +28,8 @@ public class Ravenform extends Card {
                 )),
                 "Target must be an artifact or creature"
         )).addSpellEffect(new ExileTargetPermanentEffect())
-                .addSpellEffect(new CreateTokenEffect("Bird", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())
-                        .forController(Subjects.controllerOf(Subjects.target())));
+                .addSpellEffect(CreateTokenEffect.creature("Bird", 1, 1, CardColor.BLUE, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING).forController(Subjects.controllerOf(Subjects.target())));
         addCastingOption(new ForetellCast("{U}"));
     }
 }

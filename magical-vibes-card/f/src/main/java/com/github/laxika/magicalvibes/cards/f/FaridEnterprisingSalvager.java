@@ -59,7 +59,8 @@ public class FaridEnterprisingSalvager extends Card {
     }
 
     private static CreateTokenEffect scrapToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Scrap", List.of(), List.of(
+        return CreateTokenEffect.artifact("Scrap")
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         null,

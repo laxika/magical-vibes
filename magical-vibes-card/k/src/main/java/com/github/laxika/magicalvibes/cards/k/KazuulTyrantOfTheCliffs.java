@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WWK", collectorNumber = "84")
 @CardRegistration(set = "SLZ", collectorNumber = "62")
@@ -28,7 +26,8 @@ public class KazuulTyrantOfTheCliffs extends Card {
         // Whenever a creature an opponent controls attacks, if you're the defending player, create a 3/3 red
         // Ogre creature token unless that creature's controller pays {3}. An attacked battle's protector is
         // the defending player (CR 310.9d), so attacks on a battle you protect count.
-        addTrigger(Triggers.creatureAttacksWhileYouDefend(), UnlessPaysEffect.unlessPays(Subjects.controllerOf(Subjects.target()), "{3}", new CreateTokenEffect("Ogre", 3, 3, CardColor.RED, List.of(CardSubtype.OGRE), Set.of(), Set.of()))
+        addTrigger(Triggers.creatureAttacksWhileYouDefend(), UnlessPaysEffect.unlessPays(Subjects.controllerOf(Subjects.target()), "{3}",
+                CreateTokenEffect.creature("Ogre", 3, 3, CardColor.RED, CardSubtype.OGRE))
                 .withPrompt("Pay {3} to prevent creating an Ogre token?"));
     }
 }

@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingSourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DIS", collectorNumber = "85")
 public class FlashFoliage extends Card {
@@ -24,8 +22,7 @@ public class FlashFoliage extends Card {
                         new PermanentIsAttackingSourceControllerPredicate(),
                         "Target must be a creature attacking you"))
                 .addSpellEffect(new CreateTokenBlockingCombatOpponentEffect(
-                        new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING), Set.of(), Set.of())));
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)));
         addSpellEffect(new DrawCardEffect());
     }
 }

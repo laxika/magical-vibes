@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "191")
 @CardRegistration(set = "MOC", collectorNumber = "319")
@@ -29,8 +28,7 @@ public class CombineChrysalis extends Card {
                 "{2}{G}{U}",
                 List.of(
                         new SacrificePermanentCost(new PermanentIsTokenPredicate(), "a token", false),
-                        new CreateTokenEffect("Beast", 4, 4, CardColor.GREEN,
-                                List.of(CardSubtype.BEAST), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN, CardSubtype.BEAST)
                 ),
                 "{2}{G}{U}, {T}, Sacrifice a token: Create a 4/4 green Beast creature token. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

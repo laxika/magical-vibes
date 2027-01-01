@@ -33,7 +33,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "238")
 public class TamiyoCompleatedSage extends Card {
@@ -63,19 +62,16 @@ public class TamiyoCompleatedSage extends Card {
                 List.of(ExileCardsEffect.cards(Subjects.targetCard(NONLAND_PERMANENT_WITH_MANA_VALUE_X,
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                                new CreateTokenCopyOfTargetPermanentEffect())),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget())),
                 "\u2212X: Exile target nonland permanent card with mana value X from your graveyard. Create a token that's a copy of that card.",
                 null));
 
         List<Ability> notebookEffects = List.of(
                 StaticAbility.of(new ReduceCastCostForMatchingSpellsEffect(
                         new CardTruePredicate(), 2, CostModificationScope.SELF)));
-        CreateTokenEffect notebook = new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Tamiyo's Notebook", 0, 0,
-                null, null, List.of(CardSubtype.BOOK), Set.of(), Set.of(),
-                false, false, notebookEffects,
-                List.of(new ActivatedAbility(true, null, List.of(new DrawCardEffect(1)), "{T}: Draw a card.")),
-                false, false, true, 0, Set.of());
+        CreateTokenEffect notebook = CreateTokenEffect.artifact("Tamiyo's Notebook", CardSubtype.BOOK).legendary()
+                .withAbilities(notebookEffects)
+                .withActivatedAbilities(List.of(new ActivatedAbility(true, null, List.of(new DrawCardEffect(1)), "{T}: Draw a card.")));
         addActivatedAbility(new ActivatedAbility(
                 -7,
                 List.of(notebook),

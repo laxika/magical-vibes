@@ -49,7 +49,6 @@ public class NewNewYork extends Card {
                         Duration.UNTIL_END_OF_TURN, noncreatureArtifact)));
 
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(CreateTokenEffect.ofTreasureToken(1),
-                new CreateTokenEffect(
-                        1, "Alien", 2, 2, CardColor.WHITE, List.of(CardSubtype.ALIEN), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Alien", 2, 2, CardColor.WHITE, CardSubtype.ALIEN)));
     }
 }

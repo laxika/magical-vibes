@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "116")
 @CardRegistration(set = "WHO", collectorNumber = "721")
@@ -27,19 +26,13 @@ public class Blink extends Card {
         for (int chapter : List.of(1, 3)) {
             target(TargetFilters.creature())
                     .addTrigger(Triggers.chapter(chapter), new ShuffleTargetPermanentIntoLibraryEffect(
-                            CreateTokenEffect.ofClueToken(1), ThenEffectRecipient.TARGET_OWNER));
+                            CreateTokenEffect.investigate(1), ThenEffectRecipient.TARGET_OWNER));
         }
 
-        CreateTokenEffect alienAngel = new CreateTokenEffect(
-                1,
-                "Alien Angel",
-                2,
-                2,
-                CardColor.BLACK,
-                List.of(CardSubtype.ALIEN, CardSubtype.ANGEL),
-                Set.of(Keyword.FIRST_STRIKE, Keyword.VIGILANCE),
-                Set.of(CardType.ARTIFACT),
-                List.of(
+        CreateTokenEffect alienAngel =
+                CreateTokenEffect.creature("Alien Angel", 2, 2, CardColor.BLACK, CardSubtype.ALIEN, CardSubtype.ANGEL)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FIRST_STRIKE, Keyword.VIGILANCE)
+                        .withAbilities(List.of(
                         new TriggeredAbility(Triggers.opponentCastsSpell()
                                         .withFilter(new CardTypePredicate(CardType.CREATURE)),
                                 new RemoveCardTypeFromTargetPermanentEffect(CardType.CREATURE, Subjects.source()))));

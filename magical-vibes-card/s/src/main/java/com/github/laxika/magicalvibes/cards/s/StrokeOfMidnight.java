@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "148")
 @CardRegistration(set = "WOE", collectorNumber = "33")
@@ -19,8 +17,7 @@ import java.util.Set;
 public class StrokeOfMidnight extends Card {
 
     public StrokeOfMidnight() {
-        target(TargetFilters.nonlandPermanent()).addSpellEffect(new DestroyTargetPermanentEffect(false, new CreateTokenEffect(
-                        "Human", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN), Set.of(), Set.of())));
+        target(TargetFilters.nonlandPermanent()).addSpellEffect(new DestroyTargetPermanentEffect(false,
+                CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN)));
     }
 }

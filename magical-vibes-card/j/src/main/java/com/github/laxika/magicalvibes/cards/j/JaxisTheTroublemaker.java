@@ -19,8 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "112")
 @CardRegistration(set = "SLD", collectorNumber = "1703")
@@ -41,12 +39,9 @@ public class JaxisTheTroublemaker extends Card {
                 "{R}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenCopyOfTargetPermanentEffect(
-                                List.of(), Set.of(), null, null, Map.of(),
-                                true, false, true, false,
-                                false, false, null, Set.of(),
-                                false, List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new DrawCardEffect()))
-                        )
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget().gainingHaste()
+                                .gaining(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new DrawCardEffect()))
+                                .sacrificedAtNextEndStep()
                 ),
                 "{R}, {T}, Discard a card: Create a token that's a copy of another target creature you control. "
                         + "It gains haste and \"When this token dies, draw a card.\" Sacrifice it at the beginning "

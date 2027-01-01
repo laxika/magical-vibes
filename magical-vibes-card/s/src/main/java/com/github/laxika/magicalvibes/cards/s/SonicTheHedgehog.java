@@ -30,6 +30,6 @@ public class SonicTheHedgehog extends Card {
                         .withFilter(new PermanentAllOfPredicate(List.of(
                                 new PermanentControlledBySourceControllerPredicate(),
                                 creatureWithFlashOrHaste))),
-                CreateTokenEffect.ofTreasureToken(1, true));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
     }
 }

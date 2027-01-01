@@ -37,8 +37,8 @@ public class DalkovanEncampment extends Card {
                 List.of(new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
                         Triggers.youAttack(),
                         new CreateTokensAttackingEffect(2,
-                                new CreateTokenEffect(1, "Warrior", 1, 1, CardColor.RED,
-                                        List.of(CardSubtype.WARRIOR), true),
+                                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR)
+                                        .tappedAndAttacking(),
                                 true)))),
                 "{2}{W}, {T}: Whenever you attack this turn, create two 1/1 red Warrior creature tokens that are tapped and attacking. Sacrifice them at the beginning of the next end step."));
     }

@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * Start // Finish — front half (Start).
@@ -24,8 +22,8 @@ public class StartFinish extends Card {
         setBackFaceCard(new Finish());
 
         // Create two 1/1 white Warrior creature tokens with vigilance.
-        addSpellEffect(new CreateTokenEffect(2, "Warrior", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.WARRIOR), Set.of(Keyword.VIGILANCE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR).withAmount(2)
+                .withKeywords(Keyword.VIGILANCE));
     }
 
     @Override

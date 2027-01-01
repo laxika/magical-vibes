@@ -10,18 +10,14 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "17")
 public class GroupProject extends Card {
 
     public GroupProject() {
-        addSpellEffect(new CreateTokenEffect(
-                1, "Spirit", 2, 2,
-                CardColor.WHITE,
-                Set.of(CardColor.RED, CardColor.WHITE),
-                List.of(CardSubtype.SPIRIT)
-        ));
+        addSpellEffect(
+                CreateTokenEffect.creature("Spirit", 2, 2, List.of(CardColor.WHITE, CardColor.RED),
+                        CardSubtype.SPIRIT));
         addCastingOption(new FlashbackCast(List.of(
                 new TapMultiplePermanentsCost(3, new PermanentIsCreaturePredicate()).withDescription("creatures")
         )));

@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "247")
 public class SultaiMonument extends Card {
@@ -42,8 +41,9 @@ public class SultaiMonument extends Card {
                 "{2}{B}{G}{U}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(2, "Zombie Druid", 2, 2, CardColor.BLACK,
-                                List.of(CardSubtype.ZOMBIE, CardSubtype.DRUID), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Zombie Druid", 2, 2, CardColor.BLACK,
+                                CardSubtype.ZOMBIE, CardSubtype.DRUID)
+                                .withAmount(2)),
                 "{2}{B}{G}{U}, {T}, Sacrifice this artifact: Create two 2/2 black Zombie Druid creature tokens. "
                         + "Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

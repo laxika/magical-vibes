@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOR", collectorNumber = "138")
 @CardRegistration(set = "MMA", collectorNumber = "173")
@@ -23,8 +21,7 @@ public class WalkerOfTheGrove extends Card {
     public WalkerOfTheGrove() {
         // "When this creature leaves the battlefield, create a 4/4 green Elemental creature token."
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                new CreateTokenEffect("Elemental", 4, 4, CardColor.GREEN,
-                        List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Elemental", 4, 4, CardColor.GREEN, CardSubtype.ELEMENTAL));
 
         // Evoke {4}{G}: cast for the alternate cost instead of the mana cost; it's sacrificed on entry.
         addCastingOption(new AlternateHandCast("{4}{G}"));

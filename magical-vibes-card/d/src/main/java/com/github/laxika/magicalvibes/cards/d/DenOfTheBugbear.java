@@ -38,8 +38,8 @@ public class DenOfTheBugbear extends Card {
                 List.of(new AnimatePermanentsEffect(
                         3, 2, List.of(CardSubtype.GOBLIN), Set.of(), CardColor.RED),
                         GrantEffectToTargetEffect.untilEndOfTurn(new TriggeredAbility(Triggers.attacks(),
-                                new CreateTokenEffect(1, "Goblin", 1, 1, CardColor.RED,
-                                        List.of(CardSubtype.GOBLIN), true)), Subjects.source())),
+                                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                                        .tappedAndAttacking()), Subjects.source())),
                 "{3}{R}: Until end of turn, this land becomes a 3/2 red Goblin creature with \"Whenever this creature attacks, create a 1/1 red Goblin creature token that's tapped and attacking.\" It's still a land."
         ));
     }

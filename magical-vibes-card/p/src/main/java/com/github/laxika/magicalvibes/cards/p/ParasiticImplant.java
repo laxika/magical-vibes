@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NPH", collectorNumber = "67")
 public class ParasiticImplant extends Card {
@@ -23,12 +21,8 @@ public class ParasiticImplant extends Card {
         target(TargetFilters.creature())
                 .addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                         new SacrificeSelfEffect(Subjects.attached(), Subjects.controllerOf(Subjects.attached())),
-                        new CreateTokenEffect(
-                                "Phyrexian Myr",
-                                1, 1,
-                                null,
-                                List.of(CardSubtype.PHYREXIAN, CardSubtype.MYR),
-                                Set.of(),
-                                Set.of(CardType.ARTIFACT))));
+                        CreateTokenEffect.colorlessCreature("Phyrexian Myr", 1, 1,
+                                CardSubtype.PHYREXIAN, CardSubtype.MYR)
+                                .withTypes(CardType.ARTIFACT)));
     }
 }

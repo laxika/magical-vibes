@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "18")
 public class GoldmeadowNomad extends Card {
@@ -24,8 +23,8 @@ public class GoldmeadowNomad extends Card {
                 "{W}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new CreateTokenEffect(1, "Kithkin", 1, 1, CardColor.GREEN,
-                                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.KITHKIN))
+                        CreateTokenEffect.creature("Kithkin", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                                CardSubtype.KITHKIN)
                 ),
                 "{W}, Exile this card from your graveyard: Create a 1/1 green and white Kithkin "
                         + "creature token. Activate only as a sorcery.",

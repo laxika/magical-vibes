@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryIsModalSpellPredica
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "227")
 public class RikuOfManyPaths extends Card {
@@ -33,8 +32,8 @@ public class RikuOfManyPaths extends Card {
                         List.of(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
                                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source()))),
                 new ChooseOneOption("Create a 1/1 blue Bird creature token with flying",
-                        new CreateTokenEffect(1, "Bird", 1, 1, CardColor.BLUE,
-                                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())));
+                        CreateTokenEffect.creature("Bird", 1, 1, CardColor.BLUE, CardSubtype.BIRD)
+                                .withKeywords(Keyword.FLYING)));
 
         addTrigger(Triggers.youCastSpell().withStackEntryFilter(new StackEntryIsModalSpellPredicate()),
                 new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(options, true, 0, options.size()),

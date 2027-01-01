@@ -22,7 +22,7 @@ public class ScarbladesMalice extends Card {
                 .addSpellEffect(new GrantKeywordEffect(
                         Set.of(Keyword.DEATHTOUCH, Keyword.LIFELINK), Subjects.target()))
                 .addSpellEffect(new ResolveEffectOnTargetDeathThisTurnEffect(
-                        new CreateTokenEffect("Elf", 2, 2, CardColor.BLACK,
-                                Set.of(CardColor.BLACK, CardColor.GREEN), List.of(CardSubtype.ELF))));
+                        CreateTokenEffect.creature("Elf", 2, 2, List.of(CardColor.BLACK, CardColor.GREEN),
+                                CardSubtype.ELF)));
     }
 }

@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MBS", collectorNumber = "116")
 @CardRegistration(set = "TD2", collectorNumber = "50")
@@ -21,10 +19,8 @@ public class MyrSire extends Card {
 
     public MyrSire() {
         // When this creature dies, create a 1/1 colorless Phyrexian Myr artifact creature token.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Phyrexian Myr", 1, 1, null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.MYR),
-                Set.of(),
-                Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Phyrexian Myr", 1, 1, CardSubtype.PHYREXIAN, CardSubtype.MYR)
+                        .withTypes(CardType.ARTIFACT));
     }
 }

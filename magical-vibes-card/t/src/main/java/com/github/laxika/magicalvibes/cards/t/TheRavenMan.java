@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "DMU", collectorNumber = "103")
@@ -39,16 +38,7 @@ public class TheRavenMan extends Card {
     }
 
     private static CreateTokenEffect birdToken() {
-        return new CreateTokenEffect(
-                1,
-                "Bird",
-                1,
-                1,
-                CardColor.BLACK,
-                List.of(CardSubtype.BIRD),
-                Set.of(Keyword.FLYING),
-                Set.of(),
-                List.of(StaticAbility.of(new CantBlockEffect()))
-        );
+        return CreateTokenEffect.creature("Bird", 1, 1, CardColor.BLACK, CardSubtype.BIRD).withKeywords(Keyword.FLYING)
+                .withAbilities(List.of(StaticAbility.of(new CantBlockEffect())));
     }
 }

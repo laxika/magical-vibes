@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "140")
 public class AmbitiousAugmenter extends Card {
@@ -24,9 +23,7 @@ public class AmbitiousAugmenter extends Card {
         // Fractal creature token, then put this creature's counters on that token.
         addTrigger(Triggers.dies(new PermanentHasCountersPredicate(CounterType.ANY), ObjectRelation.THIS),
                 new CreateTokenWithDyingSourceCountersEffect(
-                new CreateTokenEffect(
-                        "Fractal", 0, 0,
-                        CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                        List.of(CardSubtype.FRACTAL))));
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL)));
     }
 }

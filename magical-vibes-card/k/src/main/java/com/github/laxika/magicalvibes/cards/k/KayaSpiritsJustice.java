@@ -61,9 +61,9 @@ public class KayaSpiritsJustice extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 1,
-                List.of(new CreateTokenEffect(1, "Spirit", 1, 1, CardColor.WHITE,
-                        Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.SPIRIT),
-                        Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING)),
                 "+1: Create a 1/1 white and black Spirit creature token with flying."));
 
         ActivatedAbility exileCreatures = new ActivatedAbility(

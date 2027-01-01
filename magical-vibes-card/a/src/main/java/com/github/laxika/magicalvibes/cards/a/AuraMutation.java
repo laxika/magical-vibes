@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INV", collectorNumber = "232")
 @CardRegistration(set = "NCC", collectorNumber = "328")
@@ -22,6 +20,7 @@ public class AuraMutation extends Card {
         // Destroy target enchantment. Create X 1/1 green Saproling creature tokens, where X is
         // that enchantment's mana value.
         target(TargetFilters.enchantment()).addSpellEffect(new DestroyTargetPermanentEffect())
-                .addSpellEffect(new CreateTokenEffect(new TargetManaValue(), "Saproling", 1, 1, CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+                .addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                        .withAmount(new TargetManaValue()));
     }
 }

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOM", collectorNumber = "214")
 public class TrigonOfInfestation extends Card {
@@ -37,9 +36,9 @@ public class TrigonOfInfestation extends Card {
                 "{2}",
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.CHARGE),
-                        new CreateTokenEffect("Phyrexian Insect", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.PHYREXIAN, CardSubtype.INSECT),
-                                Set.of(Keyword.INFECT), Set.of())
+                        CreateTokenEffect.creature("Phyrexian Insect", 1, 1, CardColor.GREEN,
+                                CardSubtype.PHYREXIAN, CardSubtype.INSECT)
+                                .withKeywords(Keyword.INFECT)
                 ),
                 "{2}, {T}, Remove a charge counter from Trigon of Infestation: Create a 1/1 green Phyrexian Insect creature token with infect."
         ));

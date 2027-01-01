@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RIX", collectorNumber = "32")
 public class AquaticIncursion extends Card {
@@ -22,8 +21,9 @@ public class AquaticIncursion extends Card {
     public AquaticIncursion() {
         var merfolk = new PermanentHasSubtypePredicate(CardSubtype.MERFOLK);
 
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(2, "Merfolk", 1, 1,
-                CardColor.BLUE, List.of(CardSubtype.MERFOLK), Set.of(Keyword.HEXPROOF), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Merfolk", 1, 1, CardColor.BLUE, CardSubtype.MERFOLK).withAmount(2)
+                        .withKeywords(Keyword.HEXPROOF));
 
         addActivatedAbility(new ActivatedAbility(false, "{3}{U}",
                 List.of(MakeCreatureUnblockableEffect.targetPermanent(merfolk)),

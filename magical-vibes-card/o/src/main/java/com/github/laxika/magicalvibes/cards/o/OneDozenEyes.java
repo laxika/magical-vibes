@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MRD", collectorNumber = "126")
 @CardRegistration(set = "TD2", collectorNumber = "80")
@@ -21,12 +20,10 @@ public class OneDozenEyes extends Card {
         addSpellEffect(ChooseOneEffect.oneOrMore(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 5/5 green Beast creature token",
-                        new CreateTokenEffect("Beast", 5, 5, CardColor.GREEN, List.of(CardSubtype.BEAST),
-                                Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Beast", 5, 5, CardColor.GREEN, CardSubtype.BEAST)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create five 1/1 green Insect creature tokens",
-                        new CreateTokenEffect(5, "Insect", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.INSECT), Set.of(), Set.of()))
+                        CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT).withAmount(5))
         )));
     }
 }

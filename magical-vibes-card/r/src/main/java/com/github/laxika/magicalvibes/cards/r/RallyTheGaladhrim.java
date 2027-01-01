@@ -11,6 +11,6 @@ public class RallyTheGaladhrim extends Card {
 
     public RallyTheGaladhrim() {
         target(TargetFilters.creatureYouControl())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

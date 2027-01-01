@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffe
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "TLA", collectorNumber = "243")
 public class SukiKyoshiWarrior extends Card {
@@ -22,6 +21,6 @@ public class SukiKyoshiWarrior extends Card {
                 new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER);
         addStaticEffect(new SetPowerToughnessToAmountEffect(creaturesYouControl, new Fixed(4)));
         addTrigger(Triggers.attacks(),
-                new CreateTokenEffect(1, "Ally", 1, 1, CardColor.WHITE, List.of(CardSubtype.ALLY), true));
+                CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY).tappedAndAttacking());
     }
 }

@@ -9,17 +9,14 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ROE", collectorNumber = "39")
 @CardRegistration(set = "C14", collectorNumber = "82")
 public class NomadsAssembly extends Card {
 
     public NomadsAssembly() {
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER),
-                "Kor Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.KOR, CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Kor Soldier", 1, 1, CardColor.WHITE, CardSubtype.KOR, CardSubtype.SOLDIER)
+                        .withAmount(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER)));
     }
 }

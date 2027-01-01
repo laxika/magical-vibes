@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "239")
 public class VrenTheRelentless extends Card {
@@ -30,10 +29,9 @@ public class VrenTheRelentless extends Card {
 
         PermanentCount otherRats = new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.RAT), CountScope.CONTROLLER, true);
-        CreateTokenEffect ratToken = new CreateTokenEffect(
-                new CreaturesExiledThisTurn(CountScope.OPPONENTS),
-                "Rat", 1, 1, CardColor.BLACK, List.of(CardSubtype.RAT), Set.of(), Set.of())
-                .withTokenEffects(List.of(StaticAbility.of(BoostEffect.self(otherRats, otherRats))));
+        CreateTokenEffect ratToken = CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                .withAmount(new CreaturesExiledThisTurn(CountScope.OPPONENTS))
+                .withAbilities(List.of(StaticAbility.of(BoostEffect.self(otherRats, otherRats))));
         addTrigger(Triggers.endStep(ActivePlayer.ANY), ratToken);
     }
 }

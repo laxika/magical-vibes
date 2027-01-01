@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDC", collectorNumber = "17")
 @CardRegistration(set = "TDC", collectorNumber = "57")
@@ -28,8 +27,8 @@ public class WillOfTheMardu extends Card {
         addSpellEffect(ChooseOneEffect.oneOrMoreWhen(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a number of 1/1 red Warrior creature tokens equal to the number of creatures target player controls",
-                        new CreateTokenEffect(targetPlayerCreatures, "Warrior", 1, 1,
-                                CardColor.RED, List.of(CardSubtype.WARRIOR), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR)
+                                .withAmount(targetPlayerCreatures)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Will of the Mardu deals damage to target creature equal to the number of creatures you control",
                         DealDamageEffect.toTargetCreature(creaturesYouControl))

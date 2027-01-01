@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NCC", collectorNumber = "61")
 @CardRegistration(set = "NCC", collectorNumber = "161")
@@ -30,11 +29,9 @@ public class KillerService extends Card {
 
     public KillerService() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                CreateTokenEffect.ofArtifactToken(
-                        new Sum(new PlayersInGame(), new Fixed(-1)),
-                        "Food",
-                        List.of(CardSubtype.FOOD),
-                        List.of(new ActivatedAbility(
+                CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                        .withAmount(new Sum(new PlayersInGame(), new Fixed(-1)))
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                 true,
                                 "{2}",
                                 List.of(new SacrificeSelfCost(), new GainLifeEffect(3)),
@@ -44,9 +41,7 @@ public class KillerService extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 UnlessPaysEffect.youMayPay(AllOfCost.of(new PayManaCost("{2}"),
                                 new SacrificePermanentCost(new PermanentIsTokenPredicate(), "token", false)),
-                        new CreateTokenEffect(
-                                "Rhino Warrior", 4, 4, CardColor.GREEN,
-                                List.of(CardSubtype.RHINO, CardSubtype.WARRIOR),
-                                Set.of(), Set.of())));
+                        CreateTokenEffect.creature("Rhino Warrior", 4, 4, CardColor.GREEN,
+                                CardSubtype.RHINO, CardSubtype.WARRIOR)));
     }
 }

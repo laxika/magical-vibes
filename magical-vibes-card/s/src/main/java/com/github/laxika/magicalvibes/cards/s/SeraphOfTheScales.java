@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "205")
 public class SeraphOfTheScales extends Card {
@@ -26,9 +25,9 @@ public class SeraphOfTheScales extends Card {
                 List.of(new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.source())),
                 "{B}: This creature gains deathtouch until end of turn."));
 
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Spirit", 1, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.SPIRIT),
-                Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.SPIRIT)
+                        .withAmount(2).withKeywords(Keyword.FLYING));
     }
 }

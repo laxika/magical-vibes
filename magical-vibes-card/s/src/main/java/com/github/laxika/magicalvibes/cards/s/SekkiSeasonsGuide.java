@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOK", collectorNumber = "148")
 public class SekkiSeasonsGuide extends Card {
@@ -41,7 +40,6 @@ public class SekkiSeasonsGuide extends Card {
     }
 
     private static CreateTokenEffect spiritToken() {
-        return new CreateTokenEffect("Spirit", 1, 1, null,
-                List.of(CardSubtype.SPIRIT), Set.of(), Set.of());
+        return CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT);
     }
 }

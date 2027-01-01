@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AKH", collectorNumber = "30")
 @CardRegistration(set = "AKR", collectorNumber = "39")
@@ -29,7 +28,7 @@ public class SupplyCaravan extends Card {
                         new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentIsTappedPredicate())))),
-                new CreateTokenEffect("Warrior", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.WARRIOR), Set.of(Keyword.VIGILANCE), Set.of()));
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR)
+                        .withKeywords(Keyword.VIGILANCE));
     }
 }

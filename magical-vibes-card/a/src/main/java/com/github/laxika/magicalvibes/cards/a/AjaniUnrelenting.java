@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "242")
 public class AjaniUnrelenting extends Card {
@@ -31,8 +30,7 @@ public class AjaniUnrelenting extends Card {
     public AjaniUnrelenting() {
         // Whenever you activate a loyalty ability, create a 2/2 colorless Wizard Soldier creature token named Cadet.
         addTrigger(Triggers.youActivateAbility().withKind(AbilityTrigger.AbilityKind.LOYALTY),
-                new CreateTokenEffect("Cadet", 2, 2, null,
-                        List.of(CardSubtype.WIZARD, CardSubtype.SOLDIER), Set.of(), Set.of()));
+                CreateTokenEffect.colorlessCreature("Cadet", 2, 2, CardSubtype.WIZARD, CardSubtype.SOLDIER));
 
         // +1: Creatures you control get +1/+0 and gain haste until end of turn.
         addActivatedAbility(new ActivatedAbility(

@@ -6,22 +6,11 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 public class BoneOffering extends Card {
 
     public BoneOffering() {
-        addSpellEffect(new CreateTokenEffect(
-                1,
-                "Skeleton",
-                4,
-                1,
-                CardColor.BLACK,
-                List.of(CardSubtype.SKELETON),
-                Set.of(Keyword.MENACE),
-                Set.of(),
-                true
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Skeleton", 4, 1, CardColor.BLACK, CardSubtype.SKELETON)
+                .withKeywords(Keyword.MENACE).tapped());
     }
 }

@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 public class ArchitectOfRestoration extends Card {
 
@@ -17,7 +15,6 @@ public class ArchitectOfRestoration extends Card {
     }
 
     private static CreateTokenEffect spiritToken() {
-        return new CreateTokenEffect("Spirit", 1, 1, null,
-                List.of(CardSubtype.SPIRIT), Set.of(), Set.of());
+        return CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT);
     }
 }

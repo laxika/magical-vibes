@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.StepKind;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "141")
 public class FableOfTheMirrorBreaker extends Card {
@@ -24,10 +23,9 @@ public class FableOfTheMirrorBreaker extends Card {
     public FableOfTheMirrorBreaker() {
         setBackFaceCard(new ReflectionOfKikiJiki());
 
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                1, "Goblin Shaman", 2, 2, CardColor.RED,
-                List.of(CardSubtype.GOBLIN, CardSubtype.SHAMAN), Set.of(), Set.of(),
-                List.of(new TriggeredAbility(Triggers.attacks(), CreateTokenEffect.ofTreasureToken(1)))));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Goblin Shaman", 2, 2, CardColor.RED, CardSubtype.GOBLIN, CardSubtype.SHAMAN)
+                        .withAbilities(List.of(new TriggeredAbility(Triggers.attacks(), CreateTokenEffect.ofTreasureToken(1)))));
         addTrigger(Triggers.chapter(2), SequenceEffect.of(DiscardAnyNumberEffect.upTo(2), new DrawCardEffect(new AmountThisWay(StepKind.DISCARD))));
         addTrigger(Triggers.chapter(3), new ExileSelfAndReturnTransformedEffect(true));
     }

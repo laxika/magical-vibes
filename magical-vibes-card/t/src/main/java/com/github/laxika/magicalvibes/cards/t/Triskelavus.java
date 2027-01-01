@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "266")
 @CardRegistration(set = "CMD", collectorNumber = "263")
@@ -30,31 +29,14 @@ public class Triskelavus extends Card {
                 "{1}",
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                1,
-                                "Triskelavite",
-                                1,
-                                1,
-                                null,
-                                null,
-                                List.of(CardSubtype.TRISKELAVITE),
-                                Set.of(Keyword.FLYING),
-                                Set.of(CardType.ARTIFACT),
-                                false,
-                                false,
-                                List.of(),
-                                List.of(new ActivatedAbility(
+                        CreateTokenEffect.colorlessCreature("Triskelavite", 1, 1, CardSubtype.TRISKELAVITE)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)
+                                .withActivatedAbilities(List.of(new ActivatedAbility(
                                         false,
                                         null,
                                         List.of(new SacrificeSelfCost(), DealDamageEffect.toAnyTarget(1)),
                                         "Sacrifice this token: This token deals 1 damage to any target."
-                                )),
-                                false,
-                                false,
-                                false,
-                                0,
-                                Set.of())
+                                )))
                 ),
                 "{1}, Remove a +1/+1 counter from this creature: Create a 1/1 colorless Triskelavite artifact creature token with flying."
         ));

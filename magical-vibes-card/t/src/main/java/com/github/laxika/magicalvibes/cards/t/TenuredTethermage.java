@@ -29,7 +29,7 @@ public class TenuredTethermage extends Card {
                 SequenceEffect.of(
                         new SacrificePermanentsEffect(1, new PermanentIsLandPredicate(), Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.sacrificed(),
-                                CreateTokenEffect.ofHeartwoodToken(2).withTapped(true))),
+                                CreateTokenEffect.ofHeartwoodToken(2).tapped())),
                 "Sacrifice a land?"));
 
         // Tap two untapped artifacts you control: Put two +1/+1 counters on this creature.

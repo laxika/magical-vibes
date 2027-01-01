@@ -14,15 +14,13 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DGM", collectorNumber = "121")
 @CardRegistration(set = "PIO", collectorNumber = "384")
 public class AliveWell extends Card {
 
     public AliveWell() {
-        CardEffect alive = new CreateTokenEffect(
-                "Centaur", 3, 3, CardColor.GREEN, List.of(CardSubtype.CENTAUR), Set.of(), Set.of());
+        CardEffect alive = CreateTokenEffect.creature("Centaur", 3, 3, CardColor.GREEN, CardSubtype.CENTAUR);
         CardEffect well = new GainLifeEffect(new Scaled(
                 new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER), 2));
 

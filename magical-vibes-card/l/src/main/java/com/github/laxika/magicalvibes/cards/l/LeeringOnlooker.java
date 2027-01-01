@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "91")
 public class LeeringOnlooker extends Card {
@@ -23,8 +22,8 @@ public class LeeringOnlooker extends Card {
                 "{2}{B}{B}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new CreateTokenEffect(2, "Bat", 1, 1, CardColor.BLACK,
-                                List.of(CardSubtype.BAT), Set.of(Keyword.FLYING), Set.of(), true)
+                        CreateTokenEffect.creature("Bat", 1, 1, CardColor.BLACK, CardSubtype.BAT).withAmount(2)
+                                .withKeywords(Keyword.FLYING).tapped()
                 ),
                 "{2}{B}{B}, Exile this card from your graveyard: Create two tapped 1/1 black Bat creature tokens with flying."
         ));

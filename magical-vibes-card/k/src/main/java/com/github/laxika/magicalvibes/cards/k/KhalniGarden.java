@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WWK", collectorNumber = "138")
 @CardRegistration(set = "PC2", collectorNumber = "122")
@@ -25,8 +23,8 @@ public class KhalniGarden extends Card {
 
     public KhalniGarden() {
         addStaticEffect(new EntersTappedEffect());
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Plant", 0, 1, CardColor.GREEN, List.of(CardSubtype.PLANT), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Plant", 0, 1, CardColor.GREEN, CardSubtype.PLANT));
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.GREEN));
     }
 }

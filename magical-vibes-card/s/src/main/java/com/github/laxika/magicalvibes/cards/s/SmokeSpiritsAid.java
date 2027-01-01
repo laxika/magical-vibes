@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEC", collectorNumber = "22")
 @CardRegistration(set = "NEC", collectorNumber = "62")
@@ -30,28 +29,12 @@ public class SmokeSpiritsAid extends Card {
     }
 
     private static CreateTokenEffect smokeBlessingToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Smoke Blessing",
-                0,
-                0,
-                CardColor.RED,
-                null,
-                List.of(CardSubtype.AURA),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Smoke Blessing", List.of(CardColor.RED),
+                CardSubtype.AURA)
+                .withAbilities(List.of(
                         new TriggeredAbility(Triggers.dies(ObjectRelation.ENCHANTED), SequenceEffect.of(
                                 DealDamageEffect.to(Subjects.controllerOf(Subjects.triggering()), 1).byTriggeringPermanent(),
-                                CreateTokenEffect.ofTreasureToken(1)))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of()).withTokenTargetFilter(TargetFilters.creature());
+                                CreateTokenEffect.ofTreasureToken(1)))))
+                .enchanting(TargetFilters.creature());
     }
 }

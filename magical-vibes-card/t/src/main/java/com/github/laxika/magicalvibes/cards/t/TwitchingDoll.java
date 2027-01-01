@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "201")
 public class TwitchingDoll extends Card {
@@ -36,16 +35,8 @@ public class TwitchingDoll extends Card {
                 null,
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                new AllCountersOnSource(),
-                                "Spider",
-                                2,
-                                2,
-                                CardColor.GREEN,
-                                List.of(CardSubtype.SPIDER),
-                                Set.of(Keyword.REACH),
-                                Set.of()
-                        )
+                        CreateTokenEffect.creature("Spider", 2, 2, CardColor.GREEN, CardSubtype.SPIDER)
+                                .withAmount(new AllCountersOnSource()).withKeywords(Keyword.REACH)
                 ),
                 "{T}, Sacrifice this creature: Create a 2/2 green Spider creature token with reach for each counter on this creature. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

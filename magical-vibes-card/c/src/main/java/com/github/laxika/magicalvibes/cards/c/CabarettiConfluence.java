@@ -42,7 +42,8 @@ public class CabarettiConfluence extends Card {
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
                         "Create a token that's a copy of target creature you control. It gains haste. "
                                 + "Sacrifice it at the beginning of the next end step.",
-                        () -> new CreateTokenCopyOfTargetPermanentEffect(true, false, true),
+                        () -> CreateTokenCopyOfTargetPermanentEffect.ofTarget().gainingHaste()
+                                .sacrificedAtNextEndStep(),
                         TargetFilters.creatureYouControl()),
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
                         "Exile target artifact or enchantment",

@@ -19,11 +19,8 @@ public class OozeSpill extends Card {
 
     public OozeSpill() {
         addSpellEffect(new CounterSpellEffect());
-        addSpellEffect(CreateTokenEffect.ofArtifactToken(
-                1,
-                "Mutagen",
-                List.of(CardSubtype.MUTAGEN),
-                List.of(new ActivatedAbility(
+        addSpellEffect(CreateTokenEffect.artifact("Mutagen", CardSubtype.MUTAGEN)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         "{1}",
                         List.of(
@@ -35,7 +32,6 @@ public class OozeSpill extends Card {
                         null,
                         null,
                         ActivationTimingRestriction.SORCERY_SPEED
-                ))
-        ));
+                ))));
     }
 }

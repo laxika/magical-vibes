@@ -20,20 +20,18 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "187")
 public class AatchikEmeraldRadian extends Card {
 
     public AatchikEmeraldRadian() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new CardsInGraveyard(
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT)
+                        .withAmount(new CardsInGraveyard(
                         new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.ARTIFACT),
                                 new CardTypePredicate(CardType.CREATURE))),
-                        CountScope.CONTROLLER),
-                "Insect", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.INSECT), Set.of(), Set.of()));
+                        CountScope.CONTROLLER)));
 
         // Whenever another Insect you control dies, put a +1/+1 counter on Aatchik. Each opponent loses 1 life.
         // One triggered ability with two instructions, so both share one stack entry.

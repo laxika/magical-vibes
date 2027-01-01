@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FEM", collectorNumber = "66")
 @CardRegistration(set = "ME2", collectorNumber = "156")
@@ -30,15 +29,7 @@ public class ElvishFarmer extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(3, CounterType.SPORE),
-                        new CreateTokenEffect(
-                                "Saproling",
-                                1,
-                                1,
-                                CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING),
-                                Set.of(),
-                                Set.of()
-                        )
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                 ),
                 "Remove three spore counters from Elvish Farmer: Create a 1/1 green Saproling creature token."
         ));

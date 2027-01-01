@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOC", collectorNumber = "3")
 @CardRegistration(set = "WOC", collectorNumber = "34")
@@ -24,9 +23,8 @@ public class AlelaCunningConqueror extends Card {
 
     public AlelaCunningConqueror() {
         addTrigger(Triggers.youCastSpell().duringOpponentsTurn().nthThisTurn(1),
-                new CreateTokenEffect("Faerie Rogue", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.FAERIE, CardSubtype.ROGUE),
-                        Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Faerie Rogue", 1, 1, CardColor.BLACK, CardSubtype.FAERIE, CardSubtype.ROGUE)
+                        .withKeywords(Keyword.FLYING));
 
         PermanentPredicate defendingPlayerCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),

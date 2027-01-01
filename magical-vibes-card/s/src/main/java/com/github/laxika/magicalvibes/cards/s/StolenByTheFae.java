@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsXPred
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "66")
 @CardRegistration(set = "ELD", collectorNumber = "348")
@@ -29,8 +28,7 @@ public class StolenByTheFae extends Card {
                 creatureWithManaValueX,
                 "Target must be a creature with mana value X."
         )).addSpellEffect(ReturnToHandEffect.target(creatureWithManaValueX));
-        addSpellEffect(new CreateTokenEffect(
-                new XValue(), "Faerie", 1, 1, CardColor.BLUE,
-                List.of(CardSubtype.FAERIE), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Faerie", 1, 1, CardColor.BLUE, CardSubtype.FAERIE)
+                .withAmount(new XValue()).withKeywords(Keyword.FLYING));
     }
 }

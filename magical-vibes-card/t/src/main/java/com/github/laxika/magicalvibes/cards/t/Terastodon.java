@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WWK", collectorNumber = "115")
 @CardRegistration(set = "PD3", collectorNumber = "7")
@@ -38,10 +36,9 @@ public class Terastodon extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
                         SequenceEffect.of(
                                 DestroyTargetPermanentEffect.eachTarget(),
-                                new CreateTokenEffect("Elephant", 3, 3, CardColor.GREEN,
-                                        List.of(CardSubtype.ELEPHANT), Set.of(), Set.of())
+                                CreateTokenEffect.creature("Elephant", 3, 3, CardColor.GREEN, CardSubtype.ELEPHANT)
                                         .withAmount(AmountThisWay.died(StepKind.DESTROY).controlledByYou())
-                                                .forController(Subjects.eachPlayer())),
+                                        .forController(Subjects.eachPlayer())),
                         "Destroy the targeted noncreature permanents?"));
     }
 }

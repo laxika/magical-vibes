@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "62")
 public class Paliano extends Card {
@@ -23,7 +21,7 @@ public class Paliano extends Card {
                 new BecomeMonarchEffect());
 
         addTrigger(Triggers.chaosEnsues(),
-                new CreateTokenEffect("Assassin", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.ASSASSIN), Set.of(Keyword.DEATHTOUCH, Keyword.HASTE), Set.of()));
+                CreateTokenEffect.creature("Assassin", 1, 1, CardColor.BLACK, CardSubtype.ASSASSIN)
+                        .withKeywords(Keyword.DEATHTOUCH, Keyword.HASTE));
     }
 }

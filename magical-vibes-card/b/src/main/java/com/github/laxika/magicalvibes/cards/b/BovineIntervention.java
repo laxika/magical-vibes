@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "6")
 @CardRegistration(set = "MSC", collectorNumber = "123")
@@ -26,7 +25,6 @@ public class BovineIntervention extends Card {
                 )),
                 "Target must be an artifact or creature"
         )).addSpellEffect(new DestroyTargetPermanentEffect(false,
-                new CreateTokenEffect("Ox", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.OX), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Ox", 2, 2, CardColor.WHITE, CardSubtype.OX)));
     }
 }

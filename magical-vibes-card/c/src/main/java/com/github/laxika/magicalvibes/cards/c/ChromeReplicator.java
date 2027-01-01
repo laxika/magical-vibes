@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M21", collectorNumber = "229")
 public class ChromeReplicator extends Card {
@@ -26,7 +25,7 @@ public class ChromeReplicator extends Card {
                         new ControlsPermanentsWithSameName(2, new PermanentAllOfPredicate(List.of(
                                 new PermanentNotPredicate(new PermanentIsLandPredicate()),
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))))),
-                new CreateTokenEffect("Construct", 4, 4, null,
-                        List.of(CardSubtype.CONSTRUCT), Set.of(), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Construct", 4, 4, CardSubtype.CONSTRUCT)
+                        .withTypes(CardType.ARTIFACT));
     }
 }

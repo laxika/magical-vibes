@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MBS", collectorNumber = "48")
 public class NestedGhoul extends Card {
@@ -16,9 +14,6 @@ public class NestedGhoul extends Card {
     public NestedGhoul() {
         // Whenever a source deals damage to this creature, create a 2/2 black Zombie creature token.
         addTrigger(Triggers.sourceDealsDamageToThis(),
-                new CreateTokenEffect(
-                        "Zombie", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.PHYREXIAN, CardSubtype.ZOMBIE),
-                        Set.of(), Set.of()));
+                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.PHYREXIAN, CardSubtype.ZOMBIE));
     }
 }

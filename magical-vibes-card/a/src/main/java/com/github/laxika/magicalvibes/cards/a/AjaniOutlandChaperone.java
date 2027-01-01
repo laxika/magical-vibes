@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 
 @CardRegistration(set = "ECL", collectorNumber = "4")
@@ -34,12 +33,8 @@ public class AjaniOutlandChaperone extends Card {
         // +1: Create a 1/1 green and white Kithkin creature token.
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect(
-                        "Kithkin", 1, 1,
-                        CardColor.WHITE,
-                        Set.of(CardColor.GREEN, CardColor.WHITE),
-                        List.of(CardSubtype.KITHKIN)
-                )),
+                List.of(CreateTokenEffect.creature("Kithkin", 1, 1, List.of(CardColor.WHITE, CardColor.GREEN),
+                        CardSubtype.KITHKIN)),
                 "+1: Create a 1/1 green and white Kithkin creature token."
         ));
 

@@ -7,16 +7,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MIR", collectorNumber = "178")
 public class GoblinScouts extends Card {
 
     public GoblinScouts() {
-        addSpellEffect(new CreateTokenEffect(
-                3, "Goblin Scout", 1, 1, CardColor.RED,
-                List.of(CardSubtype.GOBLIN, CardSubtype.SCOUT),
-                Set.of(Keyword.MOUNTAINWALK), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Goblin Scout", 1, 1, CardColor.RED, CardSubtype.GOBLIN, CardSubtype.SCOUT)
+                        .withAmount(3).withKeywords(Keyword.MOUNTAINWALK));
     }
 }

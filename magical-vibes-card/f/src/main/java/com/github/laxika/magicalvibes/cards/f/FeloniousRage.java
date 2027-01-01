@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "125")
 public class FeloniousRage extends Card {
@@ -23,7 +22,7 @@ public class FeloniousRage extends Card {
                 .addSpellEffect(BoostEffect.target(2, 0))
                 .addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.target()))
                 .addSpellEffect(new ResolveEffectOnTargetDeathThisTurnEffect(
-                        new CreateTokenEffect(1, "Detective", 2, 2, CardColor.WHITE,
-                                Set.of(CardColor.WHITE, CardColor.BLUE), List.of(CardSubtype.DETECTIVE))));
+                        CreateTokenEffect.creature("Detective", 2, 2, List.of(CardColor.WHITE, CardColor.BLUE),
+                                CardSubtype.DETECTIVE)));
     }
 }

@@ -16,16 +16,14 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 
 import java.util.List;
-import java.util.Set;
 
 public class EdgarMarkovsCoffin extends Card {
 
     public EdgarMarkovsCoffin() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
-                new CreateTokenEffect(
-                        1, "Vampire", 1, 1, CardColor.WHITE,
-                        Set.of(CardColor.WHITE, CardColor.BLACK),
-                        List.of(CardSubtype.VAMPIRE), Set.of(Keyword.LIFELINK), Set.of()),
+                CreateTokenEffect.creature("Vampire", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.VAMPIRE)
+                        .withKeywords(Keyword.LIFELINK),
                 PutCountersEffect.onSelf(CounterType.BLOODLINE),
                 new ConditionalEffect(Conditions.countersOnSourceAtLeast(3, CounterType.BLOODLINE), SequenceEffect.of(
                         RemoveCountersEffect.allFromSelf(CounterType.BLOODLINE),

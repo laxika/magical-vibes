@@ -16,15 +16,14 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DST", collectorNumber = "122")
 @CardRegistration(set = "SLD", collectorNumber = "1811")
 public class GenesisChamber extends Card {
 
     public GenesisChamber() {
-        CreateTokenEffect myrToken = new CreateTokenEffect(
-                "Myr", 1, 1, null, List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect myrToken = CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.MYR)
+                .withTypes(CardType.ARTIFACT);
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),

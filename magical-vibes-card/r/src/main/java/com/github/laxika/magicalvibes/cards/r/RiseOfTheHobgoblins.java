@@ -25,9 +25,9 @@ public class RiseOfTheHobgoblins extends Card {
         // When this enchantment enters, you may pay {X}. If you do, create X 1/1 red and white
         // Goblin Soldier creature tokens.
         addTrigger(Triggers.enters(ObjectRelation.THIS), UnlessPaysEffect.youMayPayX("{X}",
-                new CreateTokenEffect("Goblin Soldier", 1, 1, CardColor.RED,
-                        Set.of(CardColor.RED, CardColor.WHITE),
-                        List.of(CardSubtype.GOBLIN, CardSubtype.SOLDIER)).withAmount(new XValue())));
+                CreateTokenEffect.creature("Goblin Soldier", 1, 1, List.of(CardColor.RED, CardColor.WHITE),
+                        CardSubtype.GOBLIN, CardSubtype.SOLDIER)
+                        .withAmount(new XValue())));
 
         // {R/W}: Red creatures and white creatures you control gain first strike until end of turn.
         addActivatedAbility(new ActivatedAbility(false, "{R/W}",

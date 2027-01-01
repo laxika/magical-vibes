@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMP", collectorNumber = "154")
 @CardRegistration(set = "TPR", collectorNumber = "115")
@@ -24,8 +22,8 @@ public class Sarcomancy extends Card {
 
     public Sarcomancy() {
         // When this enchantment enters, create a 2/2 black Zombie creature token.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect("Zombie", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE));
 
         // At the beginning of your upkeep, if there are no Zombies on the battlefield,
         // this enchantment deals 1 damage to you.

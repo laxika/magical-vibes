@@ -35,11 +35,8 @@ public class RoseCutthroatRaider extends Card {
     }
 
     private static CreateTokenEffect junkToken(OpponentsAttackedThisTurn amount) {
-        return CreateTokenEffect.ofArtifactToken(
-                amount,
-                "Junk",
-                List.of(CardSubtype.JUNK),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.artifact("Junk", CardSubtype.JUNK).withAmount(amount)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         null,
                         List.of(new SacrificeSelfCost(), new ExileTopCardMayPlayThisTurnEffect(false)),

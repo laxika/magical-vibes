@@ -16,8 +16,8 @@ import java.util.List;
 public class SqueeDubiousMonarch extends Card {
 
     public SqueeDubiousMonarch() {
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                1, "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), true));
+        addTrigger(Triggers.attacks(), CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                .tappedAndAttacking());
 
         addCastingOption(new GraveyardCast(null, "{3}{R}", List.of(
                 new ExileCardsFromGraveyardCost(4, null))));

@@ -62,7 +62,8 @@ public class CleaverBlow extends Card {
                     effects.add(new LoseLifeEffect(2, Subjects.controllerOf(Subjects.target())));
                 }
             }
-            effects.add(CreateTokenEffect.whiteSpirit(1).withTapped((mask & TAPPED) == 0));
+            CreateTokenEffect spirit = CreateTokenEffect.whiteSpirit(1);
+            effects.add((mask & TAPPED) == 0 ? spirit.tapped() : spirit);
 
             modes.add(new ChooseOneEffect.ChooseOneOption(
                     modeLabel(mask), effects,

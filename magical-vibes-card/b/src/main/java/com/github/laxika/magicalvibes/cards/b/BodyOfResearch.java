@@ -12,16 +12,14 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "168")
 public class BodyOfResearch extends Card {
 
     public BodyOfResearch() {
-        addSpellEffect(new CreateTokenEffect(
-                1, "Fractal", 0, 0,
-                CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                List.of(CardSubtype.FRACTAL)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL));
         addSpellEffect(new PutCountersEffect(Subjects.createdThisResolution(),
                 CounterType.PLUS_ONE_PLUS_ONE, new CardsInLibrary(CountScope.CONTROLLER)));
     }

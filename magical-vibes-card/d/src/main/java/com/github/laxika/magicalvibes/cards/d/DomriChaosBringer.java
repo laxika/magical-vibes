@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "166")
 public class DomriChaosBringer extends Card {
@@ -51,11 +50,9 @@ public class DomriChaosBringer extends Card {
                 -8,
                 List.of(new CreateEmblemEffect(
                         new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY),
-                                new CreateTokenEffect(
-                                        CardType.CREATURE, 1, "Beast", 4, 4, CardColor.RED,
-                                        Set.of(CardColor.RED, CardColor.GREEN), List.of(CardSubtype.BEAST),
-                                        Set.of(Keyword.TRAMPLE), Set.of(), false, false, List.of(),
-                                        List.of(), false, false, false, 0, Set.of())),
+                                CreateTokenEffect.creature("Beast", 4, 4, List.of(CardColor.RED, CardColor.GREEN),
+                                        CardSubtype.BEAST)
+                                        .withKeywords(Keyword.TRAMPLE)),
                         EMBLEM_TEXT)),
                 "−8: You get an emblem with \"" + EMBLEM_TEXT + "\"."
         ));

@@ -20,8 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OPC2", collectorNumber = "17")
 @CardRegistration(set = "OPCA", collectorNumber = "31")
@@ -34,10 +32,8 @@ public class GrandOssuary extends Card {
                         CounterType.PLUS_ONE_PLUS_ONE, new TriggeringPermanentPower()));
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
                 ExileTargetPermanentEffect.all(new PermanentIsCreaturePredicate()),
-                new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
-                                .withAmount(AmountThisWay.exiledPower().controlledByYou())
-                                        .forController(Subjects.eachPlayer()),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                        .withAmount(AmountThisWay.exiledPower().controlledByYou()).forController(Subjects.eachPlayer()),
                 new PlaneswalkEffect()));
     }
 }

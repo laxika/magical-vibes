@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "51")
 @CardRegistration(set = "SOC", collectorNumber = "201")
@@ -29,8 +28,9 @@ public class Resculpt extends Card {
                 )),
                 "Target must be an artifact or creature"
         )).addSpellEffect(new ExileTargetPermanentEffect())
-                .addSpellEffect(new CreateTokenEffect("Elemental", 4, 4, CardColor.BLUE,
-                        Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.ELEMENTAL))
-                        .forController(Subjects.controllerOf(Subjects.target())));
+                .addSpellEffect(
+                        CreateTokenEffect.creature("Elemental", 4, 4, List.of(CardColor.BLUE, CardColor.RED),
+                                CardSubtype.ELEMENTAL)
+                                .forController(Subjects.controllerOf(Subjects.target())));
     }
 }

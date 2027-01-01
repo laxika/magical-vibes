@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -23,10 +22,9 @@ import java.util.Set;
 public class MagesAttendant extends Card {
 
     public MagesAttendant() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                CardType.CREATURE, 1, "Wizard", 1, 1,
-                CardColor.BLUE, null, List.of(CardSubtype.WIZARD), Set.of(), Set.of(),
-                false, false, List.of(), List.of(new ActivatedAbility(
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Wizard", 1, 1, CardColor.BLUE, CardSubtype.WIZARD)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                         false,
                         "{1}",
                         List.of(new SacrificeSelfCost(), UnlessPaysEffect.counterUnlessPays(1)),
@@ -36,6 +34,6 @@ public class MagesAttendant extends Card {
                                         new StackEntryTypeInPredicate(Set.of(StackEntryType.CREATURE_SPELL))),
                                 "Target must be a noncreature spell."
                         )
-                )), false, false, false, 0, Set.of()));
+                ))));
     }
 }

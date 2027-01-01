@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MID", collectorNumber = "38")
 @CardRegistration(set = "DBL", collectorNumber = "38")
@@ -27,8 +25,7 @@ public class SunsetRevelry extends Card {
                 Conditions.anOpponentHasMore(new ControllerLifeTotal()), new GainLifeEffect(4)));
         addSpellEffect(new ConditionalEffect(
                 Conditions.anOpponentHasMore(PermanentCount.creaturesYouControl()),
-                new CreateTokenEffect(2, "Human", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN).withAmount(2)));
         addSpellEffect(new ConditionalEffect(
                 Conditions.anOpponentHasMore(new CardsInHand(CountScope.CONTROLLER)), new DrawCardEffect(1)));
     }

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "7")
 public class CarrotCake extends Card {
@@ -33,8 +32,7 @@ public class CarrotCake extends Card {
 
     private static SequenceEffect rabbitAndScry() {
         return SequenceEffect.of(
-                new CreateTokenEffect("Rabbit", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.RABBIT), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Rabbit", 1, 1, CardColor.WHITE, CardSubtype.RABBIT),
                 new ScryEffect(1)
         );
     }

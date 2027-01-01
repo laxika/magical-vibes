@@ -36,7 +36,8 @@ public class GyrusWakerOfCorpses extends Card {
                                 ExileCardsEffect.cards(Subjects.targetCard(lesserPowerCreature,
                                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                                        CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoiceExiledAtEndOfCombat())),
+                                        CreateTokenCopyOfTargetPermanentEffect.ofTarget().tappedAndAttacking()
+                                                .exiledAtEndOfCombat())),
                         "Exile target creature card with lesser power from your graveyard?"));
     }
 }

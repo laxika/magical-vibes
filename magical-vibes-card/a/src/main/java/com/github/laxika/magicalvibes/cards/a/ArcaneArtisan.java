@@ -32,7 +32,8 @@ public class ArcaneArtisan extends Card {
                         new ExileCardFromHandEffect(Subjects.targetPlayer(), null, false),
                         CreateTokenCopyOfCardEffect.of(
                                 Subjects.cardsThisWay(StepKind.EXILE, new CardTypePredicate(CardType.CREATURE)),
-                                CreateTokenCopyOfTargetPermanentEffect.trackedForTargetController())
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget().forController(Subjects.targetPlayer())
+                                        .rememberedBySource())
                 ),
                 "{2}{U}, {T}: Target player draws a card, then exiles a card from their hand. "
                         + "If a creature card is exiled this way, that player creates a token that's a copy of that card.",

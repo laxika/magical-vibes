@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HML", collectorNumber = "56")
 @CardRegistration(set = "6ED", collectorNumber = "155")
@@ -25,8 +24,7 @@ public class SengirAutocrat extends Card {
     public SengirAutocrat() {
         // "When this creature enters, create three 0/1 black Serf creature tokens."
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(3, "Serf", 0, 1, CardColor.BLACK,
-                        List.of(CardSubtype.SERF), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Serf", 0, 1, CardColor.BLACK, CardSubtype.SERF).withAmount(3));
 
         // "When this creature leaves the battlefield, exile all Serf tokens."
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),

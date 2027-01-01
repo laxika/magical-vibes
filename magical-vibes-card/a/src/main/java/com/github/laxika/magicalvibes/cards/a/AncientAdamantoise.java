@@ -23,6 +23,6 @@ public class AncientAdamantoise extends Card {
         addStaticEffect(new RedirectPlayerDamageToSelfEffect(true));
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
                 ExileCardsEffect.cards(Subjects.sourceCard()),
-                CreateTokenEffect.ofTreasureToken(new Fixed(10), true)));
+                CreateTokenEffect.ofTreasureToken(new Fixed(10)).tapped()));
     }
 }

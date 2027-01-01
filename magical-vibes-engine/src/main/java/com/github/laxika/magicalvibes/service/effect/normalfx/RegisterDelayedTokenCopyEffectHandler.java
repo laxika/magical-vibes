@@ -35,7 +35,7 @@ public class RegisterDelayedTokenCopyEffectHandler implements NormalEffectHandle
         gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.endStep(ActivePlayer.ANY), entry.getControllerId(), entry.getCard(),
                 entry.getSourcePermanentId(), null,
-                new CreateTokenCopyOfCardEffect(copiedCard, new CreateTokenCopyOfTargetPermanentEffect())));
+                new CreateTokenCopyOfCardEffect(copiedCard, CreateTokenCopyOfTargetPermanentEffect.ofTarget())));
         log.info("Game {} - Registers delayed token copy of {} at next end step",
                 gameData.id, copiedCard.getName());
     }

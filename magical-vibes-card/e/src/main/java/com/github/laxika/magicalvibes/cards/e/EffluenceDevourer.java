@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YSNC", collectorNumber = "23")
 public class EffluenceDevourer extends Card {
@@ -31,8 +30,7 @@ public class EffluenceDevourer extends Card {
                 "{2}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new CreateTokenEffect("Ooze", new SourceCardPower(), new SourceCardPower(),
-                                CardColor.GREEN, List.of(CardSubtype.OOZE), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Ooze", new SourceCardPower(), CardColor.GREEN, CardSubtype.OOZE)
                 ),
                 "{2}, Exile this card from your graveyard: Create an X/X green Ooze creature token, "
                         + "where X is this card's power. Activate only as a sorcery.",

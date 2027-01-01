@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "138")
 @CardRegistration(set = "DMR", collectorNumber = "133")
@@ -33,9 +32,7 @@ public class PashalikMons extends Card {
                         new SacrificePermanentCost(
                                 new PermanentHasSubtypePredicate(CardSubtype.GOBLIN),
                                 "Sacrifice a Goblin", false),
-                        new CreateTokenEffect(
-                                2, "Goblin", 1, 1, CardColor.RED,
-                                List.of(CardSubtype.GOBLIN), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(2)),
                 "{3}{R}, Sacrifice a Goblin: Create two 1/1 red Goblin creature tokens."
         ));
     }

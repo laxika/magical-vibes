@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "79")
 @CardRegistration(set = "FIC", collectorNumber = "166")
@@ -24,8 +22,7 @@ public class BarretAvalancheLeader extends Card {
     public BarretAvalancheLeader() {
         setAllowSharedTargets(true);
         addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Rebel", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.REBEL), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Rebel", 2, 2, CardColor.RED, CardSubtype.REBEL));
 
         AttachSourceEquipmentToTargetCreatureEffect attach =
                 new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1));

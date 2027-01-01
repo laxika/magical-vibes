@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "159")
 @CardRegistration(set = "ECC", collectorNumber = "117")
@@ -51,9 +50,8 @@ public class TitanOfIndustry extends Card {
                         )),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 4/4 green Rhino Warrior creature token.",
-                        new CreateTokenEffect("Rhino Warrior", 4, 4, CardColor.GREEN,
-                                List.of(CardSubtype.RHINO, CardSubtype.WARRIOR),
-                                Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Rhino Warrior", 4, 4, CardColor.GREEN,
+                                CardSubtype.RHINO, CardSubtype.WARRIOR)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put a shield counter on a creature you control.",
                         PutCountersEffect.onOneYouControl(CounterType.SHIELD, 1,

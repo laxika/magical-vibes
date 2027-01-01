@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
@@ -13,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "190")
 @CardRegistration(set = "RIX", collectorNumber = "94")
@@ -23,16 +21,10 @@ public class BrasssBounty extends Card {
 
     public BrasssBounty() {
         PermanentCount landsYouControl = new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER);
-        addSpellEffect(new CreateTokenEffect(
-                CardType.ARTIFACT,
-                landsYouControl,
-                "Treasure", 0, 0, null, null,
-                List.of(CardSubtype.TREASURE), Set.of(), Set.of(),
-                false, false, List.of(),
-                List.of(new ActivatedAbility(
+        addSpellEffect(CreateTokenEffect.artifact("Treasure", CardSubtype.TREASURE).withAmount(landsYouControl)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true, null,
                         List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
-                        "{T}, Sacrifice this artifact: Add one mana of any color.")),
-                false, false, false, 0, Set.of()));
+                        "{T}, Sacrifice this artifact: Add one mana of any color."))));
     }
 }

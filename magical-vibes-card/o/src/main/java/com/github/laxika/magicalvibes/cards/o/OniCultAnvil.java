@@ -21,15 +21,14 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "230")
 @CardRegistration(set = "BRC", collectorNumber = "127")
 public class OniCultAnvil extends Card {
 
     public OniCultAnvil() {
-        CardEffect createConstruct = new CreateTokenEffect(
-                "Construct", 1, 1, null, List.of(CardSubtype.CONSTRUCT), Set.of(), Set.of(CardType.ARTIFACT));
+        CardEffect createConstruct = CreateTokenEffect.colorlessCreature("Construct", 1, 1, CardSubtype.CONSTRUCT)
+                .withTypes(CardType.ARTIFACT);
 
         // One ability (CR 603.3) whose limit covers both conditions: another artifact you control, and this one.
         addTriggeredAbility(new TriggeredAbility(List.of(

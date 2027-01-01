@@ -10,18 +10,15 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "161")
 @CardRegistration(set = "RVR", collectorNumber = "173")
 public class ConclaveCavalier extends Card {
 
     public ConclaveCavalier() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Elf Knight", 2, 2, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE),
-                List.of(CardSubtype.ELF, CardSubtype.KNIGHT),
-                Set.of(Keyword.VIGILANCE), Set.of()
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Elf Knight", 2, 2, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.ELF, CardSubtype.KNIGHT)
+                        .withAmount(2).withKeywords(Keyword.VIGILANCE));
     }
 }

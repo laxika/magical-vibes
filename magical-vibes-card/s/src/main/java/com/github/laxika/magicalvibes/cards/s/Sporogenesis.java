@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "USG", collectorNumber = "273")
 public class Sporogenesis extends Card {
@@ -39,9 +38,9 @@ public class Sporogenesis extends Card {
                                 nontokenCreature),
                         "Put a fungus counter on the target creature?"));
 
-        var saprolingsForFungusCounters = new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
-                                .withAmount(new CountersOnTriggeringPermanent(CounterType.FUNGUS));
+        var saprolingsForFungusCounters =
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                        .withAmount(new CountersOnTriggeringPermanent(CounterType.FUNGUS));
         addTrigger(Triggers.creatureDies(new PermanentHasCountersPredicate(CounterType.FUNGUS),
                 ObjectRelation.ANY), saprolingsForFungusCounters);
 

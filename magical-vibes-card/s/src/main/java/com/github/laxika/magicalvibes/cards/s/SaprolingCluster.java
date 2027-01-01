@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEM", collectorNumber = "114")
 public class SaprolingCluster extends Card {
@@ -20,10 +19,7 @@ public class SaprolingCluster extends Card {
                 "{1}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenEffect(
-                                "Saproling", 1, 1,
-                                CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()
-                        )
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                 ),
                 "{1}, Discard a card: Create a 1/1 green Saproling creature token. Any player may activate this ability."
         ).withActivatableByAnyPlayer());

@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONC", collectorNumber = "6")
 @CardRegistration(set = "ONC", collectorNumber = "44")
@@ -23,8 +21,7 @@ public class GlimmerLens extends Card {
 
     public GlimmerLens() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Rebel", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.REBEL), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.creature("Rebel", 2, 2, CardColor.RED, CardSubtype.REBEL)));
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withEventCondition(
                         Conditions.attackedWithAtLeast(2, new PermanentIsCreaturePredicate())),

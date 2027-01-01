@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BOK", collectorNumber = "152")
 public class BakuAltar extends Card {
@@ -31,8 +30,7 @@ public class BakuAltar extends Card {
                 "{2}",
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.KI),
-                        new CreateTokenEffect("Spirit", 1, 1, null,
-                                List.of(CardSubtype.SPIRIT), Set.of(), Set.of())),
+                        CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT)),
                 "{2}, {T}, Remove a ki counter from Baku Altar: Create a 1/1 colorless Spirit creature token."));
     }
 }

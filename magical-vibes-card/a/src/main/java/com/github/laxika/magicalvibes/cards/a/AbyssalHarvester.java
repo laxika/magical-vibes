@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -20,8 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "54")
 @CardRegistration(set = "FDN", collectorNumber = "316")
@@ -37,8 +36,8 @@ public class AbyssalHarvester extends Card {
                                 new CardTypePredicate(CardType.CREATURE),
                                 CardPutIntoGraveyardPredicate.thisTurn())), GraveyardSearchScope.ALL_GRAVEYARDS)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                                new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.NIGHTMARE), Set.of(),
-                                        null, null, Map.of())),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                        .except(CopyExceptions.withSubtypes(CardSubtype.NIGHTMARE))),
                         new ExileTargetPermanentEffect(Subjects.except(
                                 Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(List.of(
                                         new PermanentIsTokenPredicate(),

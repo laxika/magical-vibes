@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "11")
 public class ElspethResplendent extends Card {
@@ -53,10 +52,8 @@ public class ElspethResplendent extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -7,
-                List.of(new CreateTokenEffect(
-                        5, "Angel", 3, 3, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Angel", 3, 3, CardColor.WHITE, CardSubtype.ANGEL).withAmount(5)
+                        .withKeywords(Keyword.FLYING)),
                 "−7: Create five 3/3 white Angel creature tokens with flying."
         ));
     }

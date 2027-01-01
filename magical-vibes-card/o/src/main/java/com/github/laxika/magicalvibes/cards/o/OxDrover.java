@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOC", collectorNumber = "6")
 @CardRegistration(set = "WOC", collectorNumber = "42")
@@ -32,8 +30,8 @@ public class OxDrover extends Card {
         var opponentTarget = new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent");
-        var oxToken = new CreateTokenEffect(
-                "Ox", 2, 4, CardColor.WHITE, List.of(CardSubtype.OX), Set.of(), Set.of()).forController(Subjects.targetPlayer());
+        var oxToken = CreateTokenEffect.creature("Ox", 2, 4, CardColor.WHITE, CardSubtype.OX)
+                .forController(Subjects.targetPlayer());
         target(opponentTarget)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), oxToken, new DrawCardEffect(1))
                 .addTrigger(Triggers.attacks(), oxToken, new DrawCardEffect(1));

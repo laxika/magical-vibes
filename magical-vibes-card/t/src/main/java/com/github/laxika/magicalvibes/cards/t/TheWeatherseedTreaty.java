@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "188")
 public class TheWeatherseedTreaty extends Card {
@@ -28,9 +26,8 @@ public class TheWeatherseedTreaty extends Card {
         addTrigger(Triggers.chapter(1),
                 new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED));
 
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                1, "Saproling", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(2),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING));
 
         BasicLandTypesAmongControlledLands domain = new BasicLandTypesAmongControlledLands();
         target(TargetFilters.creatureYouControl())

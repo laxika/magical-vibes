@@ -27,14 +27,12 @@ public class DeadeyePlunderers extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{U}{B}",
-                List.of(CreateTokenEffect.ofArtifactToken(
-                        1, "Treasure", List.of(CardSubtype.TREASURE),
-                        List.of(new ActivatedAbility(
+                List.of(CreateTokenEffect.artifact("Treasure", CardSubtype.TREASURE)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                 true, null,
                                 List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
                                 "{T}, Sacrifice this artifact: Add one mana of any color."
-                        ))
-                )),
+                        )))),
                 "{2}{U}{B}: Create a Treasure token."
         ));
     }

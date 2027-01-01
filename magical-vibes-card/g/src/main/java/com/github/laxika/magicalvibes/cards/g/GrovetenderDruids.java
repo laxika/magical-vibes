@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BFZ", collectorNumber = "212")
 public class GrovetenderDruids extends Card {
@@ -20,8 +18,8 @@ public class GrovetenderDruids extends Card {
         addTrigger(Triggers.enters(
                         new PermanentHasSubtypePredicate(CardSubtype.ALLY),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
-                UnlessPaysEffect.youMayPay("{1}", new CreateTokenEffect(
-                        "Plant", 1, 1, CardColor.GREEN, List.of(CardSubtype.PLANT),
-                        Set.of(), Set.of())).withPrompt("Pay {1} to create a 1/1 green Plant creature token?"));
+                UnlessPaysEffect.youMayPay("{1}",
+                        CreateTokenEffect.creature("Plant", 1, 1, CardColor.GREEN,
+                                CardSubtype.PLANT)).withPrompt("Pay {1} to create a 1/1 green Plant creature token?"));
     }
 }

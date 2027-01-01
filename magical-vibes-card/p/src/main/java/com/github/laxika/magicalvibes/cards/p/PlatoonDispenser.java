@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "36")
 public class PlatoonDispenser extends Card {
@@ -28,8 +27,8 @@ public class PlatoonDispenser extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}{W}",
-                List.of(new CreateTokenEffect("Soldier", 1, 1, null,
-                        List.of(CardSubtype.SOLDIER), Set.of(), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Soldier", 1, 1, CardSubtype.SOLDIER)
+                        .withTypes(CardType.ARTIFACT)),
                 "{3}{W}: Create a 1/1 colorless Soldier artifact creature token."
         ));
 

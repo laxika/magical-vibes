@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GTC", collectorNumber = "149")
 @CardRegistration(set = "GK1", collectorNumber = "8")
@@ -18,9 +17,9 @@ public class CallOfTheNightwing extends Card {
 
     public CallOfTheNightwing() {
         // Create a 1/1 blue and black Horror creature token with flying.
-        addSpellEffect(new CreateTokenEffect(1, "Horror", 1, 1, null,
-                Set.of(CardColor.BLUE, CardColor.BLACK), List.of(CardSubtype.HORROR),
-                Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Horror", 1, 1, List.of(CardColor.BLUE, CardColor.BLACK), CardSubtype.HORROR)
+                        .withKeywords(Keyword.FLYING));
 
         // Cipher
         addSpellEffect(new MayEffect(new CipherEncodeEffect(), "Encode this spell on a creature you control?"));

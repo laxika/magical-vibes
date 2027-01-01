@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ORI", collectorNumber = "79")
 @CardRegistration(set = "MOC", collectorNumber = "241")
@@ -33,9 +32,8 @@ public class ThopterSpyNetwork extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.controlsAtLeast(1, new PermanentIsArtifactPredicate())),
-                new CreateTokenEffect("Thopter", 1, 1,
-                        null, List.of(CardSubtype.THOPTER),
-                        Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withTypes(CardType.ARTIFACT)
+                        .withKeywords(Keyword.FLYING));
 
         // Batched trigger: "one or more artifact creatures" is one event, so the draw happens once
         // per combat damage step per damaged player regardless of how many of them connected.

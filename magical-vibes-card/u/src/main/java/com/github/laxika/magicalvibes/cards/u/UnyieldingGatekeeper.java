@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "35")
 @CardRegistration(set = "MKM", collectorNumber = "392")
@@ -30,8 +29,7 @@ public class UnyieldingGatekeeper extends Card {
                 "Target must be another nonland permanent"))
                 .addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
                         new ExileTargetPermanentAndReturnIfControlledOtherwiseCreateTokenEffect(
-                                new CreateTokenEffect(1, "Detective", 2, 2, CardColor.WHITE,
-                                        Set.of(CardColor.WHITE, CardColor.BLUE),
-                                        List.of(CardSubtype.DETECTIVE))));
+                                CreateTokenEffect.creature("Detective", 2, 2, List.of(CardColor.WHITE, CardColor.BLUE),
+                                        CardSubtype.DETECTIVE)));
     }
 }

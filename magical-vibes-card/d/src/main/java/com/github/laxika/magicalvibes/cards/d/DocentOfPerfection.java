@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "62")
 @CardRegistration(set = "EMN", collectorNumber = "56")
@@ -33,10 +32,7 @@ public class DocentOfPerfection extends Card {
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)
                         ))),
-                new CreateTokenEffect("Human Wizard", 1, 1,
-                        CardColor.BLUE,
-                        List.of(CardSubtype.HUMAN, CardSubtype.WIZARD),
-                        Set.of(), Set.of()),
+                CreateTokenEffect.creature("Human Wizard", 1, 1, CardColor.BLUE, CardSubtype.HUMAN, CardSubtype.WIZARD),
                 new ConditionalEffect(
                         Conditions.controlsAtLeast(3, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)),
                         new TransformSelfEffect()));

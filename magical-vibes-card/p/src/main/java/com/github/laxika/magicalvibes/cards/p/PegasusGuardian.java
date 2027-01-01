@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HBG", collectorNumber = "97")
 public class PegasusGuardian extends Card {
@@ -25,8 +23,8 @@ public class PegasusGuardian extends Card {
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new PermanentLeftBattlefieldUnderYourControlThisTurn()),
-                new CreateTokenEffect("Pegasus", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.PEGASUS), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Pegasus", 1, 1, CardColor.WHITE, CardSubtype.PEGASUS)
+                        .withKeywords(Keyword.FLYING));
     }
 
     @Override

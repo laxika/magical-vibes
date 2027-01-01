@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONS", collectorNumber = "269")
 public class KamahlsSummons extends Card {
@@ -24,8 +22,7 @@ public class KamahlsSummons extends Card {
         addSpellEffect(ChooseCardEffect.upTo(Subjects.cardsInHands(Subjects.eachPlayer(), creature),
                 Integer.MAX_VALUE, "creature cards to reveal").eachChooses(Subjects.eachPlayer()));
         addSpellEffect(RevealCardsFromHandEffect.cards(Subjects.eachPlayer(), Subjects.cardsThisWay(StepKind.CHOOSE)));
-        addSpellEffect(new CreateTokenEffect("Bear", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR),
-                Set.of(), Set.of())
+        addSpellEffect(CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR)
                 .withAmount(AmountThisWay.revealedCards(creature).controlledByYou())
                 .forController(Subjects.eachPlayer()));
     }

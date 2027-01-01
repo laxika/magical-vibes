@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RAV", collectorNumber = "228")
 @CardRegistration(set = "GK1", collectorNumber = "118")
@@ -26,8 +25,7 @@ public class SelesnyaEvangel extends Card {
                 "{1}",
                 List.of(
                         new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate(), true),
-                        new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                 ),
                 "{1}, {T}, Tap an untapped creature you control: Create a 1/1 green Saproling creature token."
         ));

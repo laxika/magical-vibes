@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMD", collectorNumber = "118")
 @CardRegistration(set = "CMA", collectorNumber = "80")
@@ -22,8 +20,8 @@ public class DeathByDragons extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
-        )).addSpellEffect(new CreateTokenEffect("Dragon", 5, 5, CardColor.RED,
-                List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of())
+        )).addSpellEffect(CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON)
+                .withKeywords(Keyword.FLYING)
                 .forController(Subjects.except(Subjects.eachPlayer(), Subjects.targetPlayerDeclaredElsewhere())));
     }
 }

@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "29")
 public class SeasonOfTheBurrow extends Card {
@@ -46,9 +45,7 @@ public class SeasonOfTheBurrow extends Card {
     private static ChooseOneEffect.ChooseOneOption mode(int rabbits, int exiles, int returns) {
         List<CardEffect> effects = new ArrayList<>();
         for (int i = 0; i < rabbits; i++) {
-            effects.add(new CreateTokenEffect(
-                    1, "Rabbit", 1, 1, CardColor.WHITE,
-                    List.of(CardSubtype.RABBIT), Set.of(), Set.of()));
+            effects.add(CreateTokenEffect.creature("Rabbit", 1, 1, CardColor.WHITE, CardSubtype.RABBIT));
         }
         for (int i = 0; i < exiles; i++) {
             effects.add(SequenceEffect.of(

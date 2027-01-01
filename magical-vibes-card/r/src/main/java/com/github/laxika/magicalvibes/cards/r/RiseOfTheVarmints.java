@@ -11,16 +11,13 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "179")
 public class RiseOfTheVarmints extends Card {
 
     public RiseOfTheVarmints() {
-        addSpellEffect(new CreateTokenEffect(
-                new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER),
-                "Varmint", 2, 1, CardColor.GREEN, List.of(CardSubtype.VARMINT), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Varmint", 2, 1, CardColor.GREEN, CardSubtype.VARMINT)
+                .withAmount(new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER)));
 
         // Plot {2}{G}
         addCastingOption(new AlternateHandCast("{2}{G}"));

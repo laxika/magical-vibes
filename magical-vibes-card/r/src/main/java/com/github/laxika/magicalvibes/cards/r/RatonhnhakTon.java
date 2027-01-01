@@ -20,8 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ACR", collectorNumber = "62")
 public class RatonhnhakTon extends Card {
@@ -35,9 +33,8 @@ public class RatonhnhakTon extends Card {
                 new NotCondition(new SourceHasDealtDamage()),
                 new GrantEffectEffect(new CantBeBlockedEffect(), Subjects.source())));
 
-        CreateTokenEffect assassin = new CreateTokenEffect(
-                "Assassin", 1, 1, CardColor.BLACK,
-                List.of(CardSubtype.ASSASSIN), Set.of(Keyword.MENACE), Set.of());
+        CreateTokenEffect assassin = CreateTokenEffect.creature("Assassin", 1, 1, CardColor.BLACK, CardSubtype.ASSASSIN)
+                .withKeywords(Keyword.MENACE);
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 CreateTokenThenEffect.aboutThatToken(assassin, SequenceEffect.of(
                         PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardSubtypePredicate(

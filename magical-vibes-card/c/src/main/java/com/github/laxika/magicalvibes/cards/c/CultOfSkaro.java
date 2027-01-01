@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "117")
 @CardRegistration(set = "WHO", collectorNumber = "404")
@@ -39,8 +38,8 @@ public class CultOfSkaro extends Card {
                                 )))),
                 new ChooseOneEffect.ChooseOneOption("Caan — Draw two cards", new DrawCardEffect(2)),
                 new ChooseOneEffect.ChooseOneOption("Sec — Create a 3/3 black Dalek artifact creature token with menace",
-                        new CreateTokenEffect("Dalek", 3, 3, CardColor.BLACK,
-                                List.of(CardSubtype.DALEK), Set.of(Keyword.MENACE), Set.of(CardType.ARTIFACT))),
+                        CreateTokenEffect.creature("Dalek", 3, 3, CardColor.BLACK, CardSubtype.DALEK)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.MENACE)),
                 new ChooseOneEffect.ChooseOneOption("Jast — Each opponent loses 4 life",
                         new LoseLifeEffect(4, Subjects.eachOpponent()))
         )));

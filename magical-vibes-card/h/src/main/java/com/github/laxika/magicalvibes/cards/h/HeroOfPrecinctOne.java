@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "11")
 @CardRegistration(set = "DMC", collectorNumber = "101")
@@ -17,6 +15,6 @@ public class HeroOfPrecinctOne extends Card {
 
     public HeroOfPrecinctOne() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardIsMulticoloredPredicate()),
-                new CreateTokenEffect("Human", 1, 1, CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN));
     }
 }

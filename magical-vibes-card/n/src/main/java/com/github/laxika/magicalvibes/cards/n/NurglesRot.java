@@ -12,16 +12,13 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "45")
 public class NurglesRot extends Card {
 
     public NurglesRot() {
-        CreateTokenEffect plaguebearer = new CreateTokenEffect(
-                "Plaguebearer of Nurgle", 1, 3, CardColor.BLACK,
-                List.of(CardSubtype.DEMON), Set.of(), Set.of());
+        CreateTokenEffect plaguebearer =
+                CreateTokenEffect.creature("Plaguebearer of Nurgle", 1, 3, CardColor.BLACK, CardSubtype.DEMON);
 
         target(TargetFilters.creatureAnOpponentControls())
                 .addTrigger(Triggers.dies(ObjectRelation.ENCHANTED),

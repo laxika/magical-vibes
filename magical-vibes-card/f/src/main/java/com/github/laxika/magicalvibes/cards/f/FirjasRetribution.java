@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "210")
 public class FirjasRetribution extends Card {
@@ -33,10 +32,10 @@ public class FirjasRetribution extends Card {
     ));
 
     public FirjasRetribution() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                "Angel Warrior", 4, 4, CardColor.WHITE,
-                List.of(CardSubtype.ANGEL, CardSubtype.WARRIOR),
-                Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of()));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Angel Warrior", 4, 4, CardColor.WHITE,
+                        CardSubtype.ANGEL, CardSubtype.WARRIOR)
+                        .withKeywords(Keyword.FLYING, Keyword.VIGILANCE));
 
         addTrigger(Triggers.chapter(2), new GrantActivatedAbilityEffect(
                 new ActivatedAbility(

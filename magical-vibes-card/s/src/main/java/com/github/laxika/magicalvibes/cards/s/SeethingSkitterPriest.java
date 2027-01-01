@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YONE", collectorNumber = "27")
 public class SeethingSkitterPriest extends Card {
@@ -32,28 +31,11 @@ public class SeethingSkitterPriest extends Card {
     }
 
     private static CreateTokenEffect phyrexianMite() {
-        return new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Mite",
-                1,
-                1,
-                null,
-                null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.MITE),
-                Set.of(Keyword.TOXIC),
-                Set.of(CardType.ARTIFACT),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.colorlessCreature("Mite", 1, 1, CardSubtype.PHYREXIAN, CardSubtype.MITE)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.TOXIC)
+                .withAbilities(List.of(
                         StaticAbility.of(new CantBlockEffect()),
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                                new GivePoisonCountersEffect(1, Subjects.targetPlayer()))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of());
+                                new GivePoisonCountersEffect(1, Subjects.targetPlayer()))));
     }
 }

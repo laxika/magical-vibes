@@ -9,15 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "63")
 public class PesteredWellguard extends Card {
 
     public PesteredWellguard() {
         addTrigger(Triggers.becomesTapped(),
-                new CreateTokenEffect(1, "Faerie", 1, 1,
-                        CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.BLACK),
-                        List.of(CardSubtype.FAERIE), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Faerie", 1, 1, List.of(CardColor.BLUE, CardColor.BLACK), CardSubtype.FAERIE)
+                        .withKeywords(Keyword.FLYING));
     }
 }

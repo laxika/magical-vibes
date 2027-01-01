@@ -7,19 +7,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "236")
 public class SpiritSummoning extends Card {
 
     public SpiritSummoning() {
-        addSpellEffect(new CreateTokenEffect(
-                "Spirit",
-                3,
-                2,
-                CardColor.RED,
-                Set.of(CardColor.RED, CardColor.WHITE),
-                List.of(CardSubtype.SPIRIT)
-        ));
+        addSpellEffect(
+                CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE),
+                        CardSubtype.SPIRIT));
     }
 }

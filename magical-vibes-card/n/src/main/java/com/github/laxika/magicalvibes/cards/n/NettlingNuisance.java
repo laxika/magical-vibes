@@ -15,23 +15,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOC", collectorNumber = "15")
 @CardRegistration(set = "WOC", collectorNumber = "51")
 public class NettlingNuisance extends Card {
 
     public NettlingNuisance() {
-        CreateTokenEffect pirateToken = new CreateTokenEffect(
-                1,
-                "Pirate",
-                4,
-                2,
-                CardColor.RED,
-                List.of(CardSubtype.PIRATE),
-                Set.of(),
-                Set.of(),
-                List.of(
+        CreateTokenEffect pirateToken = CreateTokenEffect.creature("Pirate", 4, 2, CardColor.RED, CardSubtype.PIRATE)
+                .withAbilities(List.of(
                         StaticAbility.of(new CantBlockEffect())));
 
         addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()

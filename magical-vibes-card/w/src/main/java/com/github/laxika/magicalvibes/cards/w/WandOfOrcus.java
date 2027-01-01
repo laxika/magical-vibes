@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFC", collectorNumber = "28")
 @CardRegistration(set = "HBG", collectorNumber = "173")
@@ -25,8 +24,8 @@ public class WandOfOrcus extends Card {
     public WandOfOrcus() {
         addTrigger(List.of(Triggers.attacks(), Triggers.blocks()), TriggerOptions.ONE_OR_MORE, deathtouchGrant());
         addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
-                new CreateTokenEffect(new EventValue(), "Zombie", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                        .withAmount(new EventValue()));
         addActivatedAbility(new EquipActivatedAbility("{3}"));
     }
 

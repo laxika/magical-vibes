@@ -22,7 +22,7 @@ import java.util.UUID;
 public class CreateTokenCopyOfEachCreatureTokenOnBattlefieldEffectHandler implements NormalEffectHandlerBean {
 
     private static final CreateTokenCopyOfTargetPermanentEffect PLAIN_TOKEN_COPY =
-            new CreateTokenCopyOfTargetPermanentEffect();
+            CreateTokenCopyOfTargetPermanentEffect.ofTarget();
 
     private final GameQueryService gameQueryService;
     private final TokenCopySupport tokenCopySupport;
@@ -51,7 +51,7 @@ public class CreateTokenCopyOfEachCreatureTokenOnBattlefieldEffectHandler implem
             for (Map.Entry<UUID, List<Card>> sourceEntry : sourceCardsByController.entrySet()) {
                 gameData.hideSimultaneousTokenEntryTokens();
                 tokenCopySupport.createTokenCopies(
-                        gameData, entry, sourceEntry.getValue(), null, sourceEntry.getKey(), PLAIN_TOKEN_COPY);
+                        gameData, entry, sourceEntry.getValue(), sourceEntry.getKey(), PLAIN_TOKEN_COPY);
             }
         } finally {
             gameData.endSimultaneousTokenEntry();

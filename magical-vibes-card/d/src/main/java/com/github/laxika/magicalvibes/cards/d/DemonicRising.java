@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AVR", collectorNumber = "94")
 public class DemonicRising extends Card {
@@ -28,7 +27,7 @@ public class DemonicRising extends Card {
                         new AllOf(List.of(
                                 Conditions.controlsAtLeast(1, new PermanentIsCreaturePredicate()),
                                 Conditions.controlsAtMost(1, new PermanentIsCreaturePredicate())))),
-                new CreateTokenEffect("Demon", 5, 5, CardColor.BLACK,
-                        List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Demon", 5, 5, CardColor.BLACK, CardSubtype.DEMON)
+                        .withKeywords(Keyword.FLYING));
     }
 }

@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.EchoEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "170")
 @CardRegistration(set = "DD1", collectorNumber = "45")
@@ -29,7 +27,6 @@ public class MoggWarMarshal extends Card {
     }
 
     private static CreateTokenEffect goblinToken() {
-        return new CreateTokenEffect("Goblin", 1, 1, CardColor.RED,
-                List.of(CardSubtype.GOBLIN), Set.of(), Set.of());
+        return CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN);
     }
 }

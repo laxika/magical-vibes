@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "336")
 public class IAmUntouchable extends Card {
@@ -28,8 +26,8 @@ public class IAmUntouchable extends Card {
         // token with vigilance, then abandon this scheme.
         addTrigger(Triggers.youAreDealtCombatDamage(),
                 SequenceEffect.of(
-                        new CreateTokenEffect("Scarecrow", 4, 4, null,
-                                List.of(CardSubtype.SCARECROW), Set.of(Keyword.VIGILANCE), Set.of(CardType.ARTIFACT)),
+                        CreateTokenEffect.colorlessCreature("Scarecrow", 4, 4, CardSubtype.SCARECROW)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.VIGILANCE),
                         new SacrificeSelfEffect()));
     }
 }

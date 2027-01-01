@@ -12,16 +12,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "265")
 public class MonksFist extends Card {
 
     public MonksFist() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Hero", 1, 1, null,
-                        List.of(CardSubtype.HERO), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.colorlessCreature("Hero", 1, 1, CardSubtype.HERO)));
         addStaticEffect(new StaticBoostEffect(1, 0, Subjects.attachedCreature()));
         addStaticEffect(new GrantSubtypeEffect(CardSubtype.MONK, Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{2}"));

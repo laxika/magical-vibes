@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PLC", collectorNumber = "69")
 @CardRegistration(set = "TSR", collectorNumber = "108")
@@ -32,6 +30,7 @@ public class DeadlyGrub extends Card {
         addTrigger(Triggers.dies(
                         new PermanentNotPredicate(new PermanentHasCountersPredicate(CounterType.TIME)),
                         ObjectRelation.THIS),
-                new CreateTokenEffect("Insect", 6, 1, CardColor.GREEN, List.of(CardSubtype.INSECT), Set.of(Keyword.SHROUD), Set.of()));
+                CreateTokenEffect.creature("Insect", 6, 1, CardColor.GREEN, CardSubtype.INSECT)
+                        .withKeywords(Keyword.SHROUD));
     }
 }

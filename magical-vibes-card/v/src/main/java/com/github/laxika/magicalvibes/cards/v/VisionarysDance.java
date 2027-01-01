@@ -11,15 +11,15 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "242")
 public class VisionarysDance extends Card {
 
     public VisionarysDance() {
-        addSpellEffect(new CreateTokenEffect(2, "Elemental", 3, 3,
-                CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
-                List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elemental", 3, 3, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL)
+                        .withAmount(2).withKeywords(Keyword.FLYING));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{2}",
                 List.of(LookAtTopCardsEffect.chooseNToHandRestToGraveyard(2, 1)),

@@ -9,15 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M15", collectorNumber = "49")
 public class CoralBarrier extends Card {
 
     public CoralBarrier() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Squid", 1, 1, CardColor.BLUE,
-                List.of(CardSubtype.SQUID), Set.of(Keyword.ISLANDWALK), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Squid", 1, 1, CardColor.BLUE, CardSubtype.SQUID)
+                        .withKeywords(Keyword.ISLANDWALK));
     }
 }

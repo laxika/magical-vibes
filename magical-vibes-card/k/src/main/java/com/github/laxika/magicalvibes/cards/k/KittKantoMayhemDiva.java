@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NCC", collectorNumber = "4")
 @CardRegistration(set = "NCC", collectorNumber = "104")
@@ -32,8 +31,8 @@ public class KittKantoMayhemDiva extends Card {
 
     public KittKantoMayhemDiva() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Citizen", 1, 1, CardColor.GREEN,
-                        Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN)));
+                CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.CITIZEN));
 
         PermanentPredicate activePlayerCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),

@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DGM", collectorNumber = "7")
 public class ScionOfVituGhazi extends Card {
@@ -24,8 +22,8 @@ public class ScionOfVituGhazi extends Card {
         // creature token with flying, then populate.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new CastFromZone(Zone.HAND)),
-                new CreateTokenEffect("Bird", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()),
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING),
                 new PopulateEffect());
     }
 }

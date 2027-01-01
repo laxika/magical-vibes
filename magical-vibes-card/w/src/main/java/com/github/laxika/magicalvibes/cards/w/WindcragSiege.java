@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "235")
 public class WindcragSiege extends Card {
@@ -28,8 +27,7 @@ public class WindcragSiege extends Card {
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode("Jeskai")),
-                new CreateTokenEffect(
-                        1, "Goblin", 1, 1, CardColor.RED, Set.of(CardColor.RED),
-                        List.of(CardSubtype.GOBLIN), Set.of(), Set.of(Keyword.LIFELINK, Keyword.HASTE)));
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                        .gainingUntilEndOfTurn(Keyword.LIFELINK, Keyword.HASTE));
     }
 }

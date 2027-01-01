@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMC", collectorNumber = "48")
 @CardRegistration(set = "DMC", collectorNumber = "70")
@@ -34,9 +33,8 @@ public class XiraTheGoldenSting extends Card {
                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()),
                 new PermanentNotPredicate(new PermanentHasCountersPredicate(CounterType.EGG))));
 
-        CreateTokenEffect insect = new CreateTokenEffect(
-                "Insect", 1, 1, CardColor.BLACK, List.of(CardSubtype.INSECT),
-                Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect insect = CreateTokenEffect.creature("Insect", 1, 1, CardColor.BLACK, CardSubtype.INSECT)
+                .withKeywords(Keyword.FLYING);
         target(new PermanentPredicateTargetFilter(
                 anotherCreatureWithoutEggCounter,
                 "Target must be another creature without an egg counter on it"))

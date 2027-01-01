@@ -41,7 +41,7 @@ public class SeeDouble extends Card {
                         spell),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a token that's a copy of target creature",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         creature)
         ), Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(8))));
     }

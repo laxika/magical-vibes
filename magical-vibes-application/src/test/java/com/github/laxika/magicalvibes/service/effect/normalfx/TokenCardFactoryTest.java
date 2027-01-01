@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.carddata.CardPrintingRegistry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -17,7 +16,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -42,9 +40,9 @@ class TokenCardFactoryTest {
                 CardPrintingRegistry.buildTokenKey(UNIQUE_CREATURE, 2, 2, CardColor.GREEN),
                 new CardPrintingRegistry.TokenImageData("ttokfall", "99")));
 
-        CreateTokenEffect blueprint = new CreateTokenEffect(UNIQUE_CREATURE, 2, 2, CardColor.GREEN,
-                List.of(CardSubtype.BEAST), Set.of(), Set.of());
-        Card token = TokenCardFactory.create(blueprint, 2, 2, PREFERRED);
+        CreateTokenEffect blueprint =
+                CreateTokenEffect.creature(UNIQUE_CREATURE, 2, 2, CardColor.GREEN, CardSubtype.BEAST);
+        Card token = TokenCardFactory.create(blueprint.profile(), 2, 2, PREFERRED);
 
         assertThat(token.getSetCode()).isEqualTo("ttokpref");
         assertThat(token.getCollectorNumber()).isEqualTo("11");
@@ -58,9 +56,9 @@ class TokenCardFactoryTest {
                 CardPrintingRegistry.buildTokenKey(UNIQUE_CREATURE, 2, 2, CardColor.RED),
                 new CardPrintingRegistry.TokenImageData("ttokfall", "7")));
 
-        CreateTokenEffect blueprint = new CreateTokenEffect(UNIQUE_CREATURE, 2, 2, CardColor.RED,
-                List.of(CardSubtype.BEAST), Set.of(), Set.of());
-        Card token = TokenCardFactory.create(blueprint, 2, 2, PREFERRED);
+        CreateTokenEffect blueprint =
+                CreateTokenEffect.creature(UNIQUE_CREATURE, 2, 2, CardColor.RED, CardSubtype.BEAST);
+        Card token = TokenCardFactory.create(blueprint.profile(), 2, 2, PREFERRED);
 
         assertThat(token.getSetCode()).isEqualTo("ttokfall");
         assertThat(token.getCollectorNumber()).isEqualTo("7");
@@ -73,7 +71,7 @@ class TokenCardFactoryTest {
                 CardPrintingRegistry.buildTokenKey("Treasure", null, null, null),
                 new CardPrintingRegistry.TokenImageData("ttokpref", "3")));
 
-        Card token = TokenCardFactory.create(CreateTokenEffect.ofTreasureToken(1), 0, 0, PREFERRED);
+        Card token = TokenCardFactory.create(CreateTokenEffect.ofTreasureToken(1).profile(), 0, 0, PREFERRED);
 
         assertThat(token.getSetCode()).isEqualTo("ttokpref");
         assertThat(token.getCollectorNumber()).isEqualTo("3");
@@ -83,12 +81,10 @@ class TokenCardFactoryTest {
     @Test
     @DisplayName("Non-creature token with power and toughness preserves them")
     void nonCreaturePreservesPowerAndToughness() {
-        CreateTokenEffect blueprint = new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Vehicle", 3, 2, null, null,
-                List.of(CardSubtype.VEHICLE), Set.of(), Set.of(), false, false,
-                List.of(), List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect blueprint = CreateTokenEffect.artifact("Vehicle", CardSubtype.VEHICLE)
+                .withPowerToughness(3, 2);
 
-        Card token = TokenCardFactory.create(blueprint, 3, 2, PREFERRED);
+        Card token = TokenCardFactory.create(blueprint.profile(), 3, 2, PREFERRED);
 
         assertThat(token.getPower()).isEqualTo(3);
         assertThat(token.getToughness()).isEqualTo(2);
@@ -97,9 +93,9 @@ class TokenCardFactoryTest {
     @Test
     @DisplayName("Token stays artless when no registered set has a matching printing")
     void artlessWhenNoMatchAnywhere() {
-        CreateTokenEffect blueprint = new CreateTokenEffect("NoSuchTokenAnywhere", 1, 1, CardColor.BLUE,
-                List.of(CardSubtype.ILLUSION), Set.of(), Set.of());
-        Card token = TokenCardFactory.create(blueprint, 1, 1, PREFERRED);
+        CreateTokenEffect blueprint =
+                CreateTokenEffect.creature("NoSuchTokenAnywhere", 1, 1, CardColor.BLUE, CardSubtype.ILLUSION);
+        Card token = TokenCardFactory.create(blueprint.profile(), 1, 1, PREFERRED);
 
         assertThat(token.getSetCode()).isNull();
         assertThat(token.getCollectorNumber()).isNull();
@@ -113,9 +109,9 @@ class TokenCardFactoryTest {
                 CardPrintingRegistry.buildTokenKey(UNIQUE_CREATURE, 1, 1, CardColor.WHITE),
                 new CardPrintingRegistry.TokenImageData("ttokfall", "1")));
 
-        CreateTokenEffect blueprint = new CreateTokenEffect(UNIQUE_CREATURE, 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SOLDIER), Set.of(), Set.of());
-        Card token = TokenCardFactory.create(blueprint, 1, 1, null);
+        CreateTokenEffect blueprint =
+                CreateTokenEffect.creature(UNIQUE_CREATURE, 1, 1, CardColor.WHITE, CardSubtype.SOLDIER);
+        Card token = TokenCardFactory.create(blueprint.profile(), 1, 1, null);
 
         assertThat(token.getSetCode()).isNull();
         assertThat(token.getCollectorNumber()).isNull();
@@ -125,7 +121,7 @@ class TokenCardFactoryTest {
     @DisplayName("An Aura token's target filter is what it enchants, not what its attack ability targets")
     void targetFilterIsWhatAnAuraEnchants() {
         CardEffect destroy = new DestroyTargetPermanentEffect();
-        Card aura = TokenCardFactory.create(attackingToken(CardSubtype.AURA, destroy), 2, 2, PREFERRED);
+        Card aura = TokenCardFactory.create(attackingToken(CardSubtype.AURA, destroy).profile(), 2, 2, PREFERRED);
 
         assertThat(aura.getTargetFilter()).isEqualTo(TargetFilters.land());
         assertThat(TriggerTargetLegality.targetGroupsOf(aura, List.of(destroy))).isEmpty();
@@ -140,9 +136,8 @@ class TokenCardFactoryTest {
     }
 
     private static CreateTokenEffect attackingToken(CardSubtype subtype, CardEffect effect) {
-        return new CreateTokenEffect(CardType.CREATURE, 1, UNIQUE_CREATURE, 2, 2, CardColor.RED, null,
-                List.of(subtype), Set.of(), Set.of(), false, false,
-                List.of(new TriggeredAbility(Triggers.attacks(), effect)), List.of(),
-                false, false, false, 0, Set.of()).withTokenTargetFilter(TargetFilters.land());
+        return CreateTokenEffect.creature(UNIQUE_CREATURE, 2, 2, CardColor.RED, subtype)
+                .withAbilities(List.of(new TriggeredAbility(Triggers.attacks(), effect)))
+                .enchanting(TargetFilters.land());
     }
 }

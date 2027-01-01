@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SCG", collectorNumber = "8")
 @CardRegistration(set = "VMA", collectorNumber = "22")
@@ -22,8 +20,8 @@ import java.util.Set;
 public class DecreeOfJustice extends Card {
 
     public DecreeOfJustice() {
-        addSpellEffect(new CreateTokenEffect(new XValue(), "Angel", 4, 4,
-                CardColor.WHITE, List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                .withAmount(new XValue()).withKeywords(Keyword.FLYING));
 
         addTrigger(Triggers.youCycleThisCard(), UnlessPaysEffect.youMayPayX("{X}", CreateTokenEffect.whiteSoldier(new XValue())));
         addCycling("{2}{W}");

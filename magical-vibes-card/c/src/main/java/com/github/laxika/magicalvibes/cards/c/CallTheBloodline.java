@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOI", collectorNumber = "103")
 @CardRegistration(set = "SIR", collectorNumber = "101")
@@ -22,9 +21,9 @@ public class CallTheBloodline extends Card {
                 "{1}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenEffect(1, "Vampire Knight", 1, 1, CardColor.BLACK,
-                                List.of(CardSubtype.VAMPIRE, CardSubtype.KNIGHT),
-                                Set.of(Keyword.LIFELINK), Set.of())
+                        CreateTokenEffect.creature("Vampire Knight", 1, 1, CardColor.BLACK,
+                                CardSubtype.VAMPIRE, CardSubtype.KNIGHT)
+                                .withKeywords(Keyword.LIFELINK)
                 ),
                 "{1}, Discard a card: Create a 1/1 black Vampire Knight creature token with lifelink. Activate only once each turn.",
                 1

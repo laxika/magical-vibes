@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "275")
 @CardRegistration(set = "TSR", collectorNumber = "281")
@@ -27,8 +26,7 @@ public class KherKeep extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}{R}",
-                List.of(new CreateTokenEffect("Kobolds of Kher Keep", 0, 1, CardColor.RED,
-                        List.of(CardSubtype.KOBOLD), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Kobolds of Kher Keep", 0, 1, CardColor.RED, CardSubtype.KOBOLD)),
                 "{1}{R}, {T}: Create a 0/1 red Kobold creature token named Kobolds of Kher Keep."
         ));
     }

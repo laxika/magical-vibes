@@ -6,15 +6,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 /** Awaken the Ages, the prepare spell of Strife Scholar // Awaken the Ages (SOS 131). */
 public class AwakenTheAges extends Card {
 
     public AwakenTheAges() {
-        addSpellEffect(new CreateTokenEffect(
-                2, "Spirit", 2, 2,
-                CardColor.RED, Set.of(CardColor.RED, CardColor.WHITE),
-                List.of(CardSubtype.SPIRIT)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Spirit", 2, 2, List.of(CardColor.RED, CardColor.WHITE), CardSubtype.SPIRIT)
+                        .withAmount(2));
     }
 }

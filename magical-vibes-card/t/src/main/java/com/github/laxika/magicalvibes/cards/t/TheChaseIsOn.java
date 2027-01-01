@@ -17,6 +17,6 @@ public class TheChaseIsOn extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(3, 0))
                 .addSpellEffect(new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.target()))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1));
+                .addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

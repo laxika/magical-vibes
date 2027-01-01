@@ -24,11 +24,8 @@ import java.util.Set;
 @CardRegistration(set = "WOE", collectorNumber = "304")
 public class RestlessCottage extends Card {
 
-    private static final CreateTokenEffect FOOD_TOKEN = CreateTokenEffect.ofArtifactToken(
-            1,
-            "Food",
-            List.of(CardSubtype.FOOD),
-            List.of(new ActivatedAbility(
+    private static final CreateTokenEffect FOOD_TOKEN = CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+            .withActivatedAbilities(List.of(new ActivatedAbility(
                     true,
                     "{2}",
                     List.of(new SacrificeSelfCost(), new GainLifeEffect(3)),

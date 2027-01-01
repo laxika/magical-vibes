@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "95")
 public class BroodrageMycoid extends Card {
@@ -21,15 +20,7 @@ public class BroodrageMycoid extends Card {
     public BroodrageMycoid() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.descendedThisTurn()),
-                new CreateTokenEffect(
-                        1,
-                        "Fungus",
-                        1,
-                        1,
-                        CardColor.BLACK,
-                        List.of(CardSubtype.FUNGUS),
-                        Set.of(),
-                        Set.of(),
-                        List.of(StaticAbility.of(new CantBlockEffect()))));
+                CreateTokenEffect.creature("Fungus", 1, 1, CardColor.BLACK, CardSubtype.FUNGUS)
+                        .withAbilities(List.of(StaticAbility.of(new CantBlockEffect()))));
     }
 }

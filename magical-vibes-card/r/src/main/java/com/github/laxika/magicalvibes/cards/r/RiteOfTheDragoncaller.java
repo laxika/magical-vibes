@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "92")
 @CardRegistration(set = "FDN", collectorNumber = "331")
@@ -26,10 +25,7 @@ public class RiteOfTheDragoncaller extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)))),
-                new CreateTokenEffect("Dragon", 5, 5,
-                        CardColor.RED,
-                        List.of(CardSubtype.DRAGON),
-                        Set.of(Keyword.FLYING),
-                        Set.of()));
+                CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING));
     }
 }

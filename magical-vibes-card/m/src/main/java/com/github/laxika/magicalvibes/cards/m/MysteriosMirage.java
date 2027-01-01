@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "630")
 public class MysteriosMirage extends Card {
@@ -19,7 +17,7 @@ public class MysteriosMirage extends Card {
     public MysteriosMirage() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.discardedCardThisTurn()),
-                new CreateTokenEffect("Illusion Villain", 3, 3, CardColor.BLUE,
-                        List.of(CardSubtype.ILLUSION, CardSubtype.VILLAIN), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Illusion Villain", 3, 3, CardColor.BLUE,
+                        CardSubtype.ILLUSION, CardSubtype.VILLAIN));
     }
 }

@@ -29,7 +29,7 @@ public class KainTraitorousDragoon extends Card {
                 TargetPlayerGainsControlOfSourceCreatureEffect.triggeringPlayer(
                         SequenceEffect.of(
                                 new DrawCardEffect(damage),
-                                CreateTokenEffect.ofTreasureToken(damage, true),
+                                CreateTokenEffect.ofTreasureToken(damage).tapped(),
                                 new LoseLifeEffect(damage, Subjects.you()))));
     }
 }

@@ -13,16 +13,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "138")
 public class HeroesOfTheRevel extends Card {
 
     public HeroesOfTheRevel() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Satyr", 1, 1, CardColor.RED,
-                List.of(CardSubtype.SATYR), Set.of(), Set.of(),
-                List.of(StaticAbility.of(new CantBlockEffect()))));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Satyr", 1, 1, CardColor.RED, CardSubtype.SATYR)
+                        .withAbilities(List.of(StaticAbility.of(new CantBlockEffect()))));
 
         addTrigger(Triggers.youCastSpell().withStackEntryFilter(new StackEntryTargetsSourcePredicate()),
                 BoostEffect.creaturesYouControl(1, 0));

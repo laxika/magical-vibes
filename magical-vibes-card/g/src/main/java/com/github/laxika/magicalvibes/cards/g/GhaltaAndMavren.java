@@ -4,10 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongControlled;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
@@ -20,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "225")
 @CardRegistration(set = "MOM", collectorNumber = "307")
@@ -41,35 +38,12 @@ public class GhaltaAndMavren extends Card {
         PermanentCount otherAttackers = new PermanentCount(
                 new PermanentIsAttackingPredicate(), CountScope.CONTROLLER, true);
 
-        CreateTokenEffect dinosaur = new CreateTokenEffect(
-                CardType.CREATURE,
-                new Fixed(1),
-                "Dinosaur",
-                greatestOtherAttackingPower,
-                greatestOtherAttackingPower,
-                CardColor.GREEN,
-                null,
-                List.of(CardSubtype.DINOSAUR),
-                Set.of(Keyword.TRAMPLE),
-                Set.of(),
-                true,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of());
-        CreateTokenEffect vampire = new CreateTokenEffect(
-                otherAttackers,
-                "Vampire",
-                1,
-                1,
-                CardColor.WHITE,
-                List.of(CardSubtype.VAMPIRE),
-                Set.of(Keyword.LIFELINK),
-                Set.of());
+        CreateTokenEffect dinosaur =
+                CreateTokenEffect.creature("Dinosaur", greatestOtherAttackingPower, CardColor.GREEN,
+                        CardSubtype.DINOSAUR)
+                        .withKeywords(Keyword.TRAMPLE).tappedAndAttacking();
+        CreateTokenEffect vampire = CreateTokenEffect.creature("Vampire", 1, 1, CardColor.WHITE, CardSubtype.VAMPIRE)
+                .withAmount(otherAttackers).withKeywords(Keyword.LIFELINK);
 
         addTrigger(Triggers.youAttack(), new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(DINOSAUR_MODE, dinosaur),

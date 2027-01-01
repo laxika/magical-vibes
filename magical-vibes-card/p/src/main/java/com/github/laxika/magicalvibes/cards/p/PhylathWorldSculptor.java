@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "234")
 public class PhylathWorldSculptor extends Card {
@@ -32,9 +31,9 @@ public class PhylathWorldSculptor extends Card {
                         new PermanentIsLandPredicate(),
                         new PermanentHasSupertypePredicate(CardSupertype.BASIC))),
                 CountScope.CONTROLLER);
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                basicLandsYouControl, "Plant", 0, 1, CardColor.GREEN,
-                List.of(CardSubtype.PLANT), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Plant", 0, 1, CardColor.GREEN, CardSubtype.PLANT)
+                        .withAmount(basicLandsYouControl));
 
         PermanentPredicate plantYouControl = new PermanentAllOfPredicate(List.of(
                 new PermanentHasSubtypePredicate(CardSubtype.PLANT),

@@ -22,16 +22,13 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "52")
 public class KioraBestsTheSeaGod extends Card {
 
     public KioraBestsTheSeaGod() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                "Kraken", 8, 8, CardColor.BLUE, List.of(CardSubtype.KRAKEN),
-                Set.of(Keyword.HEXPROOF), Set.of()));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.creature("Kraken", 8, 8, CardColor.BLUE, CardSubtype.KRAKEN)
+                .withKeywords(Keyword.HEXPROOF));
 
         PermanentPredicate nonland = new PermanentNotPredicate(new PermanentIsLandPredicate());
         target(new PlayerPredicateTargetFilter(

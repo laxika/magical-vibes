@@ -37,6 +37,6 @@ public class BattleCryGoblin extends Card {
 
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.attackersTotalPowerAtLeast(6)),
-                new CreateTokenEffect(1, "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), true));
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).tappedAndAttacking());
     }
 }

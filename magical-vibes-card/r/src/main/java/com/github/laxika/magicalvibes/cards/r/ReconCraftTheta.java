@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "141")
 @CardRegistration(set = "PIP", collectorNumber = "436")
@@ -28,8 +27,7 @@ public class ReconCraftTheta extends Card {
 
     public ReconCraftTheta() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new CreateTokenEffect("Alien", 0, 0, CardColor.BLUE,
-                        Set.of(), List.of(CardSubtype.ALIEN)),
+                CreateTokenEffect.creature("Alien", 0, 0, CardColor.BLUE, CardSubtype.ALIEN),
                 new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1))));
 
         addTrigger(Triggers.attacks(), new ProliferateEffect());

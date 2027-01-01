@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Retrace;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EVE", collectorNumber = "98")
 @CardRegistration(set = "EMA", collectorNumber = "214")
@@ -20,9 +19,10 @@ import java.util.Set;
 public class CallTheSkybreaker extends Card {
 
     public CallTheSkybreaker() {
-        addSpellEffect(new CreateTokenEffect(1, "Elemental", 5, 5,
-                CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
-                List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elemental", 5, 5, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL)
+                        .withKeywords(Keyword.FLYING));
         addCastingOption(new Retrace());
     }
 }

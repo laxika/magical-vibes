@@ -14,16 +14,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "652")
 public class CriminalEnterprise extends Card {
 
     public CriminalEnterprise() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Villain", 2, 1, CardColor.BLACK,
-                List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                        .withKeywords(Keyword.MENACE));
 
         addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.VILLAIN),

@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -34,7 +32,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "879")
 @CardRegistration(set = "MB2", collectorNumber = "88")
@@ -42,11 +39,9 @@ import java.util.Set;
 @CardRegistration(set = "HBG", collectorNumber = "285")
 public class MinscBooTimelessHeroes extends Card {
 
-    private static final CreateTokenEffect BOO_TOKEN = new CreateTokenEffect(
-            CardType.CREATURE, 1, "Boo", 1, 1, CardColor.RED, null,
-            List.of(CardSubtype.HAMSTER), Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of(),
-            false, false, List.of(), List.of(), false, false, true, 0, Set.of(),
-            Set.of(CardSupertype.LEGENDARY));
+    private static final CreateTokenEffect BOO_TOKEN =
+            CreateTokenEffect.creature("Boo", 1, 1, CardColor.RED, CardSubtype.HAMSTER).legendary()
+                    .withKeywords(Keyword.TRAMPLE, Keyword.HASTE);
 
     public MinscBooTimelessHeroes() {
         MayEffect createBoo = new MayEffect(BOO_TOKEN, "Create Boo?");

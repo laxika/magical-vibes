@@ -27,6 +27,6 @@ public class HostileInvestigator extends Card {
 
         addTrigger(List.of(Triggers.youDiscardOneOrMoreCards(), Triggers.opponentDiscardsCard()),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

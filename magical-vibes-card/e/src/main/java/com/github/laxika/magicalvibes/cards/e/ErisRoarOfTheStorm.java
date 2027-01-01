@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTC", collectorNumber = "5")
 @CardRegistration(set = "OTC", collectorNumber = "41")
@@ -31,8 +30,8 @@ public class ErisRoarOfTheStorm extends Card {
                 new Scaled(new DistinctManaValuesAmongCardsInGraveyard(
                         CountScope.CONTROLLER, false, instantOrSorcery), 2)));
         addTrigger(Triggers.youCastSpell().nthThisTurn(2),
-                new CreateTokenEffect("Dragon Elemental", 4, 4, CardColor.RED,
-                        List.of(CardSubtype.DRAGON, CardSubtype.ELEMENTAL),
-                        Set.of(Keyword.FLYING, Keyword.PROWESS), Set.of()));
+                CreateTokenEffect.creature("Dragon Elemental", 4, 4, CardColor.RED,
+                        CardSubtype.DRAGON, CardSubtype.ELEMENTAL)
+                        .withKeywords(Keyword.FLYING, Keyword.PROWESS));
     }
 }

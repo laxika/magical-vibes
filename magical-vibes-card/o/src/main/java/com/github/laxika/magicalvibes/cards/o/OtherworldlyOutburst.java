@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ResolveEffectOnTargetDeathThisTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EMN", collectorNumber = "138")
 public class OtherworldlyOutburst extends Card {
@@ -18,7 +16,7 @@ public class OtherworldlyOutburst extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(1, 0))
                 .addSpellEffect(new ResolveEffectOnTargetDeathThisTurnEffect(
-                        new CreateTokenEffect("Eldrazi Horror", 3, 2, null,
-                                List.of(CardSubtype.ELDRAZI, CardSubtype.HORROR), Set.of(), Set.of())));
+                        CreateTokenEffect.colorlessCreature("Eldrazi Horror", 3, 2,
+                                CardSubtype.ELDRAZI, CardSubtype.HORROR)));
     }
 }

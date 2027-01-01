@@ -24,8 +24,8 @@ public class MasterTrinketeer extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}{W}",
-                List.of(new CreateTokenEffect(1, "Servo", 1, 1, null,
-                        List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                        .withTypes(CardType.ARTIFACT)),
                 "{3}{W}: Create a 1/1 colorless Servo artifact creature token."));
     }
 }

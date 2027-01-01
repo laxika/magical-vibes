@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "222")
 public class SeverancePriest extends Card {
@@ -31,9 +30,8 @@ public class SeverancePriest extends Card {
                         .withUpTo(true));
 
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                new CreateTokenEffect("Spirit", new TotalManaValueOfCardsExiledWithSource(),
-                        new TotalManaValueOfCardsExiledWithSource(), CardColor.WHITE, List.of(CardSubtype.SPIRIT),
-                        Set.of(), Set.of())
+                CreateTokenEffect.creature("Spirit", new TotalManaValueOfCardsExiledWithSource(), CardColor.WHITE,
+                        CardSubtype.SPIRIT)
                         .forController(Subjects.ownersOf(Subjects.exiledWithSource())));
     }
 }

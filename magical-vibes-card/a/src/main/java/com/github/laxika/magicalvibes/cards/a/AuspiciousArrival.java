@@ -13,6 +13,6 @@ public class AuspiciousArrival extends Card {
     public AuspiciousArrival() {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(2, 2))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1));
+                .addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

@@ -8,15 +8,13 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "47")
 public class MischievousMystic extends Card {
 
     public MischievousMystic() {
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new CreateTokenEffect("Faerie", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.FAERIE), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Faerie", 1, 1, CardColor.BLUE, CardSubtype.FAERIE)
+                        .withKeywords(Keyword.FLYING));
     }
 }

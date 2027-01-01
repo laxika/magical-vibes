@@ -16,7 +16,7 @@ public class CogworkAssembler extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{7}",
-                List.of(new CreateTokenCopyOfTargetPermanentEffect(true, true)),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget().gainingHaste().exiledAtNextEndStep()),
                 "{7}: Create a token that's a copy of target artifact. That token gains haste. "
                         + "Exile it at the beginning of the next end step.",
                 TargetFilters.artifact()

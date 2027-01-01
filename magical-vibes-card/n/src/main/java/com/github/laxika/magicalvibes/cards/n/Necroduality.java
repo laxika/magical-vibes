@@ -24,6 +24,6 @@ public class Necroduality extends Card {
                                 Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE))),
                         ObjectRelation.YOU_CONTROL),
-                new CreateTokenCopyOfTargetPermanentEffect().ofTriggeringPermanent());
+                CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent());
     }
 }

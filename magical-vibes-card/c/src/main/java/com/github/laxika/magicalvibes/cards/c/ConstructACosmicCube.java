@@ -19,22 +19,14 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "90")
 public class ConstructACosmicCube extends Card {
 
     public ConstructACosmicCube() {
         addTrigger(Triggers.youDrawSecondCardEachTurn(), SequenceEffect.of(
-                new CreateTokenEffect(
-                        "Villain",
-                        2,
-                        1,
-                        CardColor.BLACK,
-                        List.of(CardSubtype.VILLAIN),
-                        Set.of(Keyword.MENACE),
-                        Set.of()),
+                CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                        .withKeywords(Keyword.MENACE),
                 PutCountersEffect.onSelf(CounterType.PLAN)));
 
         addTrigger(Triggers.countersPutOnThis(), TriggerOptions.DEFAULT.withEventCondition(

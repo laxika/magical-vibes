@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "249")
 public class StarforgedSword extends Card {
@@ -40,7 +38,6 @@ public class StarforgedSword extends Card {
     }
 
     private static CreateTokenEffect fishToken() {
-        return new CreateTokenEffect(1, "Fish", 1, 1, CardColor.BLUE, List.of(CardSubtype.FISH),
-                Set.of(), Set.of(), true);
+        return CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH).tapped();
     }
 }

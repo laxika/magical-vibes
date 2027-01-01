@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMC", collectorNumber = "21")
 @CardRegistration(set = "DMC", collectorNumber = "71")
@@ -33,7 +32,7 @@ public class HistoriansBoon extends Card {
                                 ObjectRelation.ANOTHER_YOU_CONTROL))),
                 TriggerOptions.DEFAULT, List.of(new EffectRegistration(soldier))));
         addTrigger(Triggers.finalChapterAbilityTriggers(),
-                new CreateTokenEffect("Angel", 4, 4, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of()));
+                CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING, Keyword.VIGILANCE));
     }
 }

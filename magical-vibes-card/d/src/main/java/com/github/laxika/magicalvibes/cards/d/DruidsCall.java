@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ODY", collectorNumber = "239")
 public class DruidsCall extends Card {
@@ -19,7 +17,8 @@ public class DruidsCall extends Card {
     public DruidsCall() {
         target(TargetFilters.creature())
                 .addTrigger(Triggers.enchantedCreatureDealtDamage(),
-                        new CreateTokenEffect(new EventValue(), "Squirrel", 1, 1,
-                                        CardColor.GREEN, List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()).forController(Subjects.controllerOf(Subjects.triggering())));
+                        CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)
+                                .withAmount(new EventValue())
+                                .forController(Subjects.controllerOf(Subjects.triggering())));
     }
 }

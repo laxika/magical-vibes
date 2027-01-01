@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsSourcePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THS", collectorNumber = "111")
 @CardRegistration(set = "UMA", collectorNumber = "121")
@@ -19,7 +17,7 @@ public class AkroanCrusader extends Card {
 
     public AkroanCrusader() {
         addTrigger(Triggers.youCastSpell().withStackEntryFilter(new StackEntryTargetsSourcePredicate()),
-                new CreateTokenEffect(1, "Soldier", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.SOLDIER), Set.of(Keyword.HASTE), Set.of()));
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.RED, CardSubtype.SOLDIER)
+                        .withKeywords(Keyword.HASTE));
     }
 }

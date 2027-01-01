@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C20", collectorNumber = "59")
 public class CuriousHerd extends Card {
@@ -22,8 +20,7 @@ public class CuriousHerd extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.TARGET_PLAYER),
-                "Beast", 3, 3, CardColor.GREEN, List.of(CardSubtype.BEAST), Set.of(), Set.of()));
+        )).addSpellEffect(CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST)
+                .withAmount(new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.TARGET_PLAYER)));
     }
 }

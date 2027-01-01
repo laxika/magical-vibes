@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "223")
 public class SoulOfEmancipation extends Card {
@@ -33,9 +32,8 @@ public class SoulOfEmancipation extends Card {
                 "Target must be another nonland permanent"), 0, 3)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         DestroyTargetPermanentEffect.eachTarget(),
-                        new CreateTokenEffect("Angel", 3, 3, CardColor.WHITE,
-                                List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of())
+                        CreateTokenEffect.creature("Angel", 3, 3, CardColor.WHITE, CardSubtype.ANGEL)
                                 .withAmount(new AmountThisWay(StepKind.DESTROY).includingUnremoved().controlledByYou())
-                                        .forController(Subjects.eachPlayer()));
+                                .withKeywords(Keyword.FLYING).forController(Subjects.eachPlayer()));
     }
 }

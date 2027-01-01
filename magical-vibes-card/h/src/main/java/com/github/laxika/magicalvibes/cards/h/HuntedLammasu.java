@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RAV", collectorNumber = "22")
 @CardRegistration(set = "C21", collectorNumber = "94")
@@ -23,7 +21,8 @@ public class HuntedLammasu extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect("Horror", 4, 4, CardColor.BLACK,
-                        List.of(CardSubtype.HORROR), Set.of(), Set.of()).forController(Subjects.targetPlayer()));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Horror", 4, 4, CardColor.BLACK, CardSubtype.HORROR)
+                        .forController(Subjects.targetPlayer()));
     }
 }

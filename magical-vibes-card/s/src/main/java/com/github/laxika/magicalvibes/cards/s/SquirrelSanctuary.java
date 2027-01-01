@@ -10,16 +10,13 @@ import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "174")
 public class SquirrelSanctuary extends Card {
 
     public SquirrelSanctuary() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Squirrel", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL));
 
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.YOU_CONTROL),
                 UnlessPaysEffect.youMayPay("{1}", ReturnToHandEffect.self())

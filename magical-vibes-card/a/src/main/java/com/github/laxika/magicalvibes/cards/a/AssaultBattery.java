@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INV", collectorNumber = "295")
 @CardRegistration(set = "TSB", collectorNumber = "106")
@@ -44,8 +43,7 @@ public class AssaultBattery extends Card {
                 ).withManaCost("{R}"),
                 new ChooseOneEffect.ChooseOneOption(
                         "Battery — Create a 3/3 green Elephant creature token",
-                        new CreateTokenEffect("Elephant", 3, 3, CardColor.GREEN,
-                                List.of(CardSubtype.ELEPHANT), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Elephant", 3, 3, CardColor.GREEN, CardSubtype.ELEPHANT)
                 ).withManaCost("{3}{G}")
         )));
     }

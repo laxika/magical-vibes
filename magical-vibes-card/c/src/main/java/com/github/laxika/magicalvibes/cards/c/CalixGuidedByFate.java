@@ -60,7 +60,7 @@ public class CalixGuidedByFate extends Card {
                         SequenceEffect.of(
                                 ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), NONLEGENDARY_ENCHANTMENT),
                                         "a nonlegendary enchantment you control to copy"),
-                                new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE))),
+                                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.thisWay(StepKind.CHOOSE))),
                         "Create a token copy of a nonlegendary enchantment you control?"));
     }
 }

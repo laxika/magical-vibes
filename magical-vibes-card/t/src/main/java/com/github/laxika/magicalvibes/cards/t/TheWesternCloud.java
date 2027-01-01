@@ -19,7 +19,7 @@ public class TheWesternCloud extends Card {
                 Subjects.controlledBy(Subjects.you(), new PermanentIsPlaneswalkerPredicate())));
 
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
-                CreateTokenEffect.ofTappedTreasureToken(3),
+                CreateTokenEffect.ofTreasureToken(3).tapped(),
                 DealDamageEffect.toEachCreatureAndPlaneswalker(3)));
     }
 }

@@ -20,7 +20,7 @@ public class WorldwalkerHelm extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}{U}",
-                List.of(new CreateTokenCopyOfTargetPermanentEffect()),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget()),
                 "{1}{U}, {T}: Create a token that's a copy of target artifact token you control.",
                 new ControlledPermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

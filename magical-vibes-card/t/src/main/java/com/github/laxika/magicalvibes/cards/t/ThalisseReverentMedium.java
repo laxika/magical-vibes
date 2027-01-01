@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDC", collectorNumber = "306")
 public class ThalisseReverentMedium extends Card {
@@ -19,8 +17,8 @@ public class ThalisseReverentMedium extends Card {
     public ThalisseReverentMedium() {
         // At the beginning of each end step, create a 1/1 white Spirit creature token with flying
         // for each token you created this turn.
-        addTrigger(Triggers.endStep(ActivePlayer.ANY), new CreateTokenEffect(
-                new TokensCreatedThisTurn(), "Spirit", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.endStep(ActivePlayer.ANY),
+                CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                        .withAmount(new TokensCreatedThisTurn()).withKeywords(Keyword.FLYING));
     }
 }

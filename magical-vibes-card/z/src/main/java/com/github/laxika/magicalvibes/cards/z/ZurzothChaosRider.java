@@ -21,16 +21,14 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NCC", collectorNumber = "278")
 public class ZurzothChaosRider extends Card {
 
     public ZurzothChaosRider() {
         List<Ability> devilTokenEffects = List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)));
-        CreateTokenEffect devilToken = new CreateTokenEffect(
-                1, "Devil", 1, 1, CardColor.RED,
-                List.of(CardSubtype.DEVIL), Set.of(), Set.of(), devilTokenEffects);
+        CreateTokenEffect devilToken = CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL)
+                .withAbilities(devilTokenEffects);
 
         addTrigger(Triggers.opponentDrawsNthCardEachTurn(1),
                 TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new TargetPlayerTurn())),

@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "28")
 @CardRegistration(set = "PIP", collectorNumber = "556")
@@ -28,8 +27,8 @@ public class Vault101BirthdayParty extends Card {
 
     public Vault101BirthdayParty() {
         addTrigger(Triggers.chapter(1), SequenceEffect.of(
-                new CreateTokenEffect(1, "Human Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER),
                 CreateTokenEffect.ofFoodToken(1)));
 
         var auraOrEquipment = new CardAnyOfPredicate(List.of(

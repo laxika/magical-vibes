@@ -21,7 +21,8 @@ public class BoneCairnButcher extends Card {
 
     public BoneCairnButcher() {
         addTrigger(Triggers.attacks(),
-                new CreateTokenEffect(2, "Warrior", 1, 1, CardColor.RED, List.of(CardSubtype.WARRIOR), true),
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR).withAmount(2)
+                        .tappedAndAttacking(),
                 new SacrificeCreatedPermanentsAtEndStepEffect());
         addStaticEffect(new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.creaturesYouControl(),
                 new PermanentAllOfPredicate(List.of(

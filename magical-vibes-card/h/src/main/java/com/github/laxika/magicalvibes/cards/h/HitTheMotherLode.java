@@ -18,8 +18,8 @@ public class HitTheMotherLode extends Card {
 
     public HitTheMotherLode() {
         addSpellEffect(new DiscoverEffect(10));
-        addSpellEffect(CreateTokenEffect.ofTreasureToken(
-                new Max(new Fixed(0), new Sum(new Fixed(10), new Scaled(new EventValue(), -1))))
-                .withTapped(true));
+        addSpellEffect(
+                CreateTokenEffect.ofTreasureToken(new Max(new Fixed(0), new Sum(new Fixed(10), new Scaled(new EventValue(), -1))))
+                        .tapped());
     }
 }

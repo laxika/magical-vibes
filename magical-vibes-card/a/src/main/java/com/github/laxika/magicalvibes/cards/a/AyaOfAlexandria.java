@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsHistoricPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ACR", collectorNumber = "48")
 @CardRegistration(set = "ACR", collectorNumber = "140")
@@ -23,7 +22,7 @@ public class AyaOfAlexandria extends Card {
                         .withFilter(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentIsHistoricPredicate()))),
-                new CreateTokenEffect("Assassin", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.ASSASSIN), Set.of(Keyword.MENACE), Set.of()));
+                CreateTokenEffect.creature("Assassin", 1, 1, CardColor.BLACK, CardSubtype.ASSASSIN)
+                        .withKeywords(Keyword.MENACE));
     }
 }

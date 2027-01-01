@@ -8,20 +8,14 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "XLN", collectorNumber = "155")
 public class RaptorHatchling extends Card {
 
     public RaptorHatchling() {
         // Enrage — Whenever this creature is dealt damage, create a 3/3 green Dinosaur creature token with trample.
-        addTrigger(Triggers.dealtDamage(), new CreateTokenEffect(
-                "Dinosaur", 3, 3,
-                CardColor.GREEN,
-                List.of(CardSubtype.DINOSAUR),
-                Set.of(Keyword.TRAMPLE),
-                Set.of()
-        ));
+        addTrigger(Triggers.dealtDamage(),
+                CreateTokenEffect.creature("Dinosaur", 3, 3, CardColor.GREEN, CardSubtype.DINOSAUR)
+                        .withKeywords(Keyword.TRAMPLE));
     }
 }

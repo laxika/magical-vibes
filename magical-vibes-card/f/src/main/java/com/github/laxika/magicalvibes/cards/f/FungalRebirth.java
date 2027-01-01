@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M21", collectorNumber = "182")
 @CardRegistration(set = "RVR", collectorNumber = "142")
@@ -20,8 +18,7 @@ public class FungalRebirth extends Card {
     public FungalRebirth() {
         addSpellEffect(PutCardsIntoHandEffect.targetFromYourGraveyard(new CardIsPermanentPredicate()));
         addSpellEffect(new ConditionalEffect(new Morbid(),
-                new CreateTokenEffect(2, "Saproling", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING).withAmount(2)
         ));
     }
 }

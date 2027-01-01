@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceCo
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "108")
 public class ArtisticProcess extends Card {
@@ -30,9 +29,9 @@ public class ArtisticProcess extends Card {
                 ),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 3/3 blue and red Elemental creature token with flying. It gains haste until end of turn",
-                        new CreateTokenEffect(1, "Elemental", 3, 3,
-                                CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
-                                List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.FLYING), Set.of(Keyword.HASTE))
+                        CreateTokenEffect.creature("Elemental", 3, 3, List.of(CardColor.BLUE, CardColor.RED),
+                                CardSubtype.ELEMENTAL)
+                                .withKeywords(Keyword.FLYING).gainingUntilEndOfTurn(Keyword.HASTE)
                 )
         )));
     }

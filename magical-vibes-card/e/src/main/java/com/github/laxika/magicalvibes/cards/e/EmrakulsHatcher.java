@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -13,37 +12,20 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ROE", collectorNumber = "142")
 @CardRegistration(set = "DDP", collectorNumber = "59")
 public class EmrakulsHatcher extends Card {
 
     public EmrakulsHatcher() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                CardType.CREATURE,
-                3,
-                "Eldrazi Spawn",
-                0,
-                1,
-                null,
-                Set.of(),
-                List.of(CardSubtype.ELDRAZI, CardSubtype.SPAWN),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(new ActivatedAbility(
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Eldrazi Spawn", 0, 1, CardSubtype.ELDRAZI, CardSubtype.SPAWN)
+                        .withAmount(3)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                         false,
                         null,
                         List.of(new SacrificeSelfCost(), new AwardManaEffect(ManaColor.COLORLESS)),
                         "Sacrifice this token: Add {C}."
-                )),
-                false,
-                false,
-                false,
-                0,
-                Set.of()));
+                ))));
     }
 }

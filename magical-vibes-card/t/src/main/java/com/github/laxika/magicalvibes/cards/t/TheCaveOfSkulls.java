@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantGraveyardAbilityToCardsE
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "573")
 public class TheCaveOfSkulls extends Card {
@@ -23,7 +21,6 @@ public class TheCaveOfSkulls extends Card {
 
         // Whenever chaos ensues, create two 1/1 white Warrior creature tokens.
         addTrigger(Triggers.chaosEnsues(),
-                new CreateTokenEffect(2, "Warrior", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.WARRIOR), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR).withAmount(2));
     }
 }

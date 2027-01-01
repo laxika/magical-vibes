@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMP", collectorNumber = "35")
 public class PegasusRefuge extends Card {
@@ -21,11 +20,8 @@ public class PegasusRefuge extends Card {
                 "{2}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenEffect(
-                                "Pegasus", 1, 1,
-                                CardColor.WHITE, List.of(CardSubtype.PEGASUS),
-                                Set.of(Keyword.FLYING), Set.of()
-                        )
+                        CreateTokenEffect.creature("Pegasus", 1, 1, CardColor.WHITE, CardSubtype.PEGASUS)
+                                .withKeywords(Keyword.FLYING)
                 ),
                 "{2}, Discard a card: Create a 1/1 white Pegasus creature token with flying."
         ));

@@ -8,15 +8,14 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "195")
 public class InklingSummoning extends Card {
 
     public InklingSummoning() {
-        addSpellEffect(new CreateTokenEffect(
-                1, "Inkling", 2, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.INKLING),
-                Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Inkling", 2, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.INKLING)
+                        .withKeywords(Keyword.FLYING));
     }
 }

@@ -56,12 +56,12 @@ public class KayaTheInexorable extends Card {
                 new PermanentNotPredicate(new PermanentIsTokenPredicate())));
         SequenceEffect returnFromGraveyard = SequenceEffect.of(
                 new PutCardsIntoHandEffect(Subjects.sourceCard()),
-                new CreateTokenEffect("Spirit", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING));
         SequenceEffect returnFromExile = SequenceEffect.of(
                 new PutCardsIntoHandEffect(Subjects.triggeringCards()),
-                new CreateTokenEffect("Spirit", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "LRW", collectorNumber = "250")
@@ -33,9 +31,7 @@ public class NathOfTheGiltLeaf extends Card {
 
         // Whenever an opponent discards a card, you may create a 1/1 green Elf Warrior creature token.
         addTrigger(Triggers.opponentDiscardsCard(), new MayEffect(
-                new CreateTokenEffect(
-                        "Elf Warrior", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR),
                 "Create a 1/1 green Elf Warrior creature token?"
         ));
     }

@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SetLifeTotalEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YDSK", collectorNumber = "11")
 public class WelcomeTheDarkness extends Card {
@@ -23,9 +21,8 @@ public class WelcomeTheDarkness extends Card {
     public WelcomeTheDarkness() {
         setMinimumXValue(1);
         addSpellEffect(new DrawCardEffect(new XValue()));
-        addSpellEffect(new CreateTokenEffect(
-                "Demon", new XValue(), new XValue(), CardColor.BLACK,
-                List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Demon", new XValue(), CardColor.BLACK, CardSubtype.DEMON)
+                .withKeywords(Keyword.FLYING));
         addSpellEffect(new SetLifeTotalEffect(new XValue()));
         addSpellEffect(new GrantStaticEffectToPlayerEffect(new PlayersCantGainLifeEffect(Subjects.you()),
                 Subjects.you(), Duration.PERMANENT));

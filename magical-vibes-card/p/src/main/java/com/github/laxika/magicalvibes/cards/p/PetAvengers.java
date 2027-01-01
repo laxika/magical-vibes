@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "178")
 public class PetAvengers extends Card {
@@ -22,8 +21,8 @@ public class PetAvengers extends Card {
                 "{6}{G}",
                 List.of(
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect("Hero", 3, 2, CardColor.WHITE, List.of(CardSubtype.HERO),
-                                Set.of(Keyword.VIGILANCE), Set.of())
+                        CreateTokenEffect.creature("Hero", 3, 2, CardColor.WHITE, CardSubtype.HERO)
+                                .withKeywords(Keyword.VIGILANCE)
                 ),
                 "Power-up — {6}{G}: Put a +1/+1 counter on this creature and create a 3/2 white Hero creature token with vigilance. "
                         + "Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn."

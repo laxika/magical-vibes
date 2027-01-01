@@ -54,8 +54,7 @@ public class UlashtTheHateSeed extends Card {
                 false,
                 ACTIVATION_COST,
                 List.of(new RemoveCounterFromSourceCost(1, CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)),
                 "{1}, Remove a +1/+1 counter from Ulasht: Create a 1/1 green Saproling creature token."
         ));
     }

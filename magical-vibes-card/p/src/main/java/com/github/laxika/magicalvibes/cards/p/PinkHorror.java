@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "136")
 public class PinkHorror extends Card {
@@ -31,11 +30,9 @@ public class PinkHorror extends Card {
         List<Ability> blueHorrorEffects = List.of(
                 new TriggeredAbility(Triggers.youCastSpell().withFilter(INSTANT_OR_SORCERY),
                         DealDamageEffect.toAnyTarget(1)));
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                CardType.CREATURE, 2, "Blue Horror", 2, 2,
-                CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
-                List.of(CardSubtype.DEMON, CardSubtype.HORROR), Set.of(), Set.of(),
-                false, false, blueHorrorEffects, List.of(),
-                false, false, false, 0, Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Blue Horror", 2, 2, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.DEMON, CardSubtype.HORROR)
+                        .withAmount(2).withAbilities(blueHorrorEffects));
     }
 }

@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class UNITHeadquarters extends Card {
 
     public UNITHeadquarters() {
-        CreateTokenEffect soldier = CreateTokenEffect.whiteSoldier(1).withTapped(true);
+        CreateTokenEffect soldier = CreateTokenEffect.whiteSoldier(1).tapped();
         addTrigger(Triggers.planeswalkToThis(), soldier);
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), soldier);
         addTrigger(Triggers.chaosEnsues(),

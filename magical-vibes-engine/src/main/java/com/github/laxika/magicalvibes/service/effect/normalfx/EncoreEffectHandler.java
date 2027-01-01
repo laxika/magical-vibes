@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EncoreEffect;
@@ -16,8 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -45,11 +42,8 @@ public class EncoreEffectHandler implements NormalEffectHandlerBean {
                 .filter(playerId -> gameData.playerIds.contains(playerId)
                         && !playerId.equals(entry.getControllerId()))
                 .toList();
-        CreateTokenCopyOfTargetPermanentEffect copyEffect = new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(), Set.of(), null, null, Map.of(), false, false, true, false, false,
-                false, null, Set.of(), false, List.of(), List.of(), false, false,
-                new Fixed(1), false, Set.of(), false,
-                List.of());
+        CreateTokenCopyOfTargetPermanentEffect copyEffect =
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().sacrificedAtNextEndStep();
         // "They gain haste" is granted to the tokens, not part of the copy (CR 707.2).
         tokenCopySupport.createTokenCopiesForEachOpponent(gameData, entry, List.of(entry.getCard()),
                 entry.getControllerId(), copyEffect, opponentIds,

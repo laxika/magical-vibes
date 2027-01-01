@@ -76,8 +76,7 @@ public class ShadowheartSharranCleric extends Card {
      */
     public static TriggeredAbility specializedLifeLossAbility(CardColor color) {
         CardEffect effect = switch (color) {
-            case WHITE -> new CreateTokenEffect(1, "Knight", 2, 2, CardColor.WHITE,
-                    List.of(CardSubtype.KNIGHT), Set.of(), Set.of());
+            case WHITE -> CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT);
             case BLUE -> new DrawCardEffect();
             case BLACK -> null;
             case RED -> DealDamageEffect.to(Subjects.eachOpponent(), new EventValue());

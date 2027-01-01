@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ISD", collectorNumber = "90")
 @CardRegistration(set = "INR", collectorNumber = "98")
@@ -29,13 +28,8 @@ public class BloodlineKeeper extends Card {
         // {T}: Create a 2/2 black Vampire creature token with flying.
         addActivatedAbility(new ActivatedAbility(
                 true, null,
-                List.of(new CreateTokenEffect(
-                        "Vampire", 2, 2,
-                        CardColor.BLACK,
-                        List.of(CardSubtype.VAMPIRE),
-                        Set.of(Keyword.FLYING),
-                        Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Vampire", 2, 2, CardColor.BLACK, CardSubtype.VAMPIRE)
+                        .withKeywords(Keyword.FLYING)),
                 "{T}: Create a 2/2 black Vampire creature token with flying."
         ));
 

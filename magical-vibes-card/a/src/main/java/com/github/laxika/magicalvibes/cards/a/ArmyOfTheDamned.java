@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ISD", collectorNumber = "87")
 @CardRegistration(set = "C13", collectorNumber = "69")
@@ -21,17 +19,8 @@ import java.util.Set;
 public class ArmyOfTheDamned extends Card {
 
     public ArmyOfTheDamned() {
-        addSpellEffect(new CreateTokenEffect(
-                13,
-                "Zombie",
-                2,
-                2,
-                CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE),
-                Set.of(),
-                Set.of(),
-                true
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).withAmount(13)
+                .tapped());
         addCastingOption(new FlashbackCast("{7}{B}{B}{B}"));
     }
 }

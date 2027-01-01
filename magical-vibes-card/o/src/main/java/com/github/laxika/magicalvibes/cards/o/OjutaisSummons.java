@@ -7,15 +7,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DTK", collectorNumber = "68")
 public class OjutaisSummons extends Card {
 
     public OjutaisSummons() {
-        addSpellEffect(new CreateTokenEffect(
-                "Djinn Monk", 2, 2, CardColor.BLUE,
-                List.of(CardSubtype.DJINN, CardSubtype.MONK), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Djinn Monk", 2, 2, CardColor.BLUE, CardSubtype.DJINN, CardSubtype.MONK)
+                        .withKeywords(Keyword.FLYING));
     }
 }

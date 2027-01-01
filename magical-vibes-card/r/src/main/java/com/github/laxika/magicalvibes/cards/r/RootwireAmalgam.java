@@ -10,12 +10,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "203")
 public class RootwireAmalgam extends Card {
@@ -27,27 +25,9 @@ public class RootwireAmalgam extends Card {
                 "{3}{G}{G}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                new Fixed(1),
-                                "Golem",
-                                new Scaled(new SourcePower(), 3),
-                                new Scaled(new SourcePower(), 3),
-                                null,
-                                null,
-                                List.of(CardSubtype.GOLEM),
-                                Set.of(),
-                                Set.of(CardType.ARTIFACT),
-                                false,
-                                false,
-                                List.of(),
-                                List.of(),
-                                false,
-                                false,
-                                false,
-                                0,
-                                Set.of(Keyword.HASTE)
-                        )
+                        CreateTokenEffect.colorlessCreature("Golem", new Scaled(new SourcePower(), 3),
+                                CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT).gainingUntilEndOfTurn(Keyword.HASTE)
                 ),
                 "{3}{G}{G}, Sacrifice Rootwire Amalgam: Create an X/X colorless Golem artifact creature token, where X is three times Rootwire Amalgam's power. It gains haste until end of turn.",
                 ActivationTimingRestriction.SORCERY_SPEED

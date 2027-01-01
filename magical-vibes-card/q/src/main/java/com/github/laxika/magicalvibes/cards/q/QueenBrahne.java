@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "149")
 @CardRegistration(set = "FIN", collectorNumber = "464")
@@ -22,13 +21,10 @@ public class QueenBrahne extends Card {
 
     public QueenBrahne() {
         // Prowess is applied by the engine from the Scryfall keyword, so no explicit boost trigger is added here.
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                CardType.CREATURE, 1, "Wizard", 0, 1, CardColor.BLACK, null,
-                List.of(CardSubtype.WIZARD), Set.of(), Set.of(), false, false,
-                List.of(
+        addTrigger(Triggers.attacks(), CreateTokenEffect.creature("Wizard", 0, 1, CardColor.BLACK, CardSubtype.WIZARD)
+                .withAbilities(List.of(
                         new TriggeredAbility(Triggers.youCastSpell()
                                         .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                                DealDamageEffect.to(Subjects.eachOpponent(), 1))),
-                List.of(), false, false, false, 0, Set.of()));
+                                DealDamageEffect.to(Subjects.eachOpponent(), 1)))));
     }
 }

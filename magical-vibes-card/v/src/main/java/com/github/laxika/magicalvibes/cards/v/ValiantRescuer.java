@@ -7,16 +7,14 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "IKO", collectorNumber = "36")
 public class ValiantRescuer extends Card {
 
     public ValiantRescuer() {
         addTrigger(Triggers.youCycleCard().firstTimeEachTurn(),
-                new CreateTokenEffect("Human Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER));
         addCycling("{2}");
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -16,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MIR", collectorNumber = "223")
 public class JunglePatrol extends Card {
@@ -24,8 +22,8 @@ public class JunglePatrol extends Card {
     public JunglePatrol() {
         // {1}{G}, {T}: Create a 0/1 green Wall creature token with defender named Wood.
         addActivatedAbility(new ActivatedAbility(true, "{1}{G}",
-                List.of(new CreateTokenEffect("Wood", 0, 1, CardColor.GREEN,
-                        List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), Set.<CardType>of())),
+                List.of(CreateTokenEffect.creature("Wood", 0, 1, CardColor.GREEN, CardSubtype.WALL)
+                        .withKeywords(Keyword.DEFENDER)),
                 "{1}{G}, {T}: Create a 0/1 green Wall creature token with defender named Wood."));
 
         // Sacrifice a token named Wood: Add {R}.

@@ -23,7 +23,7 @@ public class StolenIdentity extends Card {
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentIsCreaturePredicate())),
                         "Target must be an artifact or creature"))
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect())
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget())
                 .addSpellEffect(new MayEffect(new CipherEncodeEffect(), "Encode this spell on a creature you control?"));
     }
 }

@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMD", collectorNumber = "103")
 @CardRegistration(set = "MIC", collectorNumber = "129")
@@ -24,7 +22,7 @@ public class SyphonFlesh extends Card {
 
     public SyphonFlesh() {
         addSpellEffect(new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.eachOpponent()));
-        addSpellEffect(new CreateTokenEffect(new AmountThisWay(StepKind.SACRIFICE), "Zombie", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                .withAmount(new AmountThisWay(StepKind.SACRIFICE)));
     }
 }

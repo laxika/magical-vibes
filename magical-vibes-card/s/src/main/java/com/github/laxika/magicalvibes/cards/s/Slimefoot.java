@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DOM", collectorNumber = "205")
 @CardRegistration(set = "SLD", collectorNumber = "1138")
@@ -36,8 +35,7 @@ public class Slimefoot extends Card {
 
         // {4}: Create a 1/1 green Saproling creature token.
         addActivatedAbility(new ActivatedAbility(false, "{4}",
-                List.of(new CreateTokenEffect("Saproling", 1, 1,
-                        CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)),
                 "{4}: Create a 1/1 green Saproling creature token."));
     }
 }

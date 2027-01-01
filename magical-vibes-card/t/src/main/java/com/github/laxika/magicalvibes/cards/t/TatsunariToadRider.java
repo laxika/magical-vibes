@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "123")
 public class TatsunariToadRider extends Card {
@@ -44,15 +43,12 @@ public class TatsunariToadRider extends Card {
     public TatsunariToadRider() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ENCHANTMENT)),
                 TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new ControlsPermanent(KEIMI))),
-                new CreateTokenEffect(
-                        CardType.CREATURE, 1, "Keimi", 3, 3,
-                        CardColor.BLACK, Set.of(CardColor.BLACK, CardColor.GREEN),
-                        List.of(CardSubtype.FROG), Set.of(), Set.of(), false, false,
-                        List.of(
+                CreateTokenEffect.creature("Keimi", 3, 3, List.of(CardColor.BLACK, CardColor.GREEN), CardSubtype.FROG)
+                        .legendary()
+                        .withAbilities(List.of(
                                 new TriggeredAbility(Triggers.youCastSpell()
                                                 .withFilter(new CardTypePredicate(CardType.ENCHANTMENT)),
-                                        new LoseLifeEffect(1, Subjects.eachOpponent(), true))),
-                        List.of(), false, false, true, 0, Set.of()));
+                                        new LoseLifeEffect(1, Subjects.eachOpponent(), true)))));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

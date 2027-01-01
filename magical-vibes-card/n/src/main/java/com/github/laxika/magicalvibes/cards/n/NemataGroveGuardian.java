@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PLS", collectorNumber = "85")
 @CardRegistration(set = "CMM", collectorNumber = "307")
@@ -21,8 +20,7 @@ public class NemataGroveGuardian extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{G}",
-                List.of(new CreateTokenEffect(1, "Saproling", 1, 1,
-                        CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)),
                 "{2}{G}: Create a 1/1 green Saproling creature token."
         ));
 

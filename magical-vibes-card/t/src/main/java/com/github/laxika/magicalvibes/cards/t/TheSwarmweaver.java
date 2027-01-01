@@ -22,9 +22,9 @@ public class TheSwarmweaver extends Card {
 
     public TheSwarmweaver() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Insect", 1, 1, CardColor.BLACK,
-                        Set.of(CardColor.BLACK, CardColor.GREEN), List.of(CardSubtype.INSECT),
-                        Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Insect", 1, 1, List.of(CardColor.BLACK, CardColor.GREEN),
+                        CardSubtype.INSECT)
+                        .withAmount(2).withKeywords(Keyword.FLYING));
 
         addStaticEffect(new ConditionalEffect(
                 Conditions.delirium(), new StaticBoostEffect(1, 1, Set.of(Keyword.DEATHTOUCH),

@@ -22,7 +22,7 @@ public class GhiredMirrorOfTheWilds extends Card {
                 new ActivatedAbility(
                         true,
                         null,
-                        List.of(new CreateTokenCopyOfTargetPermanentEffect()),
+                        List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget()),
                         "{T}: Create a token that's a copy of target token you control that entered the battlefield this turn.",
                         new ControlledPermanentPredicateTargetFilter(
                                 new PermanentAllOfPredicate(List.of(

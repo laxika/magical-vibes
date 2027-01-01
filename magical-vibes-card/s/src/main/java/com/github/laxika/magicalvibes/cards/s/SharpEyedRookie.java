@@ -21,6 +21,7 @@ public class SharpEyedRookie extends Card {
         addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new TriggeringPermanentHasGreaterPowerOrToughnessThanSource()),
-                SequenceEffect.of(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE), CreateTokenEffect.ofClueToken(1)));
+                SequenceEffect.of(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
+                        CreateTokenEffect.investigate(1)));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.b.BirdAdmirer;
 import com.github.laxika.magicalvibes.cards.d.Defenestrate;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -221,5 +222,24 @@ class CroakingCounterpartTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
+    }
+
+    @Test
+    @CardUsed({Ornithopter.class})
+    @DisplayName("A copy of an artifact creature is still an artifact, since only its creature types change")
+    void artifactCreatureCopyStaysAnArtifact() {
+        Permanent thopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        harness.setHand(player1, List.of(new CroakingCounterpart()));
+        addCroakingCounterpartMana();
+
+        harness.castAndResolveSorcery(player1, 0, thopter.getId());
+
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst()
+                .orElseThrow();
+        assertThat(gqs.isArtifact(gd, token)).isTrue();
+        assertThat(gqs.isCreature(gd, token)).isTrue();
+        assertThat(token.getCard().getSubtypes()).containsExactly(CardSubtype.FROG);
     }
 }

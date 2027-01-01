@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -16,8 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOC", collectorNumber = "39")
 @CardRegistration(set = "HOC", collectorNumber = "79")
@@ -26,14 +23,11 @@ public class AndRilFlameOfTheWest extends Card {
     public AndRilFlameOfTheWest() {
         addStaticEffect(new StaticBoostEffect(3, 1, Subjects.attachedCreature()));
 
-        CreateTokenEffect spirits = new CreateTokenEffect(
-                CardType.CREATURE, 2, "Spirit", 1, 1, CardColor.WHITE, null,
-                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of(),
-                false, true, List.of(), List.of(), false, false, false, 0, Set.of());
-        CreateTokenEffect attackingSpirits = new CreateTokenEffect(
-                CardType.CREATURE, 2, "Spirit", 1, 1, CardColor.WHITE, null,
-                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of(),
-                true, false, List.of(), List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect spirits = CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                .withAmount(2).withKeywords(Keyword.FLYING).tapped();
+        CreateTokenEffect attackingSpirits =
+                CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT).withAmount(2)
+                        .withKeywords(Keyword.FLYING).tappedAndAttacking();
         addTrigger(Triggers.attacks(), new ConditionalReplacementEffect(
                 new EnchantedPermanentMatches(
                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),

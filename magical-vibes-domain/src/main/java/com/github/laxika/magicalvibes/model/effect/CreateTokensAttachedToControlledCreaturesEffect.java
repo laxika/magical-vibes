@@ -28,7 +28,7 @@ public record CreateTokensAttachedToControlledCreaturesEffect(
 
     @Override
     public CardType tokenType() {
-        return token.primaryType();
+        return token.profile().type();
     }
 
     @Override

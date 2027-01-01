@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "92")
 @CardRegistration(set = "FIN", collectorNumber = "583")
@@ -33,9 +32,8 @@ public class CircleOfPower extends Card {
                 new TriggeredAbility(Triggers.youCastSpell()
                                 .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                         DealDamageEffect.to(Subjects.eachOpponent(), 1)));
-        CreateTokenEffect wizardToken = new CreateTokenEffect(
-                1, "Wizard", 0, 1, CardColor.BLACK, List.of(CardSubtype.WIZARD),
-                Set.of(), Set.of(), tokenEffects);
+        CreateTokenEffect wizardToken = CreateTokenEffect.creature("Wizard", 0, 1, CardColor.BLACK, CardSubtype.WIZARD)
+                .withAbilities(tokenEffects);
 
         addSpellEffect(new DrawCardEffect(2));
         addSpellEffect(new LoseLifeEffect(2));

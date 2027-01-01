@@ -37,7 +37,7 @@ public class NylaShirshuSleuth extends Card {
                                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                         new ConditionalEffect(HappenedThisWay.exiled(), SequenceEffect.of(
                                 new LoseLifeEffect(manaValue, Subjects.you()),
-                                CreateTokenEffect.ofClueToken(manaValue).withInvestigate(false)))));
+                                CreateTokenEffect.ofClueToken(manaValue)))));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.controlsAtMost(0, new PermanentHasSubtypePredicate(CardSubtype.CLUE))),

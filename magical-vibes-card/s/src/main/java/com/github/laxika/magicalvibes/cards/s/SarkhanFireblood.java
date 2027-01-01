@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M19", collectorNumber = "154")
 @CardRegistration(set = "MB2", collectorNumber = "60")
@@ -38,8 +37,8 @@ public class SarkhanFireblood extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -7,
-                List.of(new CreateTokenEffect(4, "Dragon", 5, 5, CardColor.RED,
-                        List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON).withAmount(4)
+                        .withKeywords(Keyword.FLYING)),
                 "\u22127: Create four 5/5 red Dragon creature tokens with flying."
         ));
     }

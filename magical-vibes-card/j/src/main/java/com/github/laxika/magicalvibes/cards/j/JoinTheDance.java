@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "242")
 @CardRegistration(set = "INR", collectorNumber = "432")
@@ -19,8 +17,7 @@ public class JoinTheDance extends Card {
 
     public JoinTheDance() {
         // Create two 1/1 white Human creature tokens.
-        addSpellEffect(new CreateTokenEffect(2, "Human", 1, 1,
-                CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN).withAmount(2));
         // Flashback {3}{G}{W}
         addCastingOption(new FlashbackCast("{3}{G}{W}"));
     }

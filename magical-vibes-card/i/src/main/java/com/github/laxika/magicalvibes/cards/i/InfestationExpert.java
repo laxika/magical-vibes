@@ -8,15 +8,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "206")
 @CardRegistration(set = "DBL", collectorNumber = "473")
 public class InfestationExpert extends Card {
 
-    private static final CreateTokenEffect CREATE_INSECT = new CreateTokenEffect(
-            "Insect", 1, 1, CardColor.GREEN, List.of(CardSubtype.INSECT), Set.of(), Set.of());
+    private static final CreateTokenEffect CREATE_INSECT =
+            CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT);
 
     public InfestationExpert() {
         setBackFaceCard(new InfestedWerewolf());

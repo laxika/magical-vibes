@@ -13,15 +13,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "136")
 public class LeylineInvocation extends Card {
 
     public LeylineInvocation() {
-        addSpellEffect(new CreateTokenEffect(
-                "Fractal", 0, 0, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.BLUE), List.of(CardSubtype.FRACTAL)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL));
         addSpellEffect(new PutCountersEffect(Subjects.createdThisResolution(),
                 CounterType.PLUS_ONE_PLUS_ONE,
                 new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER)));

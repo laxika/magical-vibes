@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -18,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "200")
 public class MaestrosDiabolist extends Card {
@@ -31,9 +29,7 @@ public class MaestrosDiabolist extends Card {
                         Conditions.controlsAtMost(0, new PermanentAllOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.DEVIL),
                                 new PermanentIsTokenPredicate())))),
-                new CreateTokenEffect(
-                        CardType.CREATURE, 1, "Devil", 1, 1, CardColor.RED, null,
-                        List.of(CardSubtype.DEVIL), Set.of(), Set.of(), true, false,
-                        devilTokenEffects, List.of(), false, false, false, 0, Set.of()));
+                CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL)
+                        .withAbilities(devilTokenEffects).tappedAndAttacking());
     }
 }

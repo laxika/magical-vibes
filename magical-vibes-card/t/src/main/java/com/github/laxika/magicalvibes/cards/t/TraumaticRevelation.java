@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOM", collectorNumber = "127")
 public class TraumaticRevelation extends Card {
@@ -33,10 +32,7 @@ public class TraumaticRevelation extends Card {
                 List.of(new TransformSelfEffect()),
                 "{2}: Transform this token."
         );
-        return new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Incubator", 0, 0, null, null,
-                List.of(), Set.of(), Set.of(), false, false, List.of(), List.of(transform),
-                false, false, false, counters, Set.of()
-        );
+        return CreateTokenEffect.artifact("Incubator").withActivatedAbilities(List.of(transform))
+                .withPlusOnePlusOneCounters(counters);
     }
 }

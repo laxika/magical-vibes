@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "IKO", collectorNumber = "207")
 @CardRegistration(set = "SCD", collectorNumber = "243")
@@ -33,8 +32,8 @@ public class SkycatSovereign extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 false, "{2}{W}{U}",
-                List.of(new CreateTokenEffect("Cat Bird", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.CAT, CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Cat Bird", 1, 1, CardColor.WHITE, CardSubtype.CAT, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING)),
                 "{2}{W}{U}: Create a 1/1 white Cat Bird creature token with flying."
         ));
     }

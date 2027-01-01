@@ -18,9 +18,9 @@ import java.util.List;
 public class USAgentJohnWalker extends Card {
 
     public USAgentJohnWalker() {
-        CreateTokenEffect sturdyShield = CreateTokenEffect.ofArtifactToken(
-                1, "Sturdy Shield", List.of(CardSubtype.EQUIPMENT), List.of(new EquipActivatedAbility("{2}")))
-                .withTokenEffects(List.of(StaticAbility.of(new StaticBoostEffect(1, 2, Subjects.attachedCreature()))));
+        CreateTokenEffect sturdyShield = CreateTokenEffect.artifact("Sturdy Shield", CardSubtype.EQUIPMENT)
+                .withAbilities(List.of(StaticAbility.of(new StaticBoostEffect(1, 2, Subjects.attachedCreature()))))
+                .withActivatedAbilities(List.of(new EquipActivatedAbility("{2}")));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 sturdyShield, new AttachSourceEquipmentToTargetCreatureEffect(Subjects.createdThisResolution(), Subjects.source()));
     }

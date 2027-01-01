@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "229")
 public class GarrukVeiledButcher extends Card {
@@ -53,8 +52,8 @@ public class GarrukVeiledButcher extends Card {
                 List.of(
                         new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.eachPlayer()),
                         new ConditionalEffect(HappenedThisWay.toAPlayer(StepKind.SACRIFICE, PlayerRelation.SELF),
-                                new CreateTokenEffect("Beast", 4, 4, CardColor.GREEN,
-                                        List.of(CardSubtype.BEAST), Set.of(Keyword.TRAMPLE), Set.of()))),
+                                CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN, CardSubtype.BEAST)
+                                        .withKeywords(Keyword.TRAMPLE))),
                 "-2: Each player sacrifices a creature of their choice. If you sacrificed a creature this way, "
                         + "create a 4/4 green Beast creature token with trample."
         ));

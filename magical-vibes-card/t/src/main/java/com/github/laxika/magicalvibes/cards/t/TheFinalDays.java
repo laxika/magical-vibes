@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "101")
 public class TheFinalDays extends Card {
@@ -24,12 +22,11 @@ public class TheFinalDays extends Card {
         CardsInGraveyard creatureCards = new CardsInGraveyard(
                 new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER);
 
-        CreateTokenEffect normalTokens = new CreateTokenEffect(2, "Horror", 2, 2,
-                CardColor.BLACK, List.of(CardSubtype.HORROR), Set.of(), Set.of(), true);
-        CreateTokenEffect flashbackTokens = new CreateTokenEffect(
-                CardType.CREATURE, creatureCards, "Horror", 2, 2, CardColor.BLACK, null,
-                List.of(CardSubtype.HORROR), Set.of(), Set.of(), false, true,
-                List.of(), List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect normalTokens = CreateTokenEffect.creature("Horror", 2, 2, CardColor.BLACK, CardSubtype.HORROR)
+                .withAmount(2).tapped();
+        CreateTokenEffect flashbackTokens =
+                CreateTokenEffect.creature("Horror", 2, 2, CardColor.BLACK, CardSubtype.HORROR)
+                        .withAmount(creatureCards).tapped();
 
         addSpellEffect(new ConditionalReplacementEffect(
                 new CastFromZone(Zone.GRAVEYARD), normalTokens, flashbackTokens));

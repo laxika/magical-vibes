@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLZ", collectorNumber = "72")
 @CardRegistration(set = "SLZ", collectorNumber = "193")
@@ -20,14 +18,7 @@ public class Chatterstorm extends Card {
 
     public Chatterstorm() {
         // Create a 1/1 green Squirrel creature token.
-        addSpellEffect(new CreateTokenEffect(
-                "Squirrel",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.SQUIRREL),
-                Set.of(),
-                Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL));
 
         // Storm (When you cast this spell, copy it for each spell cast before it this turn.)
         addTrigger(Triggers.youCastThisSpell(), CopyTriggeringSpellEffect.storm());

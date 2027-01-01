@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZEN", collectorNumber = "178")
 @CardRegistration(set = "IMA", collectorNumber = "184")
@@ -30,8 +28,6 @@ public class RampagingBaloths extends Card {
     public RampagingBaloths() {
         // Landfall — Whenever a land you control enters, create a 4/4 green Beast creature token.
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Beast", 4, 4,
-                        CardColor.GREEN, List.of(CardSubtype.BEAST),
-                        Set.of(), Set.of()));
+                CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN, CardSubtype.BEAST));
     }
 }

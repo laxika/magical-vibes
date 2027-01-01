@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "134")
 public class HowlsquadHeavy extends Card {
@@ -32,16 +31,8 @@ public class HowlsquadHeavy extends Card {
                 Subjects.otherCreaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)));
 
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new CreateTokenEffect(
-                1,
-                "Goblin",
-                1,
-                1,
-                CardColor.RED,
-                null,
-                List.of(CardSubtype.GOBLIN),
-                Set.of(),
-                Set.of()),
+        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN),
                 ApplyRuleToPermanentEffect.untilEndOfCombat(
                         new MustAttackEffect(), Subjects.createdThisResolution()));
 

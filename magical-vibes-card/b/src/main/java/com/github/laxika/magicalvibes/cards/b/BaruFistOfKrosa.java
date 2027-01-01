@@ -56,14 +56,7 @@ public class BaruFistOfKrosa extends Card {
                         new DiscardCardTypeCost(
                                 new CardNamedPredicate("Baru, Fist of Krosa"),
                                 "Baru, Fist of Krosa"),
-                        new CreateTokenEffect(
-                                "Wurm",
-                                landsYouControl,
-                                landsYouControl,
-                                CardColor.GREEN,
-                                List.of(CardSubtype.WURM),
-                                Set.of(),
-                                Set.of())
+                        CreateTokenEffect.creature("Wurm", landsYouControl, CardColor.GREEN, CardSubtype.WURM)
                 ),
                 "Grandeur — Discard another card named Baru, Fist of Krosa: Create an X/X green Wurm creature token, "
                         + "where X is the number of lands you control."

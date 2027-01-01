@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "106")
 @CardRegistration(set = "TMT", collectorNumber = "271")
@@ -22,8 +21,7 @@ public class RavenousRobots extends Card {
 
     public RavenousRobots() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)),
-                new CreateTokenEffect("Robot", 1, 1, null,
-                        List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Robot", 1, 1, CardSubtype.ROBOT).withTypes(CardType.ARTIFACT));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

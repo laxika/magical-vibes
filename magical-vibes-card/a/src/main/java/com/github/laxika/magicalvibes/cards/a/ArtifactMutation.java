@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INV", collectorNumber = "231")
 @CardRegistration(set = "SLD", collectorNumber = "269")
@@ -23,6 +21,7 @@ public class ArtifactMutation extends Card {
         // Destroy target artifact. It can't be regenerated. Create X 1/1 green Saproling creature
         // tokens, where X is that artifact's mana value.
         target(TargetFilters.artifact()).addSpellEffect(new DestroyTargetPermanentEffect(true))
-                .addSpellEffect(new CreateTokenEffect(new TargetManaValue(), "Saproling", 1, 1, CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+                .addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                        .withAmount(new TargetManaValue()));
     }
 }

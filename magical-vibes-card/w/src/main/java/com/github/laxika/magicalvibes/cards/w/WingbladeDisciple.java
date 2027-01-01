@@ -8,15 +8,13 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "65")
 public class WingbladeDisciple extends Card {
 
     public WingbladeDisciple() {
         addTrigger(Triggers.youCastSpell().nthThisTurn(2),
-                new CreateTokenEffect("Bird", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING));
     }
 }

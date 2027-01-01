@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensAttackingEffect;
 
-import java.util.List;
 
 @CardRegistration(set = "TMT", collectorNumber = "12")
 @CardRegistration(set = "TMT", collectorNumber = "223")
@@ -19,12 +18,14 @@ public class TheLastRoninsTechnique extends Card {
     public TheLastRoninsTechnique() {
         addSneak("{1}{W}");
 
-        CreateTokenEffect regularTokens = new CreateTokenEffect(
-                3, "Ninja Turtle Spirit", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.NINJA, CardSubtype.TURTLE, CardSubtype.SPIRIT), false);
-        CreateTokenEffect attackingTokens = new CreateTokenEffect(
-                1, "Ninja Turtle Spirit", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.NINJA, CardSubtype.TURTLE, CardSubtype.SPIRIT), true);
+        CreateTokenEffect regularTokens =
+                CreateTokenEffect.creature("Ninja Turtle Spirit", 1, 1, CardColor.WHITE,
+                        CardSubtype.NINJA, CardSubtype.TURTLE, CardSubtype.SPIRIT)
+                        .withAmount(3);
+        CreateTokenEffect attackingTokens =
+                CreateTokenEffect.creature("Ninja Turtle Spirit", 1, 1, CardColor.WHITE,
+                        CardSubtype.NINJA, CardSubtype.TURTLE, CardSubtype.SPIRIT)
+                        .tappedAndAttacking();
 
         addSpellEffect(new ConditionalEffect(
                 new NotCondition(new CastForAlternateCost()), regularTokens));

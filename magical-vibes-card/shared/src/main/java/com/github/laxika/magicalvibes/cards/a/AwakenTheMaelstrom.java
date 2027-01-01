@@ -38,7 +38,7 @@ public class AwakenTheMaelstrom extends Card {
                 PutCardsOntoBattlefieldEffect.fromYourHand(new CardTypePredicate(CardType.ARTIFACT), "an artifact card"),
                 "Put an artifact card from your hand onto the battlefield?"));
         addSpellEffect(ChoosePermanentsEffect.exactly(1, Subjects.permanentsYouControl(), "a permanent you control to copy"));
-        addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE)));
+        addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.of(Subjects.thisWay(StepKind.CHOOSE)));
         addSpellEffect(new DistributeCountersAmongControlledCreaturesEffect(CounterType.PLUS_ONE_PLUS_ONE, 3));
         target(opponentPermanent).addSpellEffect(new DestroyTargetPermanentEffect());
     }

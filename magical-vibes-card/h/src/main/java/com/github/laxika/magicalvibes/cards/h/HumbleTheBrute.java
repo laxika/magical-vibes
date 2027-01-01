@@ -23,6 +23,6 @@ public class HumbleTheBrute extends Card {
                 )),
                 "Target must be a creature with power 4 or greater"
         )).addSpellEffect(new DestroyTargetPermanentEffect(false))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1));
+                .addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

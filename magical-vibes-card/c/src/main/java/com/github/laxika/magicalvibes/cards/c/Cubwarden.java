@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "IKO", collectorNumber = "7")
 public class Cubwarden extends Card {
@@ -25,7 +24,7 @@ public class Cubwarden extends Card {
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.HUMAN)))),
                 "Mutate requires a non-Human creature with the spell's owner")));
-        addTrigger(Triggers.mutates(), new CreateTokenEffect(
-                2, "Cat", 1, 1, CardColor.WHITE, List.of(CardSubtype.CAT), Set.of(Keyword.LIFELINK), Set.of()));
+        addTrigger(Triggers.mutates(), CreateTokenEffect.creature("Cat", 1, 1, CardColor.WHITE, CardSubtype.CAT)
+                .withAmount(2).withKeywords(Keyword.LIFELINK));
     }
 }

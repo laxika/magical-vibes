@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "152")
 public class LuxuriousLibation extends Card {
@@ -18,8 +17,8 @@ public class LuxuriousLibation extends Card {
     public LuxuriousLibation() {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(new XValue(), new XValue()));
-        addSpellEffect(new CreateTokenEffect(
-                "Citizen", 1, 1, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.CITIZEN));
     }
 }

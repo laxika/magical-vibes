@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "25")
 @CardRegistration(set = "MOC", collectorNumber = "112")
@@ -42,10 +41,6 @@ public class BlightTitan extends Card {
                 List.of(new TransformSelfEffect()),
                 "{2}: Transform this token."
         );
-        return new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Incubator", 0, 0, null, null,
-                List.of(), Set.of(), Set.of(), false, false, List.of(), List.of(transform),
-                false, false, false, 0, Set.of()
-        );
+        return CreateTokenEffect.artifact("Incubator").withActivatedAbilities(List.of(transform));
     }
 }

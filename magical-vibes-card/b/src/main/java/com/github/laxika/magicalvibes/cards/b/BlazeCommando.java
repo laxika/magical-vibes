@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DGM", collectorNumber = "56")
 public class BlazeCommando extends Card {
@@ -18,9 +17,9 @@ public class BlazeCommando extends Card {
         // "Whenever an instant or sorcery spell you control deals damage, create two 1/1 red and
         // white Soldier creature tokens with haste." Fires once per damage event regardless of how
         // many objects the spell damaged simultaneously.
-        addTrigger(Triggers.instantOrSorceryYouControlDealsDamage(), new CreateTokenEffect(
-                2, "Soldier", 1, 1,
-                CardColor.RED, Set.of(CardColor.RED, CardColor.WHITE),
-                List.of(CardSubtype.SOLDIER), Set.of(Keyword.HASTE), Set.of()));
+        addTrigger(Triggers.instantOrSorceryYouControlDealsDamage(),
+                CreateTokenEffect.creature("Soldier", 1, 1, List.of(CardColor.RED, CardColor.WHITE),
+                        CardSubtype.SOLDIER)
+                        .withAmount(2).withKeywords(Keyword.HASTE));
     }
 }

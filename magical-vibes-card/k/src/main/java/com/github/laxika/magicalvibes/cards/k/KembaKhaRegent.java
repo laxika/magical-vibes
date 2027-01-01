@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOM", collectorNumber = "12")
 @CardRegistration(set = "2XM", collectorNumber = "19")
@@ -23,15 +21,8 @@ public class KembaKhaRegent extends Card {
     public KembaKhaRegent() {
         // At the beginning of your upkeep, create a 2/2 white Cat creature token
         // for each Equipment attached to Kemba, Kha Regent.
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect(
-                new AttachmentsOnSource(false, true),
-                "Cat",
-                2,
-                2,
-                CardColor.WHITE,
-                List.of(CardSubtype.CAT),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Cat", 2, 2, CardColor.WHITE, CardSubtype.CAT)
+                        .withAmount(new AttachmentsOnSource(false, true)));
     }
 }

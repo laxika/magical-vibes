@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C18", collectorNumber = "28")
 public class VarchildBetrayerOfKjeldor extends Card {
@@ -32,9 +31,8 @@ public class VarchildBetrayerOfKjeldor extends Card {
         ));
 
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new CreateTokenEffect(
-                        new EventValue(), "Survivor", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.SURVIVOR), Set.of(), Set.of()).forController(Subjects.triggeringPlayer()));
+                CreateTokenEffect.creature("Survivor", 1, 1, CardColor.RED, CardSubtype.SURVIVOR)
+                        .withAmount(new EventValue()).forController(Subjects.triggeringPlayer()));
         addStaticEffect(new MatchingCreaturesCantBlockMatchingCreaturesEffect(
                 opposingSurvivors, new PermanentTruePredicate(),
                 "Survivors your opponents control can't block"));

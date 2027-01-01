@@ -6,14 +6,11 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "221")
 public class Sprout extends Card {
 
     public Sprout() {
-        addSpellEffect(new CreateTokenEffect(1, "Saproling", 1, 1,
-                CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING));
     }
 }

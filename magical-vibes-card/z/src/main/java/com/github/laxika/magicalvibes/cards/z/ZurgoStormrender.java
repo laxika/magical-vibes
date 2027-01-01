@@ -23,7 +23,7 @@ public class ZurgoStormrender extends Card {
 
     public ZurgoStormrender() {
         addTrigger(Triggers.attacks(),
-                new CreateTokenEffect(1, "Warrior", 1, 1, CardColor.RED, List.of(CardSubtype.WARRIOR), true),
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR).tappedAndAttacking(),
                 new SacrificeCreatedPermanentsAtEndStepEffect());
 
         PermanentAllOfPredicate attackingToken = new PermanentAllOfPredicate(List.of(

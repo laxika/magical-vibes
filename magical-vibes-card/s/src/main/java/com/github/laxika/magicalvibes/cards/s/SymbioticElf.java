@@ -8,23 +8,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONS", collectorNumber = "288")
 @CardRegistration(set = "TD2", collectorNumber = "59")
 public class SymbioticElf extends Card {
 
     public SymbioticElf() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                2,
-                "Insect",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.INSECT),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT).withAmount(2));
     }
 }

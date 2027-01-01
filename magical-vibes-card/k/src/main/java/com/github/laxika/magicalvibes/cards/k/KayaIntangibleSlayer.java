@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerMayScryEffect;
@@ -25,8 +26,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredica
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "205")
 public class KayaIntangibleSlayer extends Card {
@@ -55,9 +54,10 @@ public class KayaIntangibleSlayer extends Card {
                         // copied (ruling).
                         new ConditionalEffect(new NotCondition(HappenedThisWay.toA(StepKind.EXILE,
                                 new PermanentHasSubtypePredicate(CardSubtype.AURA))),
-                                new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.SPIRIT),
-                                        Set.of(CardType.CREATURE), 1, 1, Map.of(), false, false, false, false,
-                                        false, false, CardColor.WHITE, Set.of(Keyword.FLYING)))),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                        .except(CopyExceptions.stillA(CardType.CREATURE)
+                                        .alsoWithSubtypes(CardSubtype.SPIRIT).alsoWithBasePowerToughness(1, 1)
+                                        .alsoOfColor(CardColor.WHITE).alsoWithKeywords(Keyword.FLYING)))),
                 "−3: Exile target creature or enchantment. If it wasn't an Aura, create a token that's a copy of it, "
                         + "except it's a 1/1 white Spirit creature with flying in addition to its other types.",
                 new PermanentPredicateTargetFilter(

@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "216")
 public class DyadrineSynthesisAmalgam extends Card {
@@ -48,7 +47,6 @@ public class DyadrineSynthesisAmalgam extends Card {
     }
 
     private static CreateTokenEffect robotToken() {
-        return new CreateTokenEffect("Robot", 2, 2, null,
-                List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT));
+        return CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT).withTypes(CardType.ARTIFACT);
     }
 }

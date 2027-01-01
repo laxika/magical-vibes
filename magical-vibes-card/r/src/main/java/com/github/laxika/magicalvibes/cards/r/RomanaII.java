@@ -21,7 +21,7 @@ public class RomanaII extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}",
-                List.of(CreateTokenCopyOfTargetPermanentEffect.tappedTokenCopy()),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget().tapped()),
                 "{1}, {T}: Create a tapped token that's a copy of target token that entered this turn.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

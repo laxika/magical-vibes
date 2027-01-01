@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "159")
 public class GiantOpportunity extends Card {
@@ -34,12 +33,12 @@ public class GiantOpportunity extends Card {
     }
 
     private static CreateTokenEffect giantToken() {
-        return new CreateTokenEffect("Giant", 7, 7, CardColor.GREEN, List.of(CardSubtype.GIANT),
-                Set.of(), Set.of());
+        return CreateTokenEffect.creature("Giant", 7, 7, CardColor.GREEN, CardSubtype.GIANT);
     }
 
     private static CreateTokenEffect foodTokens() {
-        return CreateTokenEffect.ofArtifactToken(3, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD).withAmount(3)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

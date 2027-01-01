@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INV", collectorNumber = "209")
 @CardRegistration(set = "DMR", collectorNumber = "175")
@@ -19,9 +17,7 @@ public class SaprolingSymbiosis extends Card {
 
     public SaprolingSymbiosis() {
         addCastingOption(new FlashSurchargeCast(2));
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER),
-                "Saproling", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                .withAmount(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER)));
     }
 }

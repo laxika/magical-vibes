@@ -14,6 +14,6 @@ public class KnowledgeSeeker extends Card {
     public KnowledgeSeeker() {
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
-        addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1).withInvestigate(false));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
     }
 }

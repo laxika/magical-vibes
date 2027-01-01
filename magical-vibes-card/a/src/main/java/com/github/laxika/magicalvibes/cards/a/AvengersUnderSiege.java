@@ -17,15 +17,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "205")
 public class AvengersUnderSiege extends Card {
 
     public AvengersUnderSiege() {
         addTrigger(Triggers.chapter(1),
-                new CreateTokenEffect(2, "Villain", 2, 1, CardColor.BLACK,
-                        List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of()));
+                CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN).withAmount(2)
+                        .withKeywords(Keyword.MENACE));
 
         var nonVillainCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),

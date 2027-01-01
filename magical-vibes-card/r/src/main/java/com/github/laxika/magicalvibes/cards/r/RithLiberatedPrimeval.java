@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "214")
 public class RithLiberatedPrimeval extends Card {
@@ -34,7 +32,7 @@ public class RithLiberatedPrimeval extends Card {
                 UnlessPaysEffect.counterUnlessPays(2)), Subjects.otherPermanentsYouControl(), dragon));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new OpponentPermanentDealtExcessDamageThisTurn()),
-                new CreateTokenEffect("Dragon", 4, 4, CardColor.RED,
-                        List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Dragon", 4, 4, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING));
     }
 }

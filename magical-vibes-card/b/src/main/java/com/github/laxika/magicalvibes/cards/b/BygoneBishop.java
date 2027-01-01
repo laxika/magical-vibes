@@ -17,6 +17,6 @@ public class BygoneBishop extends Card {
         addTrigger(Triggers.youCastSpell()
                         .withFilter(new CardTypePredicate(CardType.CREATURE))
                         .withStackEntryFilter(new StackEntryMaxManaValuePredicate(3)),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

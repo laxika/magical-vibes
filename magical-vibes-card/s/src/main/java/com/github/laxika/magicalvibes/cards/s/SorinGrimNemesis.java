@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
@@ -48,11 +47,9 @@ public class SorinGrimNemesis extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -9,
-                List.of(new CreateTokenEffect(
-                        new HighestLifeTotalAmongPlayers(), "Vampire Knight", 1, 1,
-                        CardColor.BLACK, List.of(CardSubtype.VAMPIRE, CardSubtype.KNIGHT),
-                        Set.of(Keyword.LIFELINK), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Vampire Knight", 1, 1, CardColor.BLACK,
+                        CardSubtype.VAMPIRE, CardSubtype.KNIGHT)
+                        .withAmount(new HighestLifeTotalAmongPlayers()).withKeywords(Keyword.LIFELINK)),
                 "−9: Create a number of 1/1 black Vampire Knight creature tokens with lifelink equal to the highest life total among all players."
         ));
     }

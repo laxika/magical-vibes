@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "238")
 public class WranglerOfTheDamned extends Card {
@@ -22,7 +20,7 @@ public class WranglerOfTheDamned extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new NotCondition(Conditions.castSpellFromHandThisTurn())),
-                new CreateTokenEffect("Spirit", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Spirit", 2, 2, CardColor.WHITE, CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING));
     }
 }

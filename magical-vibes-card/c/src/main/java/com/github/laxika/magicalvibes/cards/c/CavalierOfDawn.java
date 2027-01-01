@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M20", collectorNumber = "10")
 @CardRegistration(set = "SPG", collectorNumber = "84")
@@ -26,8 +25,8 @@ public class CavalierOfDawn extends Card {
     public CavalierOfDawn() {
         target(TargetFilters.nonlandPermanent(), 0, 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), new DestroyTargetPermanentEffect(false,
-                        new CreateTokenEffect("Golem", 3, 3, null,
-                                List.of(CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT))));
+                        CreateTokenEffect.colorlessCreature("Golem", 3, 3, CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT)));
 
         addTrigger(Triggers.dies(ObjectRelation.THIS), new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
                 new CardAnyOfPredicate(List.of(

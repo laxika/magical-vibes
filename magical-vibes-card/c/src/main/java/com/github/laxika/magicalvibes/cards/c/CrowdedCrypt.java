@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
@@ -20,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MIC", collectorNumber = "17")
 @CardRegistration(set = "MIC", collectorNumber = "55")
@@ -38,26 +36,9 @@ public class CrowdedCrypt extends Card {
                 "{4}{B}{B}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                new CountersOnSource(CounterType.CORPSE),
-                                "Zombie",
-                                2,
-                                2,
-                                CardColor.BLACK,
-                                null,
-                                List.of(CardSubtype.ZOMBIE),
-                                Set.of(Keyword.DECAYED),
-                                Set.of(),
-                                false,
-                                false,
-                                List.of(StaticAbility.of(new CantBlockEffect())),
-                                List.of(),
-                                false,
-                                false,
-                                false,
-                                0,
-                                Set.of())),
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                                .withAmount(new CountersOnSource(CounterType.CORPSE)).withKeywords(Keyword.DECAYED)
+                                .withAbilities(List.of(StaticAbility.of(new CantBlockEffect())))),
                 "{4}{B}{B}, {T}, Sacrifice this artifact: Create a 2/2 black Zombie creature token with decayed for each corpse counter on this artifact."));
     }
 }

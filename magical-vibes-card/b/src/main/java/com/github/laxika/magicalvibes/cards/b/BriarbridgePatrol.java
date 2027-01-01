@@ -19,7 +19,7 @@ public class BriarbridgePatrol extends Card {
 
     public BriarbridgePatrol() {
         addTrigger(Triggers.dealsDamageToCreature().toOneOrMore(),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.permanentsSacrificedThisTurnAtLeast(3, new CardSubtypePredicate(CardSubtype.CLUE))),

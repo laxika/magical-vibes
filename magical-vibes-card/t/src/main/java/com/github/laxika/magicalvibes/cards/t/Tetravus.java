@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "4ED", collectorNumber = "350")
 @CardRegistration(set = "ATQ", collectorNumber = "71")
@@ -41,9 +40,9 @@ public class Tetravus extends Card {
         addStaticEffect(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3)));
 
         // 1/1 colorless Tetravite artifact creature token with flying and "This token can't be enchanted."
-        CreateTokenEffect tetravite = new CreateTokenEffect(1, "Tetravite", 1, 1, null,
-                List.of(CardSubtype.TETRAVITE), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT),
-                List.of(StaticAbility.of(new CantBeEnchantedByOtherAurasEffect())));
+        CreateTokenEffect tetravite = CreateTokenEffect.colorlessCreature("Tetravite", 1, 1, CardSubtype.TETRAVITE)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)
+                .withAbilities(List.of(StaticAbility.of(new CantBeEnchantedByOtherAurasEffect())));
 
         // "At the beginning of your upkeep, you may remove any number of +1/+1 counters from this
         //  creature. If you do, create that many 1/1 colorless Tetravite artifact creature tokens.

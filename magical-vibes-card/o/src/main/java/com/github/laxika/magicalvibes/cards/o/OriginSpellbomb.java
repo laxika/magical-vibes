@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOM", collectorNumber = "189")
 public class OriginSpellbomb extends Card {
@@ -23,9 +22,8 @@ public class OriginSpellbomb extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}",
-                List.of(new SacrificeSelfCost(), new CreateTokenEffect(
-                        "Myr", 1, 1, null,
-                        List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT))),
+                List.of(new SacrificeSelfCost(), CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.MYR)
+                        .withTypes(CardType.ARTIFACT)),
                 "{1}, {T}, Sacrifice Origin Spellbomb: Create a 1/1 colorless Myr artifact creature token."
         ));
 

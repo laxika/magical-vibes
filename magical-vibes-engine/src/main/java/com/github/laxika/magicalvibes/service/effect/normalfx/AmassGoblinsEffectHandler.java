@@ -33,7 +33,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -77,8 +76,10 @@ public class AmassGoblinsEffectHandler implements NormalEffectHandlerBean {
         PlayerSubject amasser = Subjects.player(playerId);
         List<CardEffect> steps = new ArrayList<>();
         if (!controlsArmy(gameData, playerId)) {
-            steps.add(new CreateTokenEffect(amass.subtype().getDisplayName() + " Army", 0, 0, CardColor.BLACK,
-                    List.of(amass.subtype(), CardSubtype.ARMY), Set.of(), Set.of()).forController(amasser));
+            steps.add(
+                    CreateTokenEffect.creature(amass.subtype().getDisplayName() + " Army", 0, 0, CardColor.BLACK, amass.subtype(),
+                            CardSubtype.ARMY)
+                            .forController(amasser));
         }
         steps.add(ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(amasser, ARMY_CREATURE),
                 "an Army you control").chosenBy(amasser));

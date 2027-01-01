@@ -12,6 +12,6 @@ public class CutthroatNegotiator extends Card {
 
     public CutthroatNegotiator() {
         addTrigger(Triggers.attacks(),
-                new ParleyEffect(CreateTokenEffect.ofTappedTreasureToken(1)));
+                new ParleyEffect(CreateTokenEffect.ofTreasureToken(1).tapped()));
     }
 }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -27,7 +28,8 @@ public class JaceMirrorMage extends Card {
         addStaticEffect(new KickerEffect("{2}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
-                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().notLegendary().withStartingLoyalty(1));
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().except(CopyExceptions.notLegendary()
+                        .alsoWithStartingLoyalty(1)));
 
         addActivatedAbility(new ActivatedAbility(
                 +1,

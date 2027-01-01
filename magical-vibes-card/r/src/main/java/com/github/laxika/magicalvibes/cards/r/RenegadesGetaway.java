@@ -9,15 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AER", collectorNumber = "69")
 public class RenegadesGetaway extends Card {
 
     public RenegadesGetaway() {
         addSpellEffect(new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.target()));
-        addSpellEffect(new CreateTokenEffect(1, "Servo", 1, 1, null,
-                List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT)));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                .withTypes(CardType.ARTIFACT));
     }
 }

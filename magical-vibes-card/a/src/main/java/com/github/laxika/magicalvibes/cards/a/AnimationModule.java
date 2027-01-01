@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.AddAnotherCounterOfChosenType
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "194")
 @CardRegistration(set = "KLR", collectorNumber = "220")
@@ -18,8 +17,8 @@ public class AnimationModule extends Card {
 
     public AnimationModule() {
         addTrigger(Triggers.plusOneCountersPutOnPermanentYouControl(),
-                UnlessPaysEffect.youMayPay("{1}", new CreateTokenEffect(1, "Servo", 1, 1, null,
-                                List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT))).withPrompt("Pay {1} to create a 1/1 colorless Servo artifact creature token?"));
+                UnlessPaysEffect.youMayPay("{1}", CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                        .withTypes(CardType.ARTIFACT)).withPrompt("Pay {1} to create a 1/1 colorless Servo artifact creature token?"));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

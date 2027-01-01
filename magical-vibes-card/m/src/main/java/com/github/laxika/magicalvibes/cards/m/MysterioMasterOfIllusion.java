@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "37")
 @CardRegistration(set = "SPM", collectorNumber = "253")
@@ -26,14 +25,14 @@ import java.util.Set;
 public class MysterioMasterOfIllusion extends Card {
 
     public MysterioMasterOfIllusion() {
-        CreateTokenEffect illusionVillain = new CreateTokenEffect(
-                new PermanentCount(
+        CreateTokenEffect illusionVillain =
+                CreateTokenEffect.creature("Illusion Villain", 3, 3, CardColor.BLUE,
+                        CardSubtype.ILLUSION, CardSubtype.VILLAIN)
+                        .withAmount(new PermanentCount(
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.VILLAIN),
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
-                        CountScope.CONTROLLER),
-                "Illusion Villain", 3, 3, CardColor.BLUE,
-                List.of(CardSubtype.ILLUSION, CardSubtype.VILLAIN), Set.of(), Set.of());
+                        CountScope.CONTROLLER));
         addTrigger(Triggers.enters(ObjectRelation.THIS), illusionVillain,
                 RegisterDelayedEventTriggerEffect.aboutWhenSourceLeaves(Subjects.createdThisResolution(),
                         new ExileTargetPermanentEffect(Subjects.triggeringAll())));

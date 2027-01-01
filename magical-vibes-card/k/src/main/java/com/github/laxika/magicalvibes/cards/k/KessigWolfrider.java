@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "165")
 @CardRegistration(set = "DBL", collectorNumber = "432")
@@ -21,8 +20,7 @@ public class KessigWolfrider extends Card {
                 "{2}{R}",
                 List.of(
                         new ExileCardsFromGraveyardCost(3, null),
-                        new CreateTokenEffect("Wolf", 3, 2, CardColor.RED,
-                                List.of(CardSubtype.WOLF), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Wolf", 3, 2, CardColor.RED, CardSubtype.WOLF)
                 ),
                 "{2}{R}, {T}, Exile three cards from your graveyard: Create a 3/2 red Wolf creature token."
         ));

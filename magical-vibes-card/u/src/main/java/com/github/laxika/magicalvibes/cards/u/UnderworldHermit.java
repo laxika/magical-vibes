@@ -10,17 +10,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "105")
 public class UnderworldHermit extends Card {
 
     public UnderworldHermit() {
         // When this creature enters, create Squirrels equal to your black devotion.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new Devotion(ManaColor.BLACK),
-                "Squirrel", 1, 1, CardColor.GREEN, List.of(CardSubtype.SQUIRREL),
-                Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)
+                        .withAmount(new Devotion(ManaColor.BLACK)));
     }
 }

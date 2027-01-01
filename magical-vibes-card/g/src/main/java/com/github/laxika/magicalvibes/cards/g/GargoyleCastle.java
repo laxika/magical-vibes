@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M10", collectorNumber = "225")
 @CardRegistration(set = "C14", collectorNumber = "297")
@@ -29,12 +28,8 @@ public class GargoyleCastle extends Card {
                 "{5}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                "Gargoyle", 3, 4, null,
-                                List.of(CardSubtype.GARGOYLE),
-                                Set.of(Keyword.FLYING),
-                                Set.of(CardType.ARTIFACT)
-                        )
+                        CreateTokenEffect.colorlessCreature("Gargoyle", 3, 4, CardSubtype.GARGOYLE)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)
                 ),
                 "{5}, {T}, Sacrifice this land: Create a 3/4 colorless Gargoyle artifact creature token with flying."
         ));

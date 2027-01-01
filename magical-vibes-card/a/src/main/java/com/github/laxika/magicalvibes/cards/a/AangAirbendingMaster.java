@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLE", collectorNumber = "74")
 @CardRegistration(set = "TLE", collectorNumber = "171")
@@ -40,8 +39,8 @@ public class AangAirbendingMaster extends Card {
                 TriggerOptions.ONE_OR_MORE,
                 new ExperienceCountersEffect(1));
 
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect(
-                new ControllerExperienceCounters(), "Ally", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.ALLY), Set.of(), Set.of()));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY)
+                        .withAmount(new ControllerExperienceCounters()));
     }
 }

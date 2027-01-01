@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceEquipCostEffect;
@@ -31,8 +32,8 @@ public class FirionWildRoseWarrior extends Card {
                                 Triggers.EQUIPMENT,
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                         ObjectRelation.YOU_CONTROL),
-                CreateTokenCopyOfTargetPermanentEffect.withAdditionalEffects(
-                        true, List.of(StaticAbility.of(List.of(ReduceEquipCostEffect.ofThisEquipmentOnly(2)))))
-                        .ofTriggeringPermanent());
+                CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent()
+                        .except(CopyExceptions.withAbilities(StaticAbility.of(List.of(ReduceEquipCostEffect.ofThisEquipmentOnly(2)))))
+                        .sacrificedAtNextUpkeep());
     }
 }

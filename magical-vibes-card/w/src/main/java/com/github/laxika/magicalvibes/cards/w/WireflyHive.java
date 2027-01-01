@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DST", collectorNumber = "161")
 public class WireflyHive extends Card {
@@ -22,8 +21,8 @@ public class WireflyHive extends Card {
                 true,
                 "{3}",
                 List.of(new FlipCoinWinEffect(
-                        new CreateTokenEffect("Wirefly", 2, 2, null,
-                                List.of(CardSubtype.INSECT), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)),
+                        CreateTokenEffect.colorlessCreature("Wirefly", 2, 2, CardSubtype.INSECT)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING),
                         DestroyTargetPermanentEffect.all(new PermanentNamedPredicate("Wirefly"))
                 )),
                 "{3}, {T}: Flip a coin. If you win the flip, create a 2/2 colorless Insect artifact creature token "

@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 public class FoulRebirth extends Card {
 
@@ -26,15 +25,9 @@ public class FoulRebirth extends Card {
                 new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.DEMON))));
         addSpellEffect(SequenceEffect.of(
                 new SacrificePermanentsEffect(1, nonDemonCreature, Subjects.you()),
-                new ConditionalEffect(HappenedThisWay.sacrificed(), new CreateTokenEffect(
-                        1,
-                        "Vampire Demon",
-                        4,
-                        3,
-                        CardColor.WHITE,
-                        Set.of(CardColor.WHITE, CardColor.BLACK),
-                        List.of(CardSubtype.VAMPIRE, CardSubtype.DEMON),
-                        Set.of(Keyword.FLYING),
-                        Set.of()))));
+                new ConditionalEffect(HappenedThisWay.sacrificed(),
+                        CreateTokenEffect.creature("Vampire Demon", 4, 3, List.of(CardColor.WHITE, CardColor.BLACK),
+                                CardSubtype.VAMPIRE, CardSubtype.DEMON)
+                                .withKeywords(Keyword.FLYING))));
     }
 }

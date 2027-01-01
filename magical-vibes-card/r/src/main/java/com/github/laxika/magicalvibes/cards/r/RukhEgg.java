@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedCreateTokenEff
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "9ED", collectorNumber = "214")
 @CardRegistration(set = "8ED", collectorNumber = "216")
@@ -22,7 +20,7 @@ public class RukhEgg extends Card {
         // When this creature dies, create a 4/4 red Bird creature token with flying
         // at the beginning of the next end step.
         addTrigger(Triggers.dies(ObjectRelation.THIS), new RegisterDelayedCreateTokenEffect(
-                new CreateTokenEffect("Bird", 4, 4, CardColor.RED,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())));
+                CreateTokenEffect.creature("Bird", 4, 4, CardColor.RED, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING)));
     }
 }

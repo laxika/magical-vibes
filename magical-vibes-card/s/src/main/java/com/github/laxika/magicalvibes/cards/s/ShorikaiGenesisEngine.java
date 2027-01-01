@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PowerBoostForCrewAndSaddleEffect;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "SLD", collectorNumber = "1880")
@@ -28,16 +27,8 @@ public class ShorikaiGenesisEngine extends Card {
                 List.of(
                         new DrawCardEffect(2),
                         new DiscardEffect(1, Subjects.you()),
-                        new CreateTokenEffect(
-                                1,
-                                "Pilot",
-                                1,
-                                1,
-                                null,
-                                List.of(CardSubtype.PILOT),
-                                Set.of(),
-                                Set.of(),
-                                List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2, true))))),
+                        CreateTokenEffect.colorlessCreature("Pilot", 1, 1, CardSubtype.PILOT)
+                                .withAbilities(List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2, true))))),
                 "{1}, {T}: Draw two cards, then discard a card. Create a 1/1 colorless Pilot creature token "
                         + "with \"This token crews Vehicles as though its power were 2 greater.\""
         ));

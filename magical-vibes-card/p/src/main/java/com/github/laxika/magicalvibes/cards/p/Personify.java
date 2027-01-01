@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "28")
 @CardRegistration(set = "ECL", collectorNumber = "402")
@@ -18,9 +16,7 @@ public class Personify extends Card {
     public Personify() {
         target(TargetFilters.creatureYouControl())
                 .addSpellEffect(FlickerEffect.flickerTarget())
-                .addSpellEffect(new CreateTokenEffect(
-                        "Shapeshifter", 1, 1, null,
-                        List.of(CardSubtype.SHAPESHIFTER),
-                        Set.of(Keyword.CHANGELING), Set.of()));
+                .addSpellEffect(CreateTokenEffect.colorlessCreature("Shapeshifter", 1, 1, CardSubtype.SHAPESHIFTER)
+                        .withKeywords(Keyword.CHANGELING));
     }
 }

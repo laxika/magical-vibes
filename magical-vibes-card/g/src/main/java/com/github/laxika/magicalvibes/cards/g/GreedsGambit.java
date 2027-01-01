@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "BIG", collectorNumber = "8")
@@ -29,8 +28,8 @@ public class GreedsGambit extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new DrawCardEffect(3),
                 new GainLifeEffect(6),
-                new CreateTokenEffect(3, "Bat", 2, 1, CardColor.BLACK,
-                        List.of(CardSubtype.BAT), Set.of(Keyword.FLYING), Set.of())));
+                CreateTokenEffect.creature("Bat", 2, 1, CardColor.BLACK, CardSubtype.BAT).withAmount(3)
+                        .withKeywords(Keyword.FLYING)));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
                 new DiscardEffect(1, Subjects.you()),

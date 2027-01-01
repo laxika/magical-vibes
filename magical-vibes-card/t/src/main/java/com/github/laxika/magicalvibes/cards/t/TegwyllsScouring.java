@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOC", collectorNumber = "16")
 @CardRegistration(set = "WOC", collectorNumber = "52")
@@ -28,7 +27,8 @@ public class TegwyllsScouring extends Card {
                         .withDescription("creatures with flying")), null, true));
 
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
-        addSpellEffect(new CreateTokenEffect(3, "Faerie Rogue", 1, 1, CardColor.BLACK,
-                List.of(CardSubtype.FAERIE, CardSubtype.ROGUE), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Faerie Rogue", 1, 1, CardColor.BLACK, CardSubtype.FAERIE, CardSubtype.ROGUE)
+                        .withAmount(3).withKeywords(Keyword.FLYING));
     }
 }

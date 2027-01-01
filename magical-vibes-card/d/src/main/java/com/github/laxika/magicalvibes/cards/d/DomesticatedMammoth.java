@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOr
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MB1", collectorNumber = "72")
 public class DomesticatedMammoth extends Card {
@@ -22,26 +21,9 @@ public class DomesticatedMammoth extends Card {
     }
 
     private static CreateTokenEffect pacifismToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Pacifism",
-                0,
-                0,
-                CardColor.WHITE,
-                Set.of(),
-                List.of(CardSubtype.AURA),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(StaticAbility.of(new EnchantedCreatureCantAttackOrBlockEffect())),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of())
-                .withTokenTargetFilter(TargetFilters.creature());
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Pacifism", List.of(CardColor.WHITE),
+                CardSubtype.AURA)
+                .withAbilities(List.of(StaticAbility.of(new EnchantedCreatureCantAttackOrBlockEffect())))
+                .enchanting(TargetFilters.creature());
     }
 }

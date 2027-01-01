@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMP", collectorNumber = "237")
 public class MongrelPack extends Card {
@@ -21,6 +19,6 @@ public class MongrelPack extends Card {
         // The condition reads the current step as the creature dies.
         addTrigger(Triggers.dies(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withEventCondition(new DuringCombat()),
-                new CreateTokenEffect(4, "Dog", 1, 1, CardColor.GREEN, List.of(CardSubtype.DOG), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Dog", 1, 1, CardColor.GREEN, CardSubtype.DOG).withAmount(4));
     }
 }

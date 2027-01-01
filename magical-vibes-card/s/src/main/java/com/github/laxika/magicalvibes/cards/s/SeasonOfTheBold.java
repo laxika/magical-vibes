@@ -20,7 +20,7 @@ public class SeasonOfTheBold extends Card {
     public SeasonOfTheBold() {
         addSpellEffect(ChooseOneEffect.budgetedModes(List.of(
                 new ChooseOneEffect.ChooseOneOption("Create a tapped Treasure token",
-                        CreateTokenEffect.ofTreasureToken(1, true)),
+                        CreateTokenEffect.ofTreasureToken(1).tapped()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile the top two cards of your library. Until the end of your next turn, you may play them.",
                         new ExileTopCardMayPlayThisTurnEffect(2, false).until(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)),

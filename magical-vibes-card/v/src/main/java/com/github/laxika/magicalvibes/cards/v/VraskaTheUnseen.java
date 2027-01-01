@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 
 @CardRegistration(set = "RTR", collectorNumber = "208")
@@ -48,13 +47,10 @@ public class VraskaTheUnseen extends Card {
                 )
         ));
 
-        CreateTokenEffect assassin = new CreateTokenEffect(
-                3, "Assassin", 1, 1,
-                CardColor.BLACK, List.of(CardSubtype.ASSASSIN),
-                Set.of(), Set.of(),
-                List.of(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                        new ControllerLosesGameEffect(Subjects.triggeringPlayer())))
-        );
+        CreateTokenEffect assassin = CreateTokenEffect.creature("Assassin", 1, 1, CardColor.BLACK, CardSubtype.ASSASSIN)
+                .withAmount(3)
+                .withAbilities(List.of(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
+                        new ControllerLosesGameEffect(Subjects.triggeringPlayer()))));
         addActivatedAbility(new ActivatedAbility(
                 -7,
                 List.of(assassin),

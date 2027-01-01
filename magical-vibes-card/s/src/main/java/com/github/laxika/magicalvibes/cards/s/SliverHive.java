@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M15", collectorNumber = "247")
 @CardRegistration(set = "SLD", collectorNumber = "668")
@@ -33,8 +32,7 @@ public class SliverHive extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{5}",
-                List.of(new CreateTokenEffect("Sliver", 1, 1, null,
-                        List.of(CardSubtype.SLIVER), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.colorlessCreature("Sliver", 1, 1, CardSubtype.SLIVER)),
                 "{5}, {T}: Create a 1/1 colorless Sliver creature token. Activate only if you control a Sliver.",
                 CardSubtype.SLIVER,
                 1

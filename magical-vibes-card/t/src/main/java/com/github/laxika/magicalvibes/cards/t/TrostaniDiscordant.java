@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "208")
 @CardRegistration(set = "SCD", collectorNumber = "253")
@@ -23,8 +21,9 @@ public class TrostaniDiscordant extends Card {
 
     public TrostaniDiscordant() {
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl()));
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(2, "Soldier", 1, 1,
-                CardColor.WHITE, List.of(CardSubtype.SOLDIER), Set.of(Keyword.LIFELINK), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER).withAmount(2)
+                        .withKeywords(Keyword.LIFELINK));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 new EachPlayerGainsControlOfOwnedPermanentsMatchingEffect(
                         new PermanentIsCreaturePredicate()));

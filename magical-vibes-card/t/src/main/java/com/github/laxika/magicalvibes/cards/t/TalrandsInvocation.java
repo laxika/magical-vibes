@@ -4,12 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M13", collectorNumber = "73")
 @CardRegistration(set = "GN3", collectorNumber = "41")
@@ -18,10 +15,7 @@ public class TalrandsInvocation extends Card {
 
     public TalrandsInvocation() {
         // Create two 2/2 blue Drake creature tokens with flying.
-        addSpellEffect(new CreateTokenEffect(2, "Drake", 2, 2,
-                CardColor.BLUE,
-                List.of(CardSubtype.DRAKE),
-                Set.of(Keyword.FLYING),
-                Set.<CardType>of()));
+        addSpellEffect(CreateTokenEffect.creature("Drake", 2, 2, CardColor.BLUE, CardSubtype.DRAKE).withAmount(2)
+                .withKeywords(Keyword.FLYING));
     }
 }

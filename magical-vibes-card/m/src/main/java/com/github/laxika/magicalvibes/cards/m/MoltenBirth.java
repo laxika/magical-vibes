@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M14", collectorNumber = "147")
 @CardRegistration(set = "UMA", collectorNumber = "140")
@@ -17,8 +15,8 @@ public class MoltenBirth extends Card {
 
     public MoltenBirth() {
         // Create two 1/1 red Elemental creature tokens, ...
-        addSpellEffect(new CreateTokenEffect(2, "Elemental", 1, 1, CardColor.RED,
-                List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Elemental", 1, 1, CardColor.RED, CardSubtype.ELEMENTAL)
+                .withAmount(2));
         // ... then flip a coin. If you win the flip, return Molten Birth to its owner's hand.
         addSpellEffect(new FlipCoinWinEffect(ReturnToHandEffect.selfSpell()));
     }

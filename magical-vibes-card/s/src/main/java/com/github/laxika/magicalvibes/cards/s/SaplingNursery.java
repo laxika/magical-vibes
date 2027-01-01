@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "192")
 @CardRegistration(set = "ECL", collectorNumber = "328")
@@ -30,8 +29,8 @@ public class SaplingNursery extends Card {
                 new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.FOREST), CountScope.CONTROLLER)));
 
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Treefolk", 3, 4, CardColor.GREEN,
-                        List.of(CardSubtype.TREEFOLK), Set.of(Keyword.REACH), Set.of()));
+                CreateTokenEffect.creature("Treefolk", 3, 4, CardColor.GREEN, CardSubtype.TREEFOLK)
+                        .withKeywords(Keyword.REACH));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

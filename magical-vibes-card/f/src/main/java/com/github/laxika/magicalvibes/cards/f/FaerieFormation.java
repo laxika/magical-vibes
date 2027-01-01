@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOC", collectorNumber = "91")
 @CardRegistration(set = "ELD", collectorNumber = "316")
@@ -22,9 +21,8 @@ public class FaerieFormation extends Card {
                 false,
                 "{3}{U}",
                 List.of(
-                        new CreateTokenEffect(
-                                "Faerie", 1, 1, CardColor.BLUE,
-                                List.of(CardSubtype.FAERIE), Set.of(Keyword.FLYING), Set.of()),
+                        CreateTokenEffect.creature("Faerie", 1, 1, CardColor.BLUE, CardSubtype.FAERIE)
+                                .withKeywords(Keyword.FLYING),
                         new DrawCardEffect()),
                 "{3}{U}: Create a 1/1 blue Faerie creature token with flying. Draw a card."
         ));

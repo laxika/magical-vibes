@@ -30,7 +30,7 @@ public class TawnosSolemnSurvivor extends Card {
                 true,
                 "{2}",
                 List.of(
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         new MillEffect(2, Subjects.you())
                 ),
                 "{2}, {T}: Create a token that's a copy of up to one target artifact token you control. Mill two cards.",

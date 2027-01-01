@@ -32,8 +32,7 @@ public class CreakwoodLiege extends Card {
 
         // At the beginning of your upkeep, you may create a 1/1 black and green Worm creature token.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(
-                new CreateTokenEffect("Worm", 1, 1, CardColor.BLACK,
-                        Set.of(CardColor.BLACK, CardColor.GREEN), List.of(CardSubtype.WORM)),
+                CreateTokenEffect.creature("Worm", 1, 1, List.of(CardColor.BLACK, CardColor.GREEN), CardSubtype.WORM),
                 "Create a 1/1 black and green Worm creature token?"));
     }
 }

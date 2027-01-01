@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
@@ -15,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 
@@ -35,21 +33,8 @@ public class SengirNosferatu extends Card {
     }
 
     private static CreateTokenEffect batToken() {
-        return new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Bat",
-                1,
-                2,
-                CardColor.BLACK,
-                null,
-                List.of(CardSubtype.BAT),
-                Set.of(Keyword.FLYING),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.creature("Bat", 1, 2, CardColor.BLACK, CardSubtype.BAT).withKeywords(Keyword.FLYING)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         false,
                         "{1}{B}",
                         List.of(new SacrificeSelfCost(),
@@ -59,12 +44,6 @@ public class SengirNosferatu extends Card {
                                 new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))),
                         "{1}{B}, Sacrifice this token: Return an exiled card named Sengir Nosferatu "
                                 + "to the battlefield under its owner's control."
-                )),
-                false,
-                false,
-                false,
-                0,
-                Set.of()
-        );
+                )));
     }
 }

@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "BLB", collectorNumber = "230")
@@ -56,25 +55,7 @@ public class RalCracklingWit extends Card {
     }
 
     private CreateTokenEffect createOtterToken() {
-        return new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Otter",
-                1,
-                1,
-                CardColor.BLUE,
-                Set.of(CardColor.BLUE, CardColor.RED),
-                List.of(CardSubtype.OTTER),
-                Set.of(Keyword.PROWESS),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of());
+        return CreateTokenEffect.creature("Otter", 1, 1, List.of(CardColor.BLUE, CardColor.RED), CardSubtype.OTTER)
+                .withKeywords(Keyword.PROWESS);
     }
 }

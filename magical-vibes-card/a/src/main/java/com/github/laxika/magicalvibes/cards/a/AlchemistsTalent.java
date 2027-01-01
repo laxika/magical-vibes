@@ -28,7 +28,7 @@ import java.util.List;
 public class AlchemistsTalent extends Card {
 
     public AlchemistsTalent() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofTappedTreasureToken(2));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofTreasureToken(2).tapped());
 
         ActivatedAbility treasureManaAbility = new ActivatedAbility(
                 true,

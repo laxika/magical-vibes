@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "165")
 public class HerdBaloth extends Card {
@@ -19,8 +17,7 @@ public class HerdBaloth extends Card {
         // Beast creature token.
         addTrigger(Triggers.plusOneCountersPutOnThis(),
                 new MayEffect(
-                        new CreateTokenEffect("Beast", 4, 4, CardColor.GREEN,
-                                List.of(CardSubtype.BEAST), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN, CardSubtype.BEAST),
                         "Create a 4/4 green Beast creature token?"));
     }
 }

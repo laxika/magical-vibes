@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "221")
 @CardRegistration(set = "KHM", collectorNumber = "326")
@@ -34,9 +33,8 @@ public class KomaCosmosSerpent extends Card {
         addStaticEffect(new CantBeCounteredEffect());
 
         // At the beginning of each upkeep, create a 3/3 blue Serpent creature token named Koma's Coil.
-        addTrigger(Triggers.upkeep(ActivePlayer.ANY), new CreateTokenEffect(
-                "Koma's Coil", 3, 3, CardColor.BLUE,
-                List.of(CardSubtype.SERPENT), Set.of(), Set.of()));
+        addTrigger(Triggers.upkeep(ActivePlayer.ANY),
+                CreateTokenEffect.creature("Koma's Coil", 3, 3, CardColor.BLUE, CardSubtype.SERPENT));
 
         // Sacrifice another Serpent: Choose one — tap target permanent and lock its activated
         // abilities for the turn, or grant Koma indestructible until end of turn.

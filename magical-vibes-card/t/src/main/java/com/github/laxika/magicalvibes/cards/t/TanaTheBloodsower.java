@@ -8,15 +8,13 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C16", collectorNumber = "45")
 public class TanaTheBloodsower extends Card {
 
     public TanaTheBloodsower() {
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new CreateTokenEffect(
-                new EventValue(), "Saproling", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
+        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                        .withAmount(new EventValue()));
     }
 }

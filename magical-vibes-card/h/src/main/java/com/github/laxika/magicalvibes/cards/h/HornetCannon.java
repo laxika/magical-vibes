@@ -11,18 +11,14 @@ import com.github.laxika.magicalvibes.model.effect.ScheduleCreatedPermanentsEffe
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STH", collectorNumber = "136")
 @CardRegistration(set = "DDE", collectorNumber = "28")
 public class HornetCannon extends Card {
 
     public HornetCannon() {
-        CreateTokenEffect hornetToken = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Hornet", 1, 1,
-                null, null, List.of(CardSubtype.INSECT),
-                Set.of(Keyword.FLYING, Keyword.HASTE), Set.of(CardType.ARTIFACT),
-                false, false, List.of(), List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect hornetToken = CreateTokenEffect.colorlessCreature("Hornet", 1, 1, CardSubtype.INSECT)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING, Keyword.HASTE);
 
         addActivatedAbility(new ActivatedAbility(
                 true, "{3}", List.of(hornetToken,

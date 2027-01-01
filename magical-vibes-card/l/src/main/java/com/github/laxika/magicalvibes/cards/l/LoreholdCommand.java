@@ -44,8 +44,8 @@ public class LoreholdCommand extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 3/2 red and white Spirit creature token",
-                        new CreateTokenEffect("Spirit", 3, 2, CardColor.RED,
-                                Set.of(CardColor.RED, CardColor.WHITE), List.of(CardSubtype.SPIRIT))),
+                        CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE),
+                                CardSubtype.SPIRIT)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Creatures you control get +1/+0 and gain indestructible and haste until end of turn",
                         List.of(

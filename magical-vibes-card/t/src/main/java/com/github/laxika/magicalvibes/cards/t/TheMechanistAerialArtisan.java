@@ -27,7 +27,7 @@ public class TheMechanistAerialArtisan extends Card {
 
     public TheMechanistAerialArtisan() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                CreateTokenEffect.ofClueToken(1).withInvestigate(false));
+                CreateTokenEffect.ofClueToken(1));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

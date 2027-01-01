@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "WHO", collectorNumber = "129")
 @CardRegistration(set = "WHO", collectorNumber = "416")
@@ -25,9 +24,8 @@ public class FrostFairLureFish extends Card {
 
     public FrostFairLureFish() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(
-                2, "Fish", 1, 1, CardColor.BLUE, List.of(CardSubtype.FISH), false),
-                CreateTokenEffect.ofTreasureToken(2, true));
+                CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH).withAmount(2),
+                CreateTokenEffect.ofTreasureToken(2).tapped());
 
         PermanentHasSubtypePredicate fish = new PermanentHasSubtypePredicate(CardSubtype.FISH);
         addStaticEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl(), fish));

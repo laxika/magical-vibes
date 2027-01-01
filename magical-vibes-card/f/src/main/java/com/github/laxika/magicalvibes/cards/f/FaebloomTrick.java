@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "38")
 public class FaebloomTrick extends Card {
@@ -25,8 +24,8 @@ public class FaebloomTrick extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())));
         addSpellEffect(new CreateTokenThenEffect(
-                new CreateTokenEffect(2, "Faerie", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.FAERIE), Set.of(Keyword.FLYING), Set.of()),
+                CreateTokenEffect.creature("Faerie", 1, 1, CardColor.BLUE, CardSubtype.FAERIE).withAmount(2)
+                        .withKeywords(Keyword.FLYING),
                 new TapPermanentsEffect(Subjects.target(), opponentCreature)));
     }
 }

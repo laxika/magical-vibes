@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "127")
 public class ChurningReservoir extends Card {
@@ -42,9 +41,8 @@ public class ChurningReservoir extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                List.of(new CreateTokenEffect(
-                        "Phyrexian Goblin", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.PHYREXIAN, CardSubtype.GOBLIN), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Phyrexian Goblin", 1, 1, CardColor.RED,
+                        CardSubtype.PHYREXIAN, CardSubtype.GOBLIN)),
                 "{2}, {T}: Create a 1/1 red Phyrexian Goblin creature token. Activate only if an oil counter was removed from a permanent you controlled this turn or a permanent with an oil counter on it was put into a graveyard this turn."
         ).withActivationCondition(
                 new OilCounterEventThisTurn(),

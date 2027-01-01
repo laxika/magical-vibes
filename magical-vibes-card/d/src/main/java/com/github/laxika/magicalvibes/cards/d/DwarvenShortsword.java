@@ -13,16 +13,13 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "10")
 public class DwarvenShortsword extends Card {
 
     public DwarvenShortsword() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new CreateTokenEffect("Dwarf", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.DWARF), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Dwarf", 2, 2, CardColor.RED, CardSubtype.DWARF),
                 AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source())));
         addStaticEffect(new StaticBoostEffect(1, 2, Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{2}"));

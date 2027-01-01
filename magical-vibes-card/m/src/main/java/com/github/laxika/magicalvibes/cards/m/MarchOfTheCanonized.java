@@ -15,22 +15,20 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCC", collectorNumber = "41")
 @CardRegistration(set = "LCC", collectorNumber = "73")
 public class MarchOfTheCanonized extends Card {
 
     public MarchOfTheCanonized() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new XValue(), "Vampire", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.VAMPIRE), Set.of(Keyword.LIFELINK), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Vampire", 1, 1, CardColor.WHITE, CardSubtype.VAMPIRE)
+                        .withAmount(new XValue()).withKeywords(Keyword.LIFELINK));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.devotionAtLeast(7, ManaColor.WHITE, ManaColor.BLACK)),
-                new CreateTokenEffect(1, "Vampire Demon", 4, 3, CardColor.WHITE,
-                        Set.of(CardColor.WHITE, CardColor.BLACK),
-                        List.of(CardSubtype.VAMPIRE, CardSubtype.DEMON),
-                        Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Vampire Demon", 4, 3, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.VAMPIRE, CardSubtype.DEMON)
+                        .withKeywords(Keyword.FLYING));
     }
 }

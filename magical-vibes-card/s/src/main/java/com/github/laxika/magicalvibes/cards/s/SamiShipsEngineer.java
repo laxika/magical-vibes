@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "225")
 public class SamiShipsEngineer extends Card {
@@ -25,7 +24,7 @@ public class SamiShipsEngineer extends Card {
                         Conditions.controlsAtLeast(2, new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentIsTappedPredicate())))),
-                new CreateTokenEffect(1, "Robot", 2, 2, null,
-                        List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT), true));
+                CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT).withTypes(CardType.ARTIFACT)
+                        .tapped());
     }
 }

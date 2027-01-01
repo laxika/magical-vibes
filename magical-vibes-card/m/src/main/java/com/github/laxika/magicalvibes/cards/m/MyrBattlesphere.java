@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOM", collectorNumber = "180")
 @CardRegistration(set = "DDU", collectorNumber = "57")
@@ -43,8 +42,9 @@ public class MyrBattlesphere extends Card {
 
     public MyrBattlesphere() {
         // When this creature enters, create four 1/1 colorless Myr artifact creature tokens.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                4, "Myr", 1, 1, null, List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.MYR).withAmount(4)
+                        .withTypes(CardType.ARTIFACT));
 
         // Whenever this creature attacks, you may tap X untapped Myr you control.
         // If you do, this creature gets +X/+0 until end of turn and deals X damage

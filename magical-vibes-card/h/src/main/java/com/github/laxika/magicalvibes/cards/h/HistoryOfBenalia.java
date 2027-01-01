@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * History of Benalia — {1}{W}{W} Enchantment — Saga
@@ -26,18 +24,12 @@ public class HistoryOfBenalia extends Card {
 
     public HistoryOfBenalia() {
         // Chapter I: Create a 2/2 white Knight creature token with vigilance
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                1, "Knight", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.KNIGHT),
-                Set.of(Keyword.VIGILANCE), Set.of()
-        ));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                .withKeywords(Keyword.VIGILANCE));
 
         // Chapter II: Same as chapter I
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                1, "Knight", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.KNIGHT),
-                Set.of(Keyword.VIGILANCE), Set.of()
-        ));
+        addTrigger(Triggers.chapter(2), CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                .withKeywords(Keyword.VIGILANCE));
 
         // Chapter III: Knights you control get +2/+1 until end of turn
         addTrigger(Triggers.chapter(3), BoostEffect.permanentsYouControl(

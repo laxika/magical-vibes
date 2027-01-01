@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "81")
 public class UnwillingVessel extends Card {
@@ -23,8 +22,9 @@ public class UnwillingVessel extends Card {
         addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), possessionCounter);
 
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect("Spirit",
-                new CountersOnTriggeringPermanent(), new CountersOnTriggeringPermanent(),
-                CardColor.BLUE, List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spirit", new CountersOnTriggeringPermanent(), CardColor.BLUE,
+                        CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING));
     }
 }

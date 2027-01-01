@@ -20,15 +20,14 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "170")
 public class TheFirstIroanGames extends Card {
 
     public TheFirstIroanGames() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                "Human Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER));
 
         target(TargetFilters.creatureYouControl())
                 .addTrigger(Triggers.chapter(2),
@@ -40,8 +39,8 @@ public class TheFirstIroanGames extends Card {
                         new PermanentPowerAtLeastPredicate(4)))),
                 new DrawCardEffect(2)));
 
-        addTrigger(Triggers.chapter(4), CreateTokenEffect.ofArtifactToken(
-                1, "Gold", List.of(CardSubtype.GOLD), List.of(new ActivatedAbility(
+        addTrigger(Triggers.chapter(4), CreateTokenEffect.artifact("Gold", CardSubtype.GOLD)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         false, null,
                         List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
                         "Sacrifice this token: Add one mana of any color."))));

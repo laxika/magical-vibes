@@ -1,14 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.XValue;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * Creates one token from a template and puts a dynamic number of counters on it. When
@@ -30,7 +25,7 @@ public record CreateXTokenWithXCountersEffect(
 
     @Override
     public CardType tokenType() {
-        return tokenTemplate.primaryType();
+        return tokenTemplate.tokenType();
     }
 
     @Override
@@ -46,18 +41,5 @@ public record CreateXTokenWithXCountersEffect(
     public CreateXTokenWithXCountersEffect(CreateTokenEffect tokenTemplate, DynamicAmount counterAmount,
                                            CounterType counterType) {
         this(tokenTemplate, counterAmount, counterType, false);
-    }
-
-    public CreateXTokenWithXCountersEffect(String tokenName, int power, int toughness,
-                                           CardColor color, Set<CardColor> colors,
-                                           List<CardSubtype> subtypes, CounterType counterType, DynamicAmount counterAmount) {
-        this(new CreateTokenEffect(tokenName, power, toughness, color, colors, subtypes), counterAmount, counterType);
-    }
-
-    public CreateXTokenWithXCountersEffect(String tokenName, int power, int toughness,
-                                           CardColor color, Set<CardColor> colors,
-                                           List<CardSubtype> subtypes, CounterType counterType) {
-        this(new CreateTokenEffect(tokenName, power, toughness, color, colors, subtypes),
-                new XValue(), counterType);
     }
 }

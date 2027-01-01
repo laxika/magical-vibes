@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffe
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MID", collectorNumber = "211")
 @CardRegistration(set = "DBL", collectorNumber = "211")
@@ -37,8 +36,7 @@ public class ArlinnThePacksHope extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new CreateTokenEffect(2, "Wolf", 2, 2, CardColor.GREEN,
-                        List.of(CardSubtype.WOLF), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF).withAmount(2)),
                 "−3: Create two 2/2 green Wolf creature tokens."
         ));
     }

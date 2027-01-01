@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "42")
 @CardRegistration(set = "SOI", collectorNumber = "40")
@@ -26,7 +24,7 @@ public class StrengthOfArms extends Card {
         addSpellEffect(BoostEffect.target(2, 2));
         addSpellEffect(new ConditionalEffect(
                 new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)),
-                new CreateTokenEffect("Human Soldier", 1, 1,
-                        CardColor.WHITE, List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER)));
     }
 }

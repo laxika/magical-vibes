@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "149")
 @CardRegistration(set = "OM1", collectorNumber = "139")
@@ -26,9 +25,8 @@ public class SpiderGirlLegacyHero extends Card {
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
 
         // When Spider-Girl leaves the battlefield, create a 1/1 green and white Human Citizen creature token.
-        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Human Citizen", 1, 1, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE),
-                List.of(CardSubtype.HUMAN, CardSubtype.CITIZEN)));
+        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Human Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.HUMAN, CardSubtype.CITIZEN));
     }
 }

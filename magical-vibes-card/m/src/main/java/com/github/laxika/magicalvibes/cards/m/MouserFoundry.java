@@ -13,14 +13,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "96")
 public class MouserFoundry extends Card {
 
     public MouserFoundry() {
-        var robotToken = new CreateTokenEffect(
-                1, "Robot", 1, 1, null, List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT));
+        var robotToken = CreateTokenEffect.colorlessCreature("Robot", 1, 1, CardSubtype.ROBOT)
+                .withTypes(CardType.ARTIFACT);
         addTrigger(Triggers.enters(ObjectRelation.THIS), robotToken);
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), robotToken);
 

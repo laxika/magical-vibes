@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M3C", collectorNumber = "39")
 public class AngelicAberration extends Card {
@@ -34,14 +33,8 @@ public class AngelicAberration extends Card {
     public AngelicAberration() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SacrificePermanentsEffect.anyNumber(SMALL_CREATURE, Subjects.you()),
-                new CreateTokenEffect(
-                new AmountThisWay(StepKind.SACRIFICE),
-                "Eldrazi Angel",
-                4,
-                4,
-                null,
-                List.of(CardSubtype.ELDRAZI, CardSubtype.ANGEL),
-                Set.of(Keyword.FLYING, Keyword.VIGILANCE),
-                Set.of()));
+                CreateTokenEffect.colorlessCreature("Eldrazi Angel", 4, 4, CardSubtype.ELDRAZI, CardSubtype.ANGEL)
+                        .withAmount(new AmountThisWay(StepKind.SACRIFICE))
+                        .withKeywords(Keyword.FLYING, Keyword.VIGILANCE));
     }
 }

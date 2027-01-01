@@ -26,8 +26,8 @@ import java.util.Set;
 @CardRegistration(set = "YEOE", collectorNumber = "28")
 public class VvvizaOrbitalOverseer extends Card {
 
-    private static final CreateTokenEffect LANDER = CreateTokenEffect.ofArtifactToken(
-            1, "Lander", List.of(CardSubtype.LANDER), List.of(new ActivatedAbility(
+    private static final CreateTokenEffect LANDER = CreateTokenEffect.artifact("Lander", CardSubtype.LANDER)
+            .withActivatedAbilities(List.of(new ActivatedAbility(
                     true,
                     "{2}",
                     List.of(

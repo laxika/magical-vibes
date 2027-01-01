@@ -38,10 +38,10 @@ public class HallowedHaunting extends Card {
         // are each equal to the number of Spirits you control.
         PermanentCount spirits = new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.SPIRIT), CountScope.CONTROLLER);
-        CreateTokenEffect spiritCleric = new CreateTokenEffect(
-                1, "Spirit Cleric", 0, 0, CardColor.WHITE,
-                List.of(CardSubtype.SPIRIT, CardSubtype.CLERIC), Set.of(), Set.of(),
-                List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(spirits, spirits))));
+        CreateTokenEffect spiritCleric =
+                CreateTokenEffect.creature("Spirit Cleric", 0, 0, CardColor.WHITE,
+                        CardSubtype.SPIRIT, CardSubtype.CLERIC)
+                        .withAbilities(List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(spirits, spirits))));
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ENCHANTMENT)), spiritCleric);
     }
 }

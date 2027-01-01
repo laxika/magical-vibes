@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -21,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "590")
 public class DoctorSpectrum extends Card {
@@ -30,8 +28,8 @@ public class DoctorSpectrum extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 0/4 colorless Wall creature token with defender",
-                        new CreateTokenEffect("Wall", 0, 4, null,
-                                List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), Set.<CardType>of())),
+                        CreateTokenEffect.colorlessCreature("Wall", 0, 4, CardSubtype.WALL)
+                                .withKeywords(Keyword.DEFENDER)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put a +1/+1 counter on each other Hero you control",
                         PutCountersEffect.onEach(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentAllOfPredicate(List.of(

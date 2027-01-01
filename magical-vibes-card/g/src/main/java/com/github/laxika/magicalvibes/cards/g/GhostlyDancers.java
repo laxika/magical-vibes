@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "13")
 public class GhostlyDancers extends Card {
@@ -34,9 +33,8 @@ public class GhostlyDancers extends Card {
                         "Unlock a locked door of a Room you control",
                         new UnlockControlledRoomDoorEffect())))));
 
-        CreateTokenEffect spiritToken = new CreateTokenEffect(
-                "Spirit", 3, 1, CardColor.WHITE,
-                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect spiritToken = CreateTokenEffect.creature("Spirit", 3, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                .withKeywords(Keyword.FLYING);
         addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), spiritToken);
     }

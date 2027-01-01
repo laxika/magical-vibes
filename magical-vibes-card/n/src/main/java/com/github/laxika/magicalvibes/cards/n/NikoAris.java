@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityAboutTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 
@@ -66,31 +65,12 @@ public class NikoAris extends Card {
     }
 
     private static CreateTokenEffect shardToken(DynamicAmount amount) {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                amount,
-                "Shard",
-                0,
-                0,
-                null,
-                null,
-                List.of(CardSubtype.SHARD),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Shard", CardSubtype.SHARD).withAmount(amount)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         false,
                         "{2}",
                         List.of(new SacrificeSelfCost(), new ScryEffect(1), new DrawCardEffect(1)),
                         "{2}, Sacrifice this token: Scry 1, then draw a card."
-                )),
-                false,
-                false,
-                false,
-                0,
-                Set.of()
-        );
+                )));
     }
 }

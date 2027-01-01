@@ -7,22 +7,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MID", collectorNumber = "198")
 @CardRegistration(set = "DBL", collectorNumber = "198")
 public class ShadowbeastSighting extends Card {
 
     public ShadowbeastSighting() {
-        addSpellEffect(new CreateTokenEffect(
-                "Beast",
-                4,
-                4,
-                CardColor.GREEN,
-                List.of(CardSubtype.BEAST),
-                Set.of(),
-                Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN, CardSubtype.BEAST));
         addCastingOption(new FlashbackCast("{6}{G}"));
     }
 }

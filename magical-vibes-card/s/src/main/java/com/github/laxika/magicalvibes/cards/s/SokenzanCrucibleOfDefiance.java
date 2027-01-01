@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicat
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "276")
 public class SokenzanCrucibleOfDefiance extends Card {
@@ -37,17 +36,8 @@ public class SokenzanCrucibleOfDefiance extends Card {
                                 )),
                                 CountScope.CONTROLLER
                         )),
-                        new CreateTokenEffect(
-                                2,
-                                "Spirit",
-                                1,
-                                1,
-                                null,
-                                null,
-                                List.of(CardSubtype.SPIRIT),
-                                Set.of(),
-                                Set.of(Keyword.HASTE)
-                        )
+                        CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT).withAmount(2)
+                                .gainingUntilEndOfTurn(Keyword.HASTE)
                 ),
                 "Channel — {3}{R}, Discard this card: Create two 1/1 colorless Spirit creature tokens. "
                         + "They gain haste until end of turn. This ability costs {1} less to activate for each "

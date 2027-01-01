@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 
 @CardRegistration(set = "C20", collectorNumber = "6")
@@ -25,9 +24,8 @@ public class AkimTheSoaringWind extends Card {
     public AkimTheSoaringWind() {
         addTrigger(new TriggerCondition(Triggers.tokensCreated(null, ObjectRelation.YOU_CONTROL)),
                 TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.FIRST_TIME_EACH_TURN),
-                new CreateTokenEffect(
-                        1, "Bird", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

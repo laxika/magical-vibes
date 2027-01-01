@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AA2", collectorNumber = "19")
 @CardRegistration(set = "NCC", collectorNumber = "81")
@@ -56,8 +55,7 @@ public class CurrencyConverter extends Card {
                                 CreateTokenEffect.ofTreasureToken(1)),
                         new ConditionalEffect(
                                 HappenedThisWay.toACard(StepKind.CHOOSE, new CardNotPredicate(land)),
-                                new CreateTokenEffect("Rogue", 2, 2, CardColor.BLACK,
-                                        List.of(CardSubtype.ROGUE), Set.of(), Set.of()))),
+                                CreateTokenEffect.creature("Rogue", 2, 2, CardColor.BLACK, CardSubtype.ROGUE))),
                 "{T}: Put a card exiled with this artifact into its owner's graveyard. If it's a land card, create a Treasure token. If it's a nonland card, create a 2/2 black Rogue creature token."
         ));
     }

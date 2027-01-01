@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "152")
 @CardRegistration(set = "MMA", collectorNumber = "112")
@@ -23,8 +21,7 @@ public class EmptyTheWarrens extends Card {
 
     public EmptyTheWarrens() {
         // Create two 1/1 red Goblin creature tokens.
-        addSpellEffect(new CreateTokenEffect(2, "Goblin", 1, 1, CardColor.RED,
-                List.of(CardSubtype.GOBLIN), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(2));
 
         // Storm (When you cast this spell, copy it for each spell cast before it this turn.)
         addTrigger(Triggers.youCastThisSpell(), CopyTriggeringSpellEffect.storm());

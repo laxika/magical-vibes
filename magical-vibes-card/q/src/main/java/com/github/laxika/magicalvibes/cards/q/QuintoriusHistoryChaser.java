@@ -30,9 +30,9 @@ public class QuintoriusHistoryChaser extends Card {
 
     public QuintoriusHistoryChaser() {
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(null, ObjectRelation.YOU_OWN)),
-                TriggerOptions.ONE_OR_MORE, new CreateTokenEffect(
-                "Spirit", 3, 2, CardColor.RED, Set.of(CardColor.RED, CardColor.WHITE),
-                List.of(CardSubtype.SPIRIT)));
+                TriggerOptions.ONE_OR_MORE,
+                        CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE),
+                                CardSubtype.SPIRIT));
 
         addActivatedAbility(new ActivatedAbility(
                 +1,

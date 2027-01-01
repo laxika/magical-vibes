@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "99")
 public class LordSkittersButcher extends Card {
@@ -36,9 +35,8 @@ public class LordSkittersButcher extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 1/1 black Rat creature token with \"This token can't block.\"",
-                        new CreateTokenEffect(
-                                1, "Rat", 1, 1, CardColor.BLACK, List.of(CardSubtype.RAT),
-                                Set.of(), Set.of(), List.of(StaticAbility.of(new CantBlockEffect())))),
+                        CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                                .withAbilities(List.of(StaticAbility.of(new CantBlockEffect())))),
                 new ChooseOneEffect.ChooseOneOption(
                         "You may sacrifice another creature. If you do, scry 2, then draw a card.",
                         new MayEffect(

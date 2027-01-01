@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "232")
 public class SeraphicSteed extends Card {
@@ -24,9 +23,8 @@ public class SeraphicSteed extends Card {
     public SeraphicSteed() {
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceIsSaddled()),
-                new CreateTokenEffect(
-                        "Angel", 3, 3, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Angel", 3, 3, CardColor.WHITE, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

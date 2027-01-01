@@ -28,6 +28,6 @@ public class ExtravagantReplication extends Card {
                         new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
                 )),
                 "Target must be another nonland permanent you control"
-        )).addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenCopyOfTargetPermanentEffect());
+        )).addTrigger(Triggers.upkeep(ActivePlayer.YOU), CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

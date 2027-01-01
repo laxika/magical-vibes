@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "172")
 public class ZarielArchdukeOfAvernus extends Card {
@@ -48,9 +47,8 @@ public class ZarielArchdukeOfAvernus extends Card {
                 List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)));
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new CreateTokenEffect(
-                        1, "Devil", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.DEVIL), Set.of(), Set.of(), tokenEffects)),
+                List.of(CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL)
+                        .withAbilities(tokenEffects)),
                 "0: Create a 1/1 red Devil creature token with \"When this token dies, it deals 1 damage to any target.\""));
 
         addActivatedAbility(new ActivatedAbility(

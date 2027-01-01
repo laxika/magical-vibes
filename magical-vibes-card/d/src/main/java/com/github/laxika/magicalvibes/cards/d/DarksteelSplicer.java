@@ -28,9 +28,9 @@ import java.util.Set;
 public class DarksteelSplicer extends Card {
 
     public DarksteelSplicer() {
-        CreateTokenEffect golemToken = new CreateTokenEffect(
-                new Sum(new PlayersInGame(), new Fixed(-1)), "Phyrexian Golem", 3, 3, null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect golemToken =
+                CreateTokenEffect.colorlessCreature("Phyrexian Golem", 3, 3, CardSubtype.PHYREXIAN, CardSubtype.GOLEM)
+                        .withAmount(new Sum(new PlayersInGame(), new Fixed(-1))).withTypes(CardType.ARTIFACT);
 
         addTriggeredAbility(new TriggeredAbility(List.of(
                         new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),

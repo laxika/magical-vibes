@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "180")
 public class DramaticFinale extends Card {
@@ -26,8 +25,8 @@ public class DramaticFinale extends Card {
 
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                new CreateTokenEffect(1, "Inkling", 2, 1,
-                        CardColor.WHITE, Set.of(CardColor.WHITE, CardColor.BLACK),
-                        List.of(CardSubtype.INKLING), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Inkling", 2, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.INKLING)
+                        .withKeywords(Keyword.FLYING));
     }
 }

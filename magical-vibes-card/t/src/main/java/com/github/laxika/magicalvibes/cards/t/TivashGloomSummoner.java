@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C21", collectorNumber = "45")
 public class TivashGloomSummoner extends Card {
@@ -25,9 +23,8 @@ public class TivashGloomSummoner extends Card {
         // where X is the amount of life you gained this turn. If you do, create an X/X black Demon
         // creature token with flying.
         LifeGainedThisTurn lifeGained = new LifeGainedThisTurn(CountScope.CONTROLLER);
-        CreateTokenEffect demon = new CreateTokenEffect(
-                "Demon", lifeGained, lifeGained, CardColor.BLACK,
-                List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect demon = CreateTokenEffect.creature("Demon", lifeGained, CardColor.BLACK, CardSubtype.DEMON)
+                .withKeywords(Keyword.FLYING);
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
                 UnlessPaysEffect.youMayPayLife(lifeGained, demon));

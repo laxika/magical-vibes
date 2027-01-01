@@ -24,8 +24,8 @@ public class PhantomInterference extends Card {
         addSpellEffect(ChooseOneEffect.oneOrMore(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 2/2 white Spirit creature token with flying",
-                        new CreateTokenEffect(1, "Spirit", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of())),
+                        CreateTokenEffect.creature("Spirit", 2, 2, CardColor.WHITE, CardSubtype.SPIRIT)
+                                .withKeywords(Keyword.FLYING)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Counter target spell unless its controller pays {2}",
                         UnlessPaysEffect.counterUnlessPays(2),

@@ -10,6 +10,6 @@ public class UndercoverCrocodelf extends Card {
 
     public UndercoverCrocodelf() {
         addMorph("{3}{G/U}{G/U}");
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.dealsCombatDamageToPlayer(), CreateTokenEffect.investigate(1));
     }
 }

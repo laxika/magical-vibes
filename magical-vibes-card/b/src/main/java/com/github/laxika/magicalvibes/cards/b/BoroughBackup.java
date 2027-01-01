@@ -12,15 +12,13 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "7")
 public class BoroughBackup extends Card {
 
     public BoroughBackup() {
-        addSpellEffect(new CreateTokenEffect(
-                2, "Hero", 3, 2, CardColor.WHITE, List.of(CardSubtype.HERO),
-                Set.of(Keyword.VIGILANCE), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Hero", 3, 2, CardColor.WHITE, CardSubtype.HERO).withAmount(2)
+                .withKeywords(Keyword.VIGILANCE));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{2}",
                 List.of(new SearchLibraryEffect(CardPredicateUtils.basicLand())),

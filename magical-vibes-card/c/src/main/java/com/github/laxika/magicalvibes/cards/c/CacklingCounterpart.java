@@ -17,7 +17,7 @@ public class CacklingCounterpart extends Card {
 
     public CacklingCounterpart() {
         target(TargetFilters.creatureYouControl())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
         addCastingOption(new FlashbackCast("{5}{U}{U}"));
     }
 }

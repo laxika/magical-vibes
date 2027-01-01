@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "135")
 public class FearlessLiberator extends Card {
@@ -19,9 +18,8 @@ public class FearlessLiberator extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{R}",
-                List.of(new CreateTokenEffect(
-                        "Dwarf Berserker", 2, 1, CardColor.RED,
-                        List.of(CardSubtype.DWARF, CardSubtype.BERSERKER), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Dwarf Berserker", 2, 1, CardColor.RED,
+                        CardSubtype.DWARF, CardSubtype.BERSERKER)),
                 "Boast — {2}{R}: Create a 2/1 red Dwarf Berserker creature token. Activate only if this creature attacked this turn and only once each turn.",
                 1
         ).withActivationCondition(

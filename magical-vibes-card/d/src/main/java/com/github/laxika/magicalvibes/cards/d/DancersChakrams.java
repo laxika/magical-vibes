@@ -27,8 +27,7 @@ public class DancersChakrams extends Card {
 
     public DancersChakrams() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new LivingWeaponEffect(new CreateTokenEffect("Hero", 1, 1, null,
-                        List.of(CardSubtype.HERO), Set.of(), Set.of())));
+                new LivingWeaponEffect(CreateTokenEffect.colorlessCreature("Hero", 1, 1, CardSubtype.HERO)));
 
         addStaticEffect(new StaticBoostEffect(2, 2, Set.of(Keyword.LIFELINK), Subjects.attachedCreature()));
         addStaticEffect(new GrantSubtypeEffect(CardSubtype.PERFORMER, Subjects.attachedCreature()));

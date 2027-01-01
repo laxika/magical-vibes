@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ARB", collectorNumber = "94")
 public class MorbidBloom extends Card {
@@ -23,8 +21,7 @@ public class MorbidBloom extends Card {
         // tokens, where X is the exiled card's toughness.
         addSpellEffect(ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
                 GraveyardSearchScope.ALL_GRAVEYARDS)));
-        addSpellEffect(new CreateTokenEffect(1, "Saproling", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
+        addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                 .withAmount(AmountThisWay.exiledToughness()));
     }
 }

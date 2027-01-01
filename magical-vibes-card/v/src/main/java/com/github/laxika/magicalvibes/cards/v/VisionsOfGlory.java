@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnFlashbackCostEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "182")
 @CardRegistration(set = "MIC", collectorNumber = "32")
@@ -21,9 +19,8 @@ import java.util.Set;
 public class VisionsOfGlory extends Card {
 
     public VisionsOfGlory() {
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER),
-                "Human", 1, 1, CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN)
+                .withAmount(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER)));
         addStaticEffect(new ReduceOwnFlashbackCostEffect(new GreatestManaValueAmongOwnedCommandersInPlay()));
         addCastingOption(new FlashbackCast("{8}{W}{W}"));
     }

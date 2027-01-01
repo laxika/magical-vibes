@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -23,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GS1", collectorNumber = "22")
 public class JiangYanggu extends Card {
@@ -45,10 +43,7 @@ public class JiangYanggu extends Card {
                 -1,
                 List.of(new ConditionalEffect(
                         new NotCondition(new ControlsPermanent(MOWU)),
-                        new CreateTokenEffect(
-                                CardType.CREATURE, 1, "Mowu", 3, 3,
-                                CardColor.GREEN, null, List.of(CardSubtype.DOG), Set.of(), Set.of(),
-                                false, false, List.of(), List.of(), false, false, true, 0, Set.of())
+                        CreateTokenEffect.creature("Mowu", 3, 3, CardColor.GREEN, CardSubtype.DOG).legendary()
                 )),
                 "−1: If you don't control a creature named Mowu, create Mowu, a legendary 3/3 green Dog creature token."
         ));

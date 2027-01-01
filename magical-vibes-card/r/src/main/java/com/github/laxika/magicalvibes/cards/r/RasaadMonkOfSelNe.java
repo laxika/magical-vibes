@@ -67,13 +67,14 @@ public class RasaadMonkOfSelNe extends Card {
     public static CardEffect specializedTrigger(CardColor color) {
         return switch (color) {
             case WHITE -> new PerpetuallySetTargetExiledCreatureBasePowerToughnessAndLoseAbilitiesEffect();
-            case BLUE -> new CreateTokenEffect(2, "Faerie Dragon", 1, 1, CardColor.BLUE,
-                    List.of(CardSubtype.FAERIE, CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of());
-            case BLACK -> new CreateTokenEffect("Skeleton", 4, 1, CardColor.BLACK,
-                    List.of(CardSubtype.SKELETON), Set.of(Keyword.MENACE), Set.of());
+            case BLUE ->
+                    CreateTokenEffect.creature("Faerie Dragon", 1, 1, CardColor.BLUE,
+                            CardSubtype.FAERIE, CardSubtype.DRAGON)
+                            .withAmount(2).withKeywords(Keyword.FLYING);
+            case BLACK -> CreateTokenEffect.creature("Skeleton", 4, 1, CardColor.BLACK, CardSubtype.SKELETON)
+                    .withKeywords(Keyword.MENACE);
             case RED -> CreateTokenEffect.whiteSoldier(3);
-            case GREEN -> new CreateTokenEffect(2, "Boar", 2, 2, CardColor.GREEN,
-                    List.of(CardSubtype.BOAR), Set.of(), Set.of());
+            case GREEN -> CreateTokenEffect.creature("Boar", 2, 2, CardColor.GREEN, CardSubtype.BOAR).withAmount(2);
         };
     }
 

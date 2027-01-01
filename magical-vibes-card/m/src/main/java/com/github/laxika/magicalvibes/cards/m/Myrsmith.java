@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOM", collectorNumber = "16")
 @CardRegistration(set = "MM2", collectorNumber = "28")
@@ -21,7 +19,7 @@ public class Myrsmith extends Card {
 
     public Myrsmith() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)),
-                UnlessPaysEffect.youMayPay("{1}", new CreateTokenEffect("Myr", 1, 1, null,
-                        List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT))).withPrompt("Pay {1} to create a 1/1 colorless Myr artifact creature token?"));
+                UnlessPaysEffect.youMayPay("{1}", CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.MYR)
+                        .withTypes(CardType.ARTIFACT)).withPrompt("Pay {1} to create a 1/1 colorless Myr artifact creature token?"));
     }
 }

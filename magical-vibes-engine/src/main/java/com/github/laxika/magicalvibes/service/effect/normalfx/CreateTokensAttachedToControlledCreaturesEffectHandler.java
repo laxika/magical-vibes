@@ -69,9 +69,9 @@ public class CreateTokensAttachedToControlledCreaturesEffectHandler implements N
                 ? entry.getSourcePermanentSnapshot()
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         AmountContext context = AmountContext.forStackEntry(entry, source);
-        int power = amountEvaluationService.evaluate(gameData, e.token().power(), context);
-        int toughness = amountEvaluationService.evaluate(gameData, e.token().toughness(), context);
-        Card preview = TokenCardFactory.create(e.token(), power, toughness, entry.getCard().getSetCode());
+        int power = amountEvaluationService.evaluate(gameData, e.token().profile().power(), context);
+        int toughness = amountEvaluationService.evaluate(gameData, e.token().profile().toughness(), context);
+        Card preview = TokenCardFactory.create(e.token().profile(), power, toughness, entry.getCard().getSetCode());
         Permanent previewPermanent = new Permanent(preview);
 
         List<Permanent> eligibleCreatures = matchingCreatures.stream()

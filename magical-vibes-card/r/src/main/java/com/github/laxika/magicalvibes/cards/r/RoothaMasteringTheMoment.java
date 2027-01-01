@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.GreatestManaValueAmongSpellsCastThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -18,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "8")
 public class RoothaMasteringTheMoment extends Card {
@@ -32,10 +30,8 @@ public class RoothaMasteringTheMoment extends Card {
 
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.castSpellThisTurn(instantOrSorcery)),
-                new CreateTokenEffect(
-                        CardType.CREATURE, new Fixed(1), "Elemental", greatestManaValue, greatestManaValue,
-                        CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
-                        List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.FLYING, Keyword.HASTE), Set.of(),
-                        false, false, List.of(), List.of(), false, false, false, 0, Set.of()));
+                CreateTokenEffect.creature("Elemental", greatestManaValue, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL)
+                        .withKeywords(Keyword.FLYING, Keyword.HASTE));
     }
 }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -14,8 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "226")
 public class UrzaPrinceOfKroog extends Card {
@@ -30,13 +29,9 @@ public class UrzaPrinceOfKroog extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{6}",
-                List.of(new CreateTokenCopyOfTargetPermanentEffect(
-                        List.of(CardSubtype.SOLDIER),
-                        Set.of(CardType.CREATURE),
-                        1,
-                        1,
-                        Map.of()
-                )),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                        .except(CopyExceptions.stillA(CardType.CREATURE).alsoWithSubtypes(CardSubtype.SOLDIER)
+                        .alsoWithBasePowerToughness(1, 1))),
                 "{6}: Create a token that's a copy of target artifact you control, except it's a 1/1 Soldier creature in addition to its other types.",
                 new ControlledPermanentPredicateTargetFilter(
                         new PermanentIsArtifactPredicate(),

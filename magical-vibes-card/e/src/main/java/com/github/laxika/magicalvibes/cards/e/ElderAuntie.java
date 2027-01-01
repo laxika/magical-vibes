@@ -9,14 +9,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "133")
 public class ElderAuntie extends Card {
 
     public ElderAuntie() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Goblin", 1, 1, CardColor.BLACK,
-                Set.of(CardColor.BLACK, CardColor.RED), List.of(CardSubtype.GOBLIN)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Goblin", 1, 1, List.of(CardColor.BLACK, CardColor.RED),
+                        CardSubtype.GOBLIN));
     }
 }

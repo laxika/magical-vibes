@@ -80,7 +80,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -313,8 +312,8 @@ class CounterReplacementOrderInEffectsTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         addReplacements(player1);
 
-        push(bears, new CreateXTokenWithXCountersEffect(new CreateTokenEffect("Fractal", 0, 0, CardColor.GREEN,
-                List.of(CardSubtype.FRACTAL), Set.of(), Set.of()), new Fixed(3),
+        push(bears, new CreateXTokenWithXCountersEffect(
+                CreateTokenEffect.creature("Fractal", 0, 0, CardColor.GREEN, CardSubtype.FRACTAL), new Fixed(3),
                 CounterType.PLUS_ONE_PLUS_ONE));
         harness.passBothPriorities();
         // Doubling Season also doubles the token.

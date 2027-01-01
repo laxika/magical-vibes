@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "27")
 @CardRegistration(set = "FIN", collectorNumber = "326")
@@ -21,9 +19,8 @@ public class MooglesValor extends Card {
 
     public MooglesValor() {
         PermanentCount creatures = new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER);
-        addSpellEffect(new CreateTokenEffect(
-                creatures, "Moogle", 1, 2, CardColor.WHITE, List.of(CardSubtype.MOOGLE),
-                Set.of(Keyword.LIFELINK), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Moogle", 1, 2, CardColor.WHITE, CardSubtype.MOOGLE)
+                .withAmount(creatures).withKeywords(Keyword.LIFELINK));
         addSpellEffect(new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.otherCreaturesYouControl()));
     }
 }

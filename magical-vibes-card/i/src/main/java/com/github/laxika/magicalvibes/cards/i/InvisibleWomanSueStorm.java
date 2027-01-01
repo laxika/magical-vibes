@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "17")
 public class InvisibleWomanSueStorm extends Card {
@@ -17,8 +15,8 @@ public class InvisibleWomanSueStorm extends Card {
     public InvisibleWomanSueStorm() {
         addTrigger(Triggers.youPutPlusOneCountersOnAnotherHeroYouControl(),
                 new MayEffect(
-                        new CreateTokenEffect("Wall", 0, 4, null, List.of(CardSubtype.WALL),
-                                Set.of(Keyword.DEFENDER), Set.of()),
+                        CreateTokenEffect.colorlessCreature("Wall", 0, 4, CardSubtype.WALL)
+                                .withKeywords(Keyword.DEFENDER),
                         "Create a Wall token?"));
     }
 }

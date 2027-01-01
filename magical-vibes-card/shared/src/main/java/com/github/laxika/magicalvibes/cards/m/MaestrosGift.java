@@ -12,7 +12,7 @@ public class MaestrosGift extends Card {
 
     public MaestrosGift() {
         target(TargetFilters.creatureYouControl())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect(false, false))
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget())
                 .addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.createdThisResolution()));
     }
 }

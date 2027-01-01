@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -19,8 +18,6 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MRD", collectorNumber = "198")
 public class LightningCoils extends Card {
@@ -36,25 +33,8 @@ public class LightningCoils extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(5, CounterType.CHARGE)),
                 SequenceEffect.of(
                         RemoveCountersEffect.allFromSelf(CounterType.CHARGE),
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                new AmountThisWay(StepKind.REMOVE_COUNTERS),
-                                "Elemental",
-                                3,
-                                1,
-                                CardColor.RED,
-                                null,
-                                List.of(CardSubtype.ELEMENTAL),
-                                Set.of(Keyword.HASTE),
-                                Set.of(),
-                                false,
-                                false,
-                                List.of(),
-                                List.of(),
-                                false,
-                                true,
-                                false,
-                                0,
-                                Set.of())));
+                        CreateTokenEffect.creature("Elemental", 3, 1, CardColor.RED, CardSubtype.ELEMENTAL)
+                                .withAmount(new AmountThisWay(StepKind.REMOVE_COUNTERS)).withKeywords(Keyword.HASTE)
+                                .exiledAtNextEndStep()));
     }
 }

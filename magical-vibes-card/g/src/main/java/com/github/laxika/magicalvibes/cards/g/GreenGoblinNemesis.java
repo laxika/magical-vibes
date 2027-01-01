@@ -29,6 +29,6 @@ public class GreenGoblinNemesis extends Card {
                                 new PermanentControlledBySourceControllerPredicate()))));
         addTrigger(Triggers.youDiscardCard()
                 .withFilter(new CardTypePredicate(CardType.LAND)),
-                CreateTokenEffect.ofTappedTreasureToken(1));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
     }
 }

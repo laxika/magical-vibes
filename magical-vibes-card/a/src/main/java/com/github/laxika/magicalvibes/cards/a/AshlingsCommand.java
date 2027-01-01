@@ -31,7 +31,7 @@ public class AshlingsCommand extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a token that's a copy of target Elemental you control",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         new ControlledPermanentPredicateTargetFilter(
                                 new PermanentHasSubtypePredicate(CardSubtype.ELEMENTAL),
                                 "Target must be an Elemental you control.")),

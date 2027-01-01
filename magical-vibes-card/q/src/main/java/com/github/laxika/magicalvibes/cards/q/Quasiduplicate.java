@@ -12,7 +12,7 @@ public class Quasiduplicate extends Card {
 
     public Quasiduplicate() {
         target(TargetFilters.creatureYouControl())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
         addCastingOption(new JumpStartCast());
     }
 }

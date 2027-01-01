@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "104")
 public class BoggartMob extends Card {
@@ -26,8 +24,8 @@ public class BoggartMob extends Card {
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)),
                 new MayEffect(
-                        new CreateTokenEffect("Goblin Rogue", 1, 1, CardColor.BLACK,
-                                List.of(CardSubtype.GOBLIN, CardSubtype.ROGUE), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Goblin Rogue", 1, 1, CardColor.BLACK,
+                                CardSubtype.GOBLIN, CardSubtype.ROGUE),
                         "create a 1/1 black Goblin Rogue creature token"));
     }
 }

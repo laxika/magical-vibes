@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "232")
 @CardRegistration(set = "FIN", collectorNumber = "399")
@@ -33,14 +32,12 @@ public class KujaGenomeSorcerer extends Card {
         setBackFaceCard(new TranceKujaFateDefied());
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
-                new CreateTokenEffect(
-                        CardType.CREATURE, 1, "Wizard", 0, 1, CardColor.BLACK, null,
-                        List.of(CardSubtype.WIZARD), Set.of(), Set.of(), false, true,
-                        List.of(
+                CreateTokenEffect.creature("Wizard", 0, 1, CardColor.BLACK, CardSubtype.WIZARD)
+                        .withAbilities(List.of(
                                 new TriggeredAbility(Triggers.youCastSpell()
                                                 .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                                        DealDamageEffect.to(Subjects.eachOpponent(), 1))),
-                        List.of(), false, false, false, 0, Set.of()),
+                                        DealDamageEffect.to(Subjects.eachOpponent(), 1))))
+                        .tapped(),
                 new ConditionalEffect(
                         Conditions.controlsAtLeast(4, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)),
                         new TransformSelfEffect())));

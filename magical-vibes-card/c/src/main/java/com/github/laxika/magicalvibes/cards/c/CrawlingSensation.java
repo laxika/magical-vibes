@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 
 @CardRegistration(set = "SOI", collectorNumber = "199")
@@ -35,7 +33,6 @@ public class CrawlingSensation extends Card {
         // "The first time one or more land cards are put into your graveyard from anywhere each turn".
         addTrigger(new TriggerCondition(Triggers.putIntoGraveyardFromAnywhere(Triggers.LAND_CARD, ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.FIRST_TIME_EACH_TURN),
-                new CreateTokenEffect("Insect", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.INSECT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT));
     }
 }

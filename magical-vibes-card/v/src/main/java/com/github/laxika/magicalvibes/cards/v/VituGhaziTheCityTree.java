@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RAV", collectorNumber = "285")
 @CardRegistration(set = "DDH", collectorNumber = "37")
@@ -30,8 +29,7 @@ public class VituGhaziTheCityTree extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}{G}{W}",
-                List.of(new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SAPROLING), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)),
                 "{2}{G}{W}, {T}: Create a 1/1 green Saproling creature token."
         ));
     }

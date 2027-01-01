@@ -298,7 +298,7 @@ class TapTriggersTest {
         @DisplayName("Forbidden Orchard's declared \"target opponent\" is chosen at the stack door with the record of the tap")
         void playerTargetIsChosenWithTheRecord() {
             Card orchardCard = createCard("Forbidden Orchard", CardType.LAND);
-            var effect = new CreateTokenEffect("Spirit", 1, 1, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of())
+            var effect = CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT)
                     .forController(Subjects.targetPlayer());
             orchardCard.target(new PlayerPredicateTargetFilter(
                     new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))

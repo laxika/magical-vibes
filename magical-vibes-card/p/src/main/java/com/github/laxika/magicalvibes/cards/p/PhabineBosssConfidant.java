@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NCC", collectorNumber = "9")
 @CardRegistration(set = "NCC", collectorNumber = "108")
@@ -42,8 +41,8 @@ public class PhabineBosssConfidant extends Card {
         AmountThisWay nonlandsRevealed = AmountThisWay.revealedCards(new CardNotPredicate(land));
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), SequenceEffect.of(
                 new RevealTopCardOfLibraryEffect(Subjects.eachPlayer()),
-                new CreateTokenEffect(1, "Citizen", 1, 1, CardColor.GREEN,
-                        Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN))
+                CreateTokenEffect.creature("Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.CITIZEN)
                         .withAmount(AmountThisWay.revealedCards(land)),
                 BoostEffect.creaturesYouControl(nonlandsRevealed, nonlandsRevealed),
                 new DrawCardEffect(1, Subjects.eachPlayer())));

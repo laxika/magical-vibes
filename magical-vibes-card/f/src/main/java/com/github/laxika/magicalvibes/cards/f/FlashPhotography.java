@@ -13,7 +13,7 @@ public class FlashPhotography extends Card {
     public FlashPhotography() {
         setFlashCastTargetPredicate(new PermanentControlledBySourceControllerPredicate());
         target(TargetFilters.permanentYouControl())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
         addCastingOption(new FlashbackCast("{4}{U}{U}"));
     }
 }

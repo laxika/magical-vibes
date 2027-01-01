@@ -26,8 +26,8 @@ import java.util.Set;
 public class WedgelightRammer extends Card {
 
     public WedgelightRammer() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect("Robot", 2, 2, null,
-                List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT).withTypes(CardType.ARTIFACT));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

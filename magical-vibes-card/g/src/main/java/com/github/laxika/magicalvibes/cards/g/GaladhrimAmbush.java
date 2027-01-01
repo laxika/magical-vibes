@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "38")
 @CardRegistration(set = "LTC", collectorNumber = "121")
@@ -21,10 +19,9 @@ public class GaladhrimAmbush extends Card {
 
     public GaladhrimAmbush() {
         // Create one 1/1 green Elf Warrior creature token for each attacking creature.
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentIsAttackingPredicate(), CountScope.ANY_PLAYER),
-                "Elf Warrior", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR)
+                        .withAmount(new PermanentCount(new PermanentIsAttackingPredicate(), CountScope.ANY_PLAYER)));
 
         // Prevent all combat damage that would be dealt this turn by non-Elf creatures.
         addSpellEffect(PreventDamageEffect.allCombatExcept(

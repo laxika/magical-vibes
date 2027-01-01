@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "194")
 public class OverlordOfTheHauntwoods extends Card {
@@ -31,27 +30,10 @@ public class OverlordOfTheHauntwoods extends Card {
     public OverlordOfTheHauntwoods() {
         addCastingOption(new AlternateHandCast("{1}{G}{G}"));
 
-        CreateTokenEffect everywhere = new CreateTokenEffect(
-                CardType.LAND,
-                1,
-                "Everywhere",
-                0,
-                0,
-                null,
-                null,
-                List.of(CardSubtype.PLAINS, CardSubtype.ISLAND, CardSubtype.SWAMP,
-                        CardSubtype.MOUNTAIN, CardSubtype.FOREST),
-                Set.of(),
-                Set.of(),
-                false,
-                true,
-                List.of(),
-                List.of(ManaAbilities.tapForAnyColor()),
-                false,
-                false,
-                false,
-                0,
-                Set.of());
+        CreateTokenEffect everywhere =
+                CreateTokenEffect.noncreature(CardType.LAND, "Everywhere",
+                        CardSubtype.PLAINS, CardSubtype.ISLAND, CardSubtype.SWAMP, CardSubtype.MOUNTAIN, CardSubtype.FOREST)
+                        .withActivatedAbilities(List.of(ManaAbilities.tapForAnyColor())).tapped();
         addTrigger(Triggers.enters(ObjectRelation.THIS), everywhere);
         addTrigger(Triggers.attacks(), everywhere);
 

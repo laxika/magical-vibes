@@ -26,15 +26,13 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "80")
 public class CaseOfTheStashedSkeleton extends Card {
 
     public CaseOfTheStashedSkeleton() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(new CreateTokenEffect(
-                1, "Skeleton", 2, 1, CardColor.BLACK,
-                List.of(CardSubtype.SKELETON), Set.of(), Set.of()),
+        addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
+                CreateTokenEffect.creature("Skeleton", 2, 1, CardColor.BLACK, CardSubtype.SKELETON),
                 new SuspectEffect(Subjects.createdThisResolution())));
 
         var suspectedSkeleton = new PermanentAllOfPredicate(List.of(

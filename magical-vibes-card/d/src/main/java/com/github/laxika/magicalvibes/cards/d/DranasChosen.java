@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OGW", collectorNumber = "84")
 public class DranasChosen extends Card {
@@ -22,8 +21,7 @@ public class DranasChosen extends Card {
                 List.of(
                         new TapMultiplePermanentsCost(1, new PermanentHasSubtypePredicate(CardSubtype.ALLY), true)
                                 .withDescription("Ally"),
-                        new CreateTokenEffect(1, "Zombie", 2, 2, CardColor.BLACK,
-                                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(), true)
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).tapped()
                 ),
                 "{T}, Tap an untapped Ally you control: Create a tapped 2/2 black Zombie creature token."
         ));

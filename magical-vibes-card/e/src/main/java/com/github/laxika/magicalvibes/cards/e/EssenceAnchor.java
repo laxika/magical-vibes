@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "44")
 public class EssenceAnchor extends Card {
@@ -24,10 +23,8 @@ public class EssenceAnchor extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new CreateTokenEffect(
-                        "Zombie Druid", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.ZOMBIE, CardSubtype.DRUID), Set.of(), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Zombie Druid", 2, 2, CardColor.BLACK,
+                        CardSubtype.ZOMBIE, CardSubtype.DRUID)),
                 "{T}: Create a 2/2 black Zombie Druid creature token. Activate only during your turn and only if a card left your graveyard this turn.",
                 ActivationTimingRestriction.ONLY_DURING_YOUR_TURN
         ).withActivationCondition(

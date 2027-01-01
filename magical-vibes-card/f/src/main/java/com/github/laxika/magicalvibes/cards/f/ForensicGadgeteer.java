@@ -19,7 +19,7 @@ public class ForensicGadgeteer extends Card {
 
     public ForensicGadgeteer() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
 
         addStaticEffect(new ReduceActivatedAbilityCostEffect(
                 new PermanentAllOfPredicate(List.of(

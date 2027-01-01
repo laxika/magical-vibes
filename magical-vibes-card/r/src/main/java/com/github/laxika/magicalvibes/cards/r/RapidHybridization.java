@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GTC", collectorNumber = "44")
 @CardRegistration(set = "SLD", collectorNumber = "1126")
@@ -24,8 +22,8 @@ import java.util.Set;
 public class RapidHybridization extends Card {
 
     public RapidHybridization() {
-        target(TargetFilters.creature()).addSpellEffect(new DestroyTargetPermanentEffect(true, new CreateTokenEffect(
-                        "Frog Lizard", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.FROG, CardSubtype.LIZARD), Set.of(), Set.of())));
+        target(TargetFilters.creature()).addSpellEffect(new DestroyTargetPermanentEffect(true,
+                CreateTokenEffect.creature("Frog Lizard", 3, 3, CardColor.GREEN,
+                        CardSubtype.FROG, CardSubtype.LIZARD)));
     }
 }

@@ -22,8 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "146")
 @CardRegistration(set = "HOC", collectorNumber = "146")
@@ -38,8 +36,8 @@ public class BardsCompany extends Card {
                 SequenceEffect.of(
                         new DiscardEffect(1, Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.toACard(StepKind.DISCARD, new CardNotPredicate(new CardTypePredicate(CardType.LAND))),
-                                new CreateTokenEffect("Human Soldier", 1, 1, CardColor.WHITE,
-                                        List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of()))));
+                                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                                        CardSubtype.HUMAN, CardSubtype.SOLDIER))));
         addTrigger(Triggers.enters(ObjectRelation.THIS), recruit);
         addTrigger(Triggers.attacks(), recruit);
     }

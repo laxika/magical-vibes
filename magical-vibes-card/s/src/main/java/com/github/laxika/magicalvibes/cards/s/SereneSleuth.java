@@ -16,10 +16,10 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SereneSleuth extends Card {
 
     public SereneSleuth() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(1));
 
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                CreateTokenEffect.ofClueToken(new PermanentCount(
+                CreateTokenEffect.investigate(new PermanentCount(
                         new PermanentIsGoadedPredicate(), CountScope.CONTROLLER)),
                 new NoLongerGoadedEffect());
     }

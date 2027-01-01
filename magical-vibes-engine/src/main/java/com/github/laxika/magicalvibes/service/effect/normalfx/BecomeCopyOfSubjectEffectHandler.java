@@ -118,7 +118,7 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
                 .toList();
         GameText originalName = GameText.of(FaceDownVisibility.ref(gameData, copier));
         CopyExceptions exceptions = become.exceptions();
-        permanentCopierService.applyCloneCopy(copier, copied, exceptions.power(), exceptions.toughness(),
+        permanentCopierService.applyCloneCopy(copier, copied, exceptions.fixedPower(), exceptions.fixedToughness(),
                 exceptions.addedCardTypes(), keptActivated, !exceptions.keepsColor());
         permanentCopierService.applyCardTypesOverride(copier, exceptions.cardTypes());
         for (Card copy : PermanentCopierService.halves(copier)) {

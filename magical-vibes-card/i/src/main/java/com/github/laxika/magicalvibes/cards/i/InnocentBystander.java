@@ -13,6 +13,6 @@ public class InnocentBystander extends Card {
     public InnocentBystander() {
         addTrigger(Triggers.dealtDamage(),
                 TriggerOptions.DEFAULT.withEventCondition(Conditions.eventValueAtLeast(3)),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

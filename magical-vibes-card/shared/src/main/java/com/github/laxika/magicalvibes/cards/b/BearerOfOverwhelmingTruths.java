@@ -8,6 +8,6 @@ public class BearerOfOverwhelmingTruths extends Card {
 
     public BearerOfOverwhelmingTruths() {
         // Whenever this creature deals combat damage to a player, investigate.
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.dealsCombatDamageToPlayer(), CreateTokenEffect.investigate(1));
     }
 }

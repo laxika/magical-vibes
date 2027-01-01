@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDC", collectorNumber = "175")
 @CardRegistration(set = "AFC", collectorNumber = "95")
@@ -26,9 +25,9 @@ public class ChitteringWitch extends Card {
     public ChitteringWitch() {
         // When this creature enters, create a number of 1/1 black Rat creature tokens equal to the
         // number of opponents you have.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new PlayersWithCardsInHandAtLeast(CountScope.OPPONENTS, 0),
-                "Rat", 1, 1, CardColor.BLACK, List.of(CardSubtype.RAT), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                        .withAmount(new PlayersWithCardsInHandAtLeast(CountScope.OPPONENTS, 0)));
 
         // {1}{B}, Sacrifice a creature: Target creature gets -2/-2 until end of turn.
         addActivatedAbility(new ActivatedAbility(

@@ -15,17 +15,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "205")
 public class ManifestationSage extends Card {
 
     public ManifestationSage() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new CreateTokenEffect(
-                        1, "Fractal", 0, 0,
-                        CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                        List.of(CardSubtype.FRACTAL)),
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL),
                 new PutCountersEffect(Subjects.createdThisResolution(),
                         CounterType.PLUS_ONE_PLUS_ONE, new CardsInHand(CountScope.CONTROLLER))));
     }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -18,8 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "DRC", collectorNumber = "3")
 public class SaheeliRadiantCreator extends Card {
@@ -34,19 +33,9 @@ public class SaheeliRadiantCreator extends Card {
         target(TargetFilters.permanentYouControl()).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 UnlessPaysEffect.youMayPay(new PayEnergyCost(3),
                         new QueueReflexiveAbilityEffect(
-                                new CreateTokenCopyOfTargetPermanentEffect(
-                                        List.of(),
-                                        Set.of(CardType.ARTIFACT, CardType.CREATURE),
-                                        5,
-                                        5,
-                                        Map.of(),
-                                        false,
-                                        false,
-                                        true,
-                                        false,
-                                        false,
-                                        false,
-                                        null,
-                                        Set.of(Keyword.HASTE)))));
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                        .except(CopyExceptions.stillA(CardType.ARTIFACT, CardType.CREATURE)
+                                        .alsoWithBasePowerToughness(5, 5).alsoWithKeywords(Keyword.HASTE))
+                                        .sacrificedAtNextEndStep())));
     }
 }

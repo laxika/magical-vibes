@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.DoubleEnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
@@ -32,9 +31,8 @@ public class AetherRefinery extends Card {
                         new EnergyCountersEffect(1),
                         EachPlayerPaysAnyManaEffect.byYou(Resource.ENERGY),
                         new ConditionalEffect(new HappenedThisWay(StepKind.PAY_ENERGY),
-                                new CreateTokenEffect("Aetherborn", AmountThisWay.energyPaid(),
-                                        AmountThisWay.energyPaid(), CardColor.BLACK,
-                                        List.of(CardSubtype.AETHERBORN), Set.of(), Set.of()))),
+                                CreateTokenEffect.creature("Aetherborn", AmountThisWay.energyPaid(), CardColor.BLACK,
+                                        CardSubtype.AETHERBORN))),
                 "{T}: You get {E}, then you may pay one or more {E}. If you do, create an X/X black "
                         + "Aetherborn creature token, where X is the amount of {E} paid this way."
         ));

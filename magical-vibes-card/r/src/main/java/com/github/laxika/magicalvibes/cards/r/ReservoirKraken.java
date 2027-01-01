@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "56")
 public class ReservoirKraken extends Card {
@@ -39,15 +38,7 @@ public class ReservoirKraken extends Card {
     }
 
     private static CreateTokenEffect fishToken() {
-        return new CreateTokenEffect(
-                1,
-                "Fish",
-                1,
-                1,
-                CardColor.BLUE,
-                List.of(CardSubtype.FISH),
-                Set.of(),
-                Set.of(),
-                List.of(StaticAbility.of(new CantBeBlockedEffect())));
+        return CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH)
+                .withAbilities(List.of(StaticAbility.of(new CantBeBlockedEffect())));
     }
 }

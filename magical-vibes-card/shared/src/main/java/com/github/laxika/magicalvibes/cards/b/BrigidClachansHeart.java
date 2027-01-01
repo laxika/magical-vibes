@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "7")
 @CardRegistration(set = "ECL", collectorNumber = "285")
@@ -22,10 +21,9 @@ public class BrigidClachansHeart extends Card {
     public BrigidClachansHeart() {
         setBackFaceCard(new BrigidDounsMind());
 
-        CreateTokenEffect kithkinToken = new CreateTokenEffect(
-                "Kithkin", 1, 1, CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE),
-                List.of(CardSubtype.KITHKIN));
+        CreateTokenEffect kithkinToken =
+                CreateTokenEffect.creature("Kithkin", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.KITHKIN);
 
         // Whenever this creature enters or transforms into Brigid, Clachan's Heart, create a 1/1 green and white Kithkin creature token.
         addTrigger(Triggers.enters(ObjectRelation.THIS), kithkinToken);

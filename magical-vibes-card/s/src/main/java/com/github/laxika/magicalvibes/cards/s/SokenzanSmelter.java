@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "164")
 public class SokenzanSmelter extends Card {
@@ -25,14 +23,7 @@ public class SokenzanSmelter extends Card {
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 UnlessPaysEffect.youMayPay(AllOfCost.of(new PayManaCost("{1}"),
                                 new SacrificePermanentCost(new PermanentIsArtifactPredicate(), "artifact", false)),
-                        new CreateTokenEffect(
-                                1,
-                                "Construct",
-                                3,
-                                1,
-                                CardColor.RED,
-                                List.of(CardSubtype.CONSTRUCT),
-                                Set.of(Keyword.HASTE),
-                                Set.of(CardType.ARTIFACT))));
+                        CreateTokenEffect.creature("Construct", 3, 1, CardColor.RED, CardSubtype.CONSTRUCT)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.HASTE)));
     }
 }

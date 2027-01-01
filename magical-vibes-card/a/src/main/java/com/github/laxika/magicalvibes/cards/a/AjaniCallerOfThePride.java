@@ -47,11 +47,8 @@ public class AjaniCallerOfThePride extends Card {
         // −8: Create X 2/2 white Cat creature tokens, where X is your life total.
         addActivatedAbility(new ActivatedAbility(
                 -8,
-                List.of(new CreateTokenEffect(
-                        new ControllerLifeTotal(), "Cat", 2, 2,
-                        CardColor.WHITE, List.of(CardSubtype.CAT),
-                        Set.of(), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Cat", 2, 2, CardColor.WHITE, CardSubtype.CAT)
+                        .withAmount(new ControllerLifeTotal())),
                 "−8: Create X 2/2 white Cat creature tokens, where X is your life total."
         ));
     }

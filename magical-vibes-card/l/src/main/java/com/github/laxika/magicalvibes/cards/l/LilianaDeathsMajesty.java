@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AKH", collectorNumber = "97")
 @CardRegistration(set = "AKR", collectorNumber = "111")
@@ -35,8 +34,7 @@ public class LilianaDeathsMajesty extends Card {
         addActivatedAbility(new ActivatedAbility(
                 +1,
                 List.of(
-                        new CreateTokenEffect(1, "Zombie", 2, 2,
-                                CardColor.BLACK, List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE),
                         new MillEffect(2, Subjects.you())
                 ),
                 "+1: Create a 2/2 black Zombie creature token. Mill two cards."

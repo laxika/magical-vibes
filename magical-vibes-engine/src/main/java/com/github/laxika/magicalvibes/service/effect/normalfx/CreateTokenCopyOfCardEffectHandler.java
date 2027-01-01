@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -65,16 +64,12 @@ public class CreateTokenCopyOfCardEffectHandler implements NormalEffectHandlerBe
             return;
         }
         for (UUID tokenControllerId : tokenControllers(gameData, entry, copyEffect, options)) {
-            tokenCopySupport.createTokenCopiesWithCopyException(gameData, entry,
-                    Collections.nCopies(copyCount, sourceCard),
-                    sourcePermanent, tokenControllerId, options, creatureTypesInstead(copyEffect));
+            tokenCopySupport.createTokenCopies(gameData, entry, Collections.nCopies(copyCount, sourceCard), tokenControllerId, options);
         }
     }
 
     /**
-     * The copies of the cards the subject names, for the effect's controller. "Tapped and attacking" copies attack a
-     * player or planeswalker their controller chooses as they enter when the options say so (CR 508.4), else what the
-     * source attacks (as the ability resolves, else as the entry recorded the attack).
+     * The copies of the cards the subject names, for each player who creates them.
      */
     private void copyNamedCards(GameData gameData, StackEntry entry, CreateTokenCopyOfCardEffect copyEffect,
                                 int copyCount) {
@@ -91,21 +86,9 @@ public class CreateTokenCopyOfCardEffectHandler implements NormalEffectHandlerBe
             sourceCards.addAll(Collections.nCopies(copyCount, copiedValues(gameData, card)));
         }
         CreateTokenCopyOfTargetPermanentEffect options = copyEffect.tokenCopyEffect();
-        if (options.tappedAndAttacking() && options.chooseAttackTarget()) {
-            tokenCopySupport.createTokenCopiesChoosingAttackTargets(gameData, entry, sourceCards, null,
-                    entry.getControllerId(), options);
-            return;
-        }
-        List<UUID> attackTargetIds = null;
-        if (options.tappedAndAttacking() && !options.chooseAttackTarget()) {
-            Permanent source = entry.getSourcePermanentId() == null
-                    ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-            UUID attackTargetId = source == null ? entry.getAttackedTargetId() : source.getAttackTarget();
-            attackTargetIds = attackTargetId == null ? null : List.of(attackTargetId);
-        }
         for (UUID tokenControllerId : tokenControllers(gameData, entry, copyEffect, options)) {
-            tokenCopySupport.createTokenCopies(gameData, entry, sourceCards, null,
-                    tokenControllerId, options, attackTargetIds, creatureTypesInstead(copyEffect));
+            tokenCopySupport.createTokenCopies(gameData, entry, sourceCards,
+                    tokenControllerId, options);
         }
     }
 
@@ -119,32 +102,14 @@ public class CreateTokenCopyOfCardEffectHandler implements NormalEffectHandlerBe
 
     /**
      * Who creates the copies: each player the options' token controller subject names, in that order ("its controller
-     * creates a token that's a copy of [card]", read as the permanent last existed, CR 608.2h); else "that player
-     * creates", the target player or the target permanent's controller; else the effect's controller.
+     * creates a token that's a copy of [card]", read as the permanent last existed, CR 608.2h); else the effect's
+     * controller.
      */
     private List<UUID> tokenControllers(GameData gameData, StackEntry entry, CreateTokenCopyOfCardEffect copyEffect,
                                         CreateTokenCopyOfTargetPermanentEffect options) {
         if (options.tokenController() != null) {
             return subjectResolutionService.players(gameData, entry, copyEffect, options.tokenController());
         }
-        return List.of(tokenController(gameData, entry, options));
-    }
-
-    private UUID tokenController(GameData gameData, StackEntry entry, CreateTokenCopyOfTargetPermanentEffect options) {
-        if (options.createForTargetController() && entry.getTargetId() != null) {
-            Permanent targetPermanent = gameQueryService.findPermanentById(gameData, entry.getTargetId());
-            UUID targetControllerId = targetPermanent == null
-                    ? gameData.playerIds.contains(entry.getTargetId()) ? entry.getTargetId() : null
-                    : gameQueryService.findPermanentController(gameData, entry.getTargetId());
-            if (targetControllerId != null) {
-                return targetControllerId;
-            }
-        }
-        return entry.getControllerId();
-    }
-
-    private Consumer<Card> creatureTypesInstead(CreateTokenCopyOfCardEffect copyEffect) {
-        return copyEffect.creatureTypesInstead().isEmpty() ? null
-                : tokenCard -> tokenCopySupport.replaceCreatureTypes(tokenCard, copyEffect.creatureTypesInstead());
+        return List.of(entry.getControllerId());
     }
 }

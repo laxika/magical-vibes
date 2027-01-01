@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WWK", collectorNumber = "81")
 @CardRegistration(set = "BFZ", collectorNumber = "144")
@@ -30,7 +28,7 @@ public class DragonmasterOutcast extends Card {
         // At the beginning of your upkeep, if you control six or more lands, create a 5/5 red Dragon creature token with flying.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(6, new PermanentIsLandPredicate())),
-                new CreateTokenEffect("Dragon", 5, 5, CardColor.RED, List.of(CardSubtype.DRAGON),
-                        Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING));
     }
 }

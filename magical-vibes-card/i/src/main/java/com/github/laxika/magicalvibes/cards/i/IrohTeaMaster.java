@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "228")
 public class IrohTeaMaster extends Card {
@@ -54,7 +53,8 @@ public class IrohTeaMaster extends Card {
     }
 
     private static CreateTokenEffect foodToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",
@@ -66,8 +66,7 @@ public class IrohTeaMaster extends Card {
 
     private static CreateXTokenWithXCountersEffect allyToken() {
         return new CreateXTokenWithXCountersEffect(
-                new CreateTokenEffect("Ally", 1, 1, CardColor.WHITE, List.of(CardSubtype.ALLY),
-                        Set.of(), Set.of()),
+                CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY),
                 new PermanentCount(new PermanentOwnedBySourceControllerPredicate(), CountScope.OPPONENTS),
                 CounterType.PLUS_ONE_PLUS_ONE
         );

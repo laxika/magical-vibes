@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MadnessCast;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -16,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOI", collectorNumber = "111")
 @CardRegistration(set = "C19", collectorNumber = "113")
@@ -41,9 +37,7 @@ public class FromUnderTheFloorboards extends Card {
     }
 
     private static CreateTokenEffect tappedBlackZombie(DynamicAmount amount) {
-        return new CreateTokenEffect(
-                CardType.CREATURE, amount, "Zombie", 2, 2, CardColor.BLACK, null,
-                List.of(CardSubtype.ZOMBIE), Set.<Keyword>of(), Set.<CardType>of(), false, true,
-                List.of(), List.of(), false, false, false, 0, Set.of());
+        return CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).withAmount(amount)
+                .tapped();
     }
 }

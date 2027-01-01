@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "181")
 public class ReturnFromTheWilds extends Card {
@@ -26,8 +25,7 @@ public class ReturnFromTheWilds extends Card {
                         new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 1/1 white Human creature token",
-                        new CreateTokenEffect("Human", 1, 1, CardColor.WHITE, List.of(CardSubtype.HUMAN),
-                                Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a Food token",
                         foodToken())
@@ -35,7 +33,8 @@ public class ReturnFromTheWilds extends Card {
     }
 
     private static CreateTokenEffect foodToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C15", collectorNumber = "30")
 @CardRegistration(set = "NCC", collectorNumber = "274")
@@ -30,10 +29,10 @@ public class RiteOfTheRagingStorm extends Card {
                 new PermanentNotPredicate(new PermanentNamedPredicate("Lightning Rager")), true));
 
         // At the beginning of each player's upkeep, that player creates a Lightning Rager token.
-        CreateTokenEffect lightningRager = new CreateTokenEffect(
-                1, "Lightning Rager", 5, 1, CardColor.RED, List.of(CardSubtype.ELEMENTAL),
-                Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of(),
-                List.of(new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), new SacrificeSelfEffect())));
+        CreateTokenEffect lightningRager =
+                CreateTokenEffect.creature("Lightning Rager", 5, 1, CardColor.RED, CardSubtype.ELEMENTAL)
+                        .withKeywords(Keyword.TRAMPLE, Keyword.HASTE)
+                        .withAbilities(List.of(new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), new SacrificeSelfEffect())));
         addTrigger(Triggers.upkeep(ActivePlayer.ANY), lightningRager.forController(Subjects.activePlayer()));
     }
 }

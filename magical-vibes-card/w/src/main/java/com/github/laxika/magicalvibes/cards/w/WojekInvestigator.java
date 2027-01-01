@@ -18,6 +18,6 @@ public class WojekInvestigator extends Card {
 
     public WojekInvestigator() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                CreateTokenEffect.ofClueToken(new PlayersMeeting(Conditions.anOpponentHasMore(new CardsInHand(CountScope.CONTROLLER)))));
+                CreateTokenEffect.investigate(new PlayersMeeting(Conditions.anOpponentHasMore(new CardsInHand(CountScope.CONTROLLER)))));
     }
 }

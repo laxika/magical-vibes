@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.Freerunning;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ACR", collectorNumber = "3")
 public class DistractTheGuards extends Card {
@@ -17,7 +15,8 @@ public class DistractTheGuards extends Card {
     public DistractTheGuards() {
         addCastingOption(new AlternateHandCast(
                 "{1}{W}", new Freerunning(), false));
-        addSpellEffect(new CreateTokenEffect(3, "Human Rogue", 1, 1,
-                CardColor.WHITE, List.of(CardSubtype.HUMAN, CardSubtype.ROGUE), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Human Rogue", 1, 1, CardColor.WHITE, CardSubtype.HUMAN, CardSubtype.ROGUE)
+                        .withAmount(3));
     }
 }

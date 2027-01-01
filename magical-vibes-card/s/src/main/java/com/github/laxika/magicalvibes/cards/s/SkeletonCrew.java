@@ -29,8 +29,8 @@ public class SkeletonCrew extends Card {
 
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(Triggers.NONTOKEN_CREATURE, ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE,
-                new CreateTokenEffect("Skeleton Pirate", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.SKELETON, CardSubtype.PIRATE), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Skeleton Pirate", 2, 2, CardColor.BLACK,
+                        CardSubtype.SKELETON, CardSubtype.PIRATE));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

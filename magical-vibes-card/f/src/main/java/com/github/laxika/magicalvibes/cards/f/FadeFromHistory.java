@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredica
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "177")
 public class FadeFromHistory extends Card {
@@ -25,10 +24,9 @@ public class FadeFromHistory extends Card {
                 new PermanentIsArtifactPredicate(),
                 new PermanentIsEnchantmentPredicate()));
 
-        addSpellEffect(new CreateTokenEffect(
-                        new FixedIfCondition(new ControlsPermanent(artifactOrEnchantment), 1, 0),
-                        "Bear", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR), Set.of(), Set.of())
-                                .forController(Subjects.eachPlayer()));
+        addSpellEffect(CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR)
+                .withAmount(new FixedIfCondition(new ControlsPermanent(artifactOrEnchantment), 1, 0))
+                .forController(Subjects.eachPlayer()));
         addSpellEffect(DestroyTargetPermanentEffect.all(artifactOrEnchantment));
     }
 }

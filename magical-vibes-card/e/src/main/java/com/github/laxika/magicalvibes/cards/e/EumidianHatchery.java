@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.amount.CountersOnTriggeringPermanent;
 
 @CardRegistration(set = "EOC", collectorNumber = "20")
@@ -39,8 +38,8 @@ public class EumidianHatchery extends Card {
         // When this land is put into a graveyard from the battlefield, for each hatchling counter
         // on it, create a 1/1 black Insect creature token with flying.
         addTrigger(Triggers.dies(ObjectRelation.THIS),
-                new CreateTokenEffect("Insect", 1, 1, CardColor.BLACK,
-                                List.of(CardSubtype.INSECT), Set.of(Keyword.FLYING), Set.of())
-                                        .withAmount(new CountersOnTriggeringPermanent(CounterType.HATCHLING)));
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.BLACK, CardSubtype.INSECT)
+                        .withAmount(new CountersOnTriggeringPermanent(CounterType.HATCHLING))
+                        .withKeywords(Keyword.FLYING));
     }
 }

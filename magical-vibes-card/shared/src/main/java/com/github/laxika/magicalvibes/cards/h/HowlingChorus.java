@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByCreaturesWithL
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * Howling Chorus — back face of Shrill Howler.
@@ -22,8 +20,7 @@ public class HowlingChorus extends Card {
 
         // Whenever this creature deals combat damage to a player, create a 3/2 colorless Eldrazi Horror
         // creature token.
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new CreateTokenEffect(
-                "Eldrazi Horror", 3, 2, null,
-                List.of(CardSubtype.ELDRAZI, CardSubtype.HORROR), Set.of(), Set.of()));
+        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+                CreateTokenEffect.colorlessCreature("Eldrazi Horror", 3, 2, CardSubtype.ELDRAZI, CardSubtype.HORROR));
     }
 }

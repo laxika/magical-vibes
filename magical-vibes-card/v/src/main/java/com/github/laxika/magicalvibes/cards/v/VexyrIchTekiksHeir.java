@@ -11,16 +11,14 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YONE", collectorNumber = "29")
 public class VexyrIchTekiksHeir extends Card {
 
     public VexyrIchTekiksHeir() {
-        CreateTokenEffect golemToken = new CreateTokenEffect(
-                "Phyrexian Golem", 3, 3, null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect golemToken =
+                CreateTokenEffect.colorlessCreature("Phyrexian Golem", 3, 3, CardSubtype.PHYREXIAN, CardSubtype.GOLEM)
+                        .withTypes(CardType.ARTIFACT);
 
         addTrigger(Triggers.youSeek(), golemToken);
         addStaticEffect(new GrantKeywordEffect(

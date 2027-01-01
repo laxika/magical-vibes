@@ -24,6 +24,6 @@ public class FoulPlay extends Card {
                 "Target must be a creature with power 2 or less"
         ));
         addSpellEffect(new DestroyTargetPermanentEffect(false));
-        addSpellEffect(CreateTokenEffect.ofClueToken(1));
+        addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

@@ -6,16 +6,13 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DOM", collectorNumber = "180")
 public class SporeSwarm extends Card {
 
     public SporeSwarm() {
         // Create three 1/1 green Saproling creature tokens.
-        addSpellEffect(new CreateTokenEffect(3, "Saproling", 1, 1,
-                CardColor.GREEN, List.of(CardSubtype.SAPROLING),
-                Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                .withAmount(3));
     }
 }

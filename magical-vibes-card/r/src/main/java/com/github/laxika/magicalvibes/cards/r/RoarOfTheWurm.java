@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ODY", collectorNumber = "266")
 @CardRegistration(set = "EMA", collectorNumber = "182")
@@ -18,14 +16,7 @@ import java.util.Set;
 public class RoarOfTheWurm extends Card {
 
     public RoarOfTheWurm() {
-        addSpellEffect(new CreateTokenEffect(
-                "Wurm",
-                6,
-                6,
-                CardColor.GREEN,
-                List.of(CardSubtype.WURM),
-                Set.of(),
-                Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Wurm", 6, 6, CardColor.GREEN, CardSubtype.WURM));
         addCastingOption(new FlashbackCast("{3}{G}"));
     }
 }

@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "178")
 @CardRegistration(set = "DBL", collectorNumber = "445")
@@ -29,8 +28,7 @@ public class StensiaUprising extends Card {
 
     public StensiaUprising() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
-                new CreateTokenEffect("Human", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.HUMAN), Set.of(), Set.of()),
+                CreateTokenEffect.creature("Human", 1, 1, CardColor.RED, CardSubtype.HUMAN),
                 new ConditionalEffect(
                         new AllOf(List.of(
                                 Conditions.controlsAtLeast(13, new PermanentTruePredicate()),

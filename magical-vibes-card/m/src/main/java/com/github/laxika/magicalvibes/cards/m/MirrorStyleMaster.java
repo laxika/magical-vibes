@@ -30,11 +30,11 @@ public class MirrorStyleMaster extends Card {
 
     public MirrorStyleMaster() {
         // The copies' attack targets are chosen by their controller (CR 508.4).
-        CardEffect attackTrigger = CreateTokenCopyOfTargetPermanentEffect
-                .tappedAndAttackingWithTargetChoiceExiledAtEndOfCombat()
-                .withSubject(Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(List.of(
+        CardEffect attackTrigger =
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(List.of(
                         new PermanentIsAttackingPredicate(), new PermanentIsCreaturePredicate(),
-                        new PermanentIsModifiedPredicate()))));
+                        new PermanentIsModifiedPredicate()))))
+                        .tappedAndAttacking().exiledAtEndOfCombat();
         addTrigger(Triggers.attacks(), attackTrigger);
 
         PermanentPredicate anotherCreature = new PermanentAllOfPredicate(List.of(

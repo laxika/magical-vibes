@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardKeywordPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "9")
 @CardRegistration(set = "MOC", collectorNumber = "95")
@@ -25,14 +23,13 @@ public class SaintTraftAndRemKarolus extends Card {
         addTrigger(Triggers.becomesTapped(),
                 SequenceEffect.of(
                         new ConditionalEffect(Conditions.nthResolutionThisTurn(1),
-                                new CreateTokenEffect("Human", 1, 1, CardColor.RED,
-                                        List.of(CardSubtype.HUMAN), Set.of(), Set.of())),
+                                CreateTokenEffect.creature("Human", 1, 1, CardColor.RED, CardSubtype.HUMAN)),
                         new ConditionalEffect(Conditions.nthResolutionThisTurn(2),
-                                new CreateTokenEffect("Spirit", 1, 1, CardColor.BLUE,
-                                        List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of())),
+                                CreateTokenEffect.creature("Spirit", 1, 1, CardColor.BLUE, CardSubtype.SPIRIT)
+                                        .withKeywords(Keyword.FLYING)),
                         new ConditionalEffect(Conditions.nthResolutionThisTurn(3),
-                                new CreateTokenEffect("Angel", 4, 4, CardColor.WHITE,
-                                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of()))));
+                                CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                                        .withKeywords(Keyword.FLYING))));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardKeywordPredicate(Keyword.CONVOKE)),
                 new UntapPermanentsEffect(Subjects.source()));

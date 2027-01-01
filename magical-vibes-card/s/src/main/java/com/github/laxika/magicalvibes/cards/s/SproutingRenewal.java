@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredica
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "145")
 @CardRegistration(set = "RVR", collectorNumber = "157")
@@ -24,12 +23,9 @@ public class SproutingRenewal extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 2/2 green and white Elf Knight creature token with vigilance",
-                        new CreateTokenEffect(
-                                1, "Elf Knight", 2, 2, CardColor.GREEN,
-                                Set.of(CardColor.GREEN, CardColor.WHITE),
-                                List.of(CardSubtype.ELF, CardSubtype.KNIGHT),
-                                Set.of(Keyword.VIGILANCE), Set.of()
-                        )
+                        CreateTokenEffect.creature("Elf Knight", 2, 2, List.of(CardColor.GREEN, CardColor.WHITE),
+                                CardSubtype.ELF, CardSubtype.KNIGHT)
+                                .withKeywords(Keyword.VIGILANCE)
                 ),
                 new ChooseOneEffect.ChooseOneOption(
                         "Destroy target artifact or enchantment",

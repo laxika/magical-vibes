@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ORI", collectorNumber = "247")
 @CardRegistration(set = "DDU", collectorNumber = "66")
@@ -30,8 +29,8 @@ public class FoundryOfTheConsuls extends Card {
                 "{5}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(2, "Thopter", 1, 1, null,
-                                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withAmount(2)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)
                 ),
                 "{5}, {T}, Sacrifice Foundry of the Consuls: Create two 1/1 colorless Thopter artifact "
                         + "creature tokens with flying."

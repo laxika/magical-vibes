@@ -10,16 +10,15 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "72")
 @CardRegistration(set = "RVR", collectorNumber = "72")
 public class DebtorsTransport extends Card {
 
     public DebtorsTransport() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Spirit", 1, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK),
-                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.SPIRIT)
+                        .withAmount(2).withKeywords(Keyword.FLYING));
     }
 }

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSK", collectorNumber = "91")
 public class DefiledCryptCadaverLab extends Card {
@@ -32,8 +31,8 @@ public class DefiledCryptCadaverLab extends Card {
                         .withManaCost("{B}")
         )));
 
-        CreateTokenEffect horrorToken = new CreateTokenEffect(1, "Horror", 2, 2,
-                CardColor.BLACK, List.of(CardSubtype.HORROR), Set.of(), Set.of(CardType.ENCHANTMENT));
+        CreateTokenEffect horrorToken = CreateTokenEffect.creature("Horror", 2, 2, CardColor.BLACK, CardSubtype.HORROR)
+                .withTypes(CardType.ENCHANTMENT);
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(null, ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.ONCE_EACH_TURN)
                         .withEventCondition(new SourceRoomDoorUnlocked(0)),

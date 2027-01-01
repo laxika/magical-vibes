@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "54")
 @CardRegistration(set = "LTC", collectorNumber = "137")
@@ -38,14 +37,8 @@ public class FaramirStewardOfGondor extends Card {
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new ControllerIsMonarch()),
-                new CreateTokenEffect(
-                        2,
-                        "Human Soldier",
-                        1,
-                        1,
-                        CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER),
-                        Set.of(),
-                        Set.of()));
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER)
+                        .withAmount(2));
     }
 }

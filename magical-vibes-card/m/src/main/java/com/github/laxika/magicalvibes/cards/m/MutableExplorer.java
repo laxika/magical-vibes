@@ -20,32 +20,14 @@ import java.util.Set;
 public class MutableExplorer extends Card {
 
     public MutableExplorer() {
-        CreateTokenEffect mutavaultToken = new CreateTokenEffect(
-                CardType.LAND,
-                1,
-                "Mutavault",
-                0,
-                0,
-                null,
-                null,
-                List.of(),
-                Set.of(),
-                Set.of(),
-                false,
-                true,
-                List.of(),
-                List.of(new ActivatedAbility(
+        CreateTokenEffect mutavaultToken = CreateTokenEffect.noncreature(CardType.LAND, "Mutavault")
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         false,
                         "{1}",
                         List.of(new AnimatePermanentsEffect(2, 2, CardSubtype.creatureTypes(), Set.of())),
                         "{1}: This token becomes a 2/2 creature with all creature types until end of turn. It's still a land."
-                ), ManaAbilities.tapFor(ManaColor.COLORLESS)),
-                false,
-                false,
-                false,
-                0,
-                Set.of()
-        );
+                ), ManaAbilities.tapFor(ManaColor.COLORLESS)))
+                .tapped();
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), mutavaultToken);
     }

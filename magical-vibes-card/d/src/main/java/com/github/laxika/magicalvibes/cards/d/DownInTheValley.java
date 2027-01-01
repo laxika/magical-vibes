@@ -19,8 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "124")
 @CardRegistration(set = "HOC", collectorNumber = "124")
@@ -28,8 +26,8 @@ public class DownInTheValley extends Card {
 
     private static final PermanentHasSubtypePredicate ELVES =
             new PermanentHasSubtypePredicate(CardSubtype.ELF);
-    private static final CreateTokenEffect ELF_TOKEN = new CreateTokenEffect(
-            "Elf", 1, 1, CardColor.GREEN, List.of(CardSubtype.ELF), Set.of(), Set.of());
+    private static final CreateTokenEffect ELF_TOKEN =
+            CreateTokenEffect.creature("Elf", 1, 1, CardColor.GREEN, CardSubtype.ELF);
 
     public DownInTheValley() {
         addTrigger(Triggers.chapter(1),

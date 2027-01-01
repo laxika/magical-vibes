@@ -19,14 +19,12 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BOK", collectorNumber = "145")
 public class SosukesSummons extends Card {
 
     public SosukesSummons() {
-        addSpellEffect(new CreateTokenEffect(2, "Snake", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SNAKE), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Snake", 1, 1, CardColor.GREEN, CardSubtype.SNAKE).withAmount(2));
 
         addTrigger(new TriggerCondition(Triggers.enters(
                                 new PermanentAllOfPredicate(List.of(

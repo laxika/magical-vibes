@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "JOU", collectorNumber = "154")
 @CardRegistration(set = "SLD", collectorNumber = "82")
@@ -32,11 +31,9 @@ public class PharikaGodOfAffliction extends Card {
                 new NotCondition(Conditions.devotionAtLeast(7, ManaColor.BLACK, ManaColor.GREEN)),
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
 
-        CreateTokenEffect snake = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Snake", 1, 1,
-                CardColor.BLACK, Set.of(CardColor.BLACK, CardColor.GREEN),
-                List.of(CardSubtype.SNAKE), Set.of(Keyword.DEATHTOUCH), Set.of(CardType.ENCHANTMENT),
-                false, false, List.of(), List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect snake =
+                CreateTokenEffect.creature("Snake", 1, 1, List.of(CardColor.BLACK, CardColor.GREEN), CardSubtype.SNAKE)
+                        .withTypes(CardType.ENCHANTMENT).withKeywords(Keyword.DEATHTOUCH);
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{B}{G}",

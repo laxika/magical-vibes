@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMC", collectorNumber = "42")
 public class BigApple3AM extends Card {
@@ -31,16 +30,8 @@ public class BigApple3AM extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{5}",
-                List.of(new CreateTokenEffect(
-                        new Sum(new PlayersInGame(), new Fixed(-1)),
-                        "Rat",
-                        1,
-                        1,
-                        CardColor.BLACK,
-                        List.of(CardSubtype.RAT),
-                        Set.of(),
-                        Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                        .withAmount(new Sum(new PlayersInGame(), new Fixed(-1)))),
                 "{5}, {T}: Create a 1/1 black Rat creature token for each opponent you have."
         ));
     }

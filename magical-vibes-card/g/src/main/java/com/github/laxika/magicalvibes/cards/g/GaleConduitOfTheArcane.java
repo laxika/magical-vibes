@@ -86,8 +86,8 @@ public class GaleConduitOfTheArcane extends Card {
                 new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))));
         switch (color) {
             case WHITE -> card.addTrigger(instantOrSorcery,
-                    new CreateTokenEffect("Pegasus", 1, 1, CardColor.WHITE,
-                            List.of(CardSubtype.PEGASUS), Set.of(Keyword.FLYING), Set.of()));
+                    CreateTokenEffect.creature("Pegasus", 1, 1, CardColor.WHITE, CardSubtype.PEGASUS)
+                            .withKeywords(Keyword.FLYING));
             case BLUE -> card.addTrigger(instantOrSorcery,
                     new DrawCardEffect(), new DiscardEffect(1, Subjects.you()));
             case BLACK -> card.addTrigger(instantOrSorcery,

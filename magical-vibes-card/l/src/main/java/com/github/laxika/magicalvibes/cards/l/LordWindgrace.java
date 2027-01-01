@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1184")
 @CardRegistration(set = "SPG", collectorNumber = "14")
@@ -51,10 +50,9 @@ public class LordWindgrace extends Card {
                 null,
                 List.of(
                         DestroyTargetPermanentEffect.eachTarget(),
-                        new CreateTokenEffect(
-                                6, "Cat Warrior", 2, 2, CardColor.GREEN,
-                                List.of(CardSubtype.CAT, CardSubtype.WARRIOR),
-                                Set.of(Keyword.FORESTWALK), Set.of())
+                        CreateTokenEffect.creature("Cat Warrior", 2, 2, CardColor.GREEN,
+                                CardSubtype.CAT, CardSubtype.WARRIOR)
+                                .withAmount(6).withKeywords(Keyword.FORESTWALK)
                 ),
                 "−11: Destroy up to six target nonland permanents, then create six 2/2 green Cat Warrior creature tokens with forestwalk.",
                 TargetFilters.nonlandPermanent(),

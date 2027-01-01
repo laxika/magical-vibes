@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZEN", collectorNumber = "11")
 @CardRegistration(set = "IMA", collectorNumber = "20")
@@ -25,8 +23,8 @@ public class EmeriaAngel extends Card {
     public EmeriaAngel() {
         // Landfall - Whenever a land you control enters, you may create a 1/1 white Bird creature token with flying.
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL), new MayEffect(
-                new CreateTokenEffect("Bird", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()),
+                CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING),
                 "Create a 1/1 white Bird creature token with flying?"));
     }
 }

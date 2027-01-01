@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Rite of Belzenlok — {2}{B}{B} Enchantment — Saga
@@ -38,34 +37,25 @@ public class RiteOfBelzenlok extends Card {
 
     public RiteOfBelzenlok() {
         // Chapter I: Create two 0/1 black Cleric creature tokens
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                2, "Cleric", 0, 1, CardColor.BLACK,
-                List.of(CardSubtype.CLERIC),
-                Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.creature("Cleric", 0, 1, CardColor.BLACK, CardSubtype.CLERIC)
+                .withAmount(2));
 
         // Chapter II: Same as chapter I
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                2, "Cleric", 0, 1, CardColor.BLACK,
-                List.of(CardSubtype.CLERIC),
-                Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.chapter(2), CreateTokenEffect.creature("Cleric", 0, 1, CardColor.BLACK, CardSubtype.CLERIC)
+                .withAmount(2));
 
         // Chapter III: Create a 6/6 black Demon creature token with flying, trample,
         // and "At the beginning of your upkeep, sacrifice another creature. If you can't,
         // this creature deals 6 damage to you."
-        addTrigger(Triggers.chapter(3), new CreateTokenEffect(
-                1, "Demon", 6, 6, CardColor.BLACK,
-                List.of(CardSubtype.DEMON),
-                Set.of(Keyword.FLYING, Keyword.TRAMPLE), Set.of(),
-                List.of(new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
+        addTrigger(Triggers.chapter(3), CreateTokenEffect.creature("Demon", 6, 6, CardColor.BLACK, CardSubtype.DEMON)
+                .withKeywords(Keyword.FLYING, Keyword.TRAMPLE)
+                .withAbilities(List.of(new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                         SequenceEffect.of(
                                 new SacrificePermanentsEffect(1, new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentNotPredicate(new PermanentIsSourceCardPredicate()))),
                                         Subjects.you()),
                                 new ConditionalEffect(new NotCondition(HappenedThisWay.sacrificed()),
-                                        DealDamageEffect.to(Subjects.you(), 6)))))
-        ));
+                                        DealDamageEffect.to(Subjects.you(), 6)))))));
     }
 }

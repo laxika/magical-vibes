@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M11", collectorNumber = "185")
 @CardRegistration(set = "PCA", collectorNumber = "67")
@@ -22,14 +21,11 @@ public class MitoticSlime extends Card {
     public MitoticSlime() {
         // When Mitotic Slime dies, create two 2/2 green Ooze creature tokens.
         // They have "When this creature dies, create two 1/1 green Ooze creature tokens."
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Ooze", 2, 2, CardColor.GREEN,
-                List.of(CardSubtype.OOZE), Set.of(), Set.of(),
-                List.of(
-                        new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                        2, "Ooze", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.OOZE), Set.of(), Set.of()
-                )))
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Ooze", 2, 2, CardColor.GREEN, CardSubtype.OOZE).withAmount(2)
+                        .withAbilities(List.of(
+                        new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
+                                CreateTokenEffect.creature("Ooze", 1, 1, CardColor.GREEN, CardSubtype.OOZE)
+                                        .withAmount(2)))));
     }
 }

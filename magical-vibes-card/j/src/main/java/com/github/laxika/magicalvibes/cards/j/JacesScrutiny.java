@@ -13,6 +13,6 @@ public class JacesScrutiny extends Card {
     public JacesScrutiny() {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(-4, 0))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1));
+                .addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

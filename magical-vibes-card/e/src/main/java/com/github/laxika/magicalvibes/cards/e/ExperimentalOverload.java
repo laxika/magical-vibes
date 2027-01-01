@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M21", collectorNumber = "218")
 public class ExperimentalOverload extends Card {
@@ -27,10 +26,9 @@ public class ExperimentalOverload extends Card {
                 new CardTypePredicate(CardType.SORCERY)
         )), CountScope.CONTROLLER);
 
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE, new Fixed(1), "Weird", instantSorceryCount, instantSorceryCount,
-                CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.WEIRD), Set.of(), Set.of(),
-                false, false, List.of(), List.of(), false, false, false, 0, Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Weird", instantSorceryCount, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.WEIRD));
 
         addSpellEffect(PutCardsIntoHandEffect.upToFromYourGraveyard(
                 new Fixed(1),

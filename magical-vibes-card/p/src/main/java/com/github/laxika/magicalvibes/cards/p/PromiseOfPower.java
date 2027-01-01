@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.EscalateCost;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MRD", collectorNumber = "74")
 @CardRegistration(set = "DDC", collectorNumber = "54")
@@ -30,14 +29,9 @@ public class PromiseOfPower extends Card {
                         List.of(new DrawCardEffect(5), new LoseLifeEffect(5))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create an X/X black Demon creature token with flying, where X is the number of cards in your hand",
-                        new CreateTokenEffect(
-                                "Demon",
-                                new CardsInHand(CountScope.CONTROLLER),
-                                new CardsInHand(CountScope.CONTROLLER),
-                                CardColor.BLACK,
-                                List.of(CardSubtype.DEMON),
-                                Set.of(Keyword.FLYING),
-                                Set.of()))
+                        CreateTokenEffect.creature("Demon", new CardsInHand(CountScope.CONTROLLER), CardColor.BLACK,
+                                CardSubtype.DEMON)
+                                .withKeywords(Keyword.FLYING))
         )));
     }
 }

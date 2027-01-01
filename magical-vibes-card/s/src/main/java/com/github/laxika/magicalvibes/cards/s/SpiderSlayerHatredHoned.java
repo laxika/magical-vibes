@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "175")
 @CardRegistration(set = "OM1", collectorNumber = "168")
@@ -30,8 +29,8 @@ public class SpiderSlayerHatredHoned extends Card {
                 "{6}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new CreateTokenEffect(2, "Robot", 1, 1, null,
-                                List.of(CardSubtype.ROBOT), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT), true)
+                        CreateTokenEffect.colorlessCreature("Robot", 1, 1, CardSubtype.ROBOT).withAmount(2)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING).tapped()
                 ),
                 "{6}, Exile this card from your graveyard: Create two tapped 1/1 colorless Robot artifact creature tokens with flying."
         ));

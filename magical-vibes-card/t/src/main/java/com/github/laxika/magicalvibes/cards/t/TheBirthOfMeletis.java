@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "5")
 public class TheBirthOfMeletis extends Card {
@@ -25,9 +24,8 @@ public class TheBirthOfMeletis extends Card {
                 new CardSupertypePredicate(CardSupertype.BASIC),
                 new CardSubtypePredicate(CardSubtype.PLAINS)
         ))));
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                "Wall", 0, 4, null, List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), Set.of(CardType.ARTIFACT)
-        ));
+        addTrigger(Triggers.chapter(2), CreateTokenEffect.colorlessCreature("Wall", 0, 4, CardSubtype.WALL)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.DEFENDER));
         addTrigger(Triggers.chapter(3), new GainLifeEffect(2));
     }
 }

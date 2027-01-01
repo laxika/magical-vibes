@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -26,7 +25,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 
 @CardRegistration(set = "WOE", collectorNumber = "78")
@@ -46,30 +44,12 @@ public class AshiokWickedManipulator extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        CardType.CREATURE,
-                        2,
-                        "Nightmare",
-                        1,
-                        1,
-                        CardColor.BLACK,
-                        Set.of(),
-                        List.of(CardSubtype.NIGHTMARE),
-                        Set.of(),
-                        Set.of(),
-                        false,
-                        false,
-                        List.of(
+                List.of(CreateTokenEffect.creature("Nightmare", 1, 1, CardColor.BLACK, CardSubtype.NIGHTMARE)
+                        .withAmount(2)
+                        .withAbilities(List.of(
                                 new TriggeredAbility(Triggers.beginningOfCombat(ActivePlayer.YOU),
                                         TriggerOptions.DEFAULT.withInterveningIf(new CardPutIntoExileThisTurn()),
-                                        PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE))),
-                        List.of(),
-                        false,
-                        false,
-                        false,
-                        0,
-                        Set.of()
-                )),
+                                        PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE))))),
                 "\u22122: Create two 1/1 black Nightmare creature tokens with \"At the beginning of combat on your turn, if a card was put into exile this turn, put a +1/+1 counter on this token.\""
         ));
 

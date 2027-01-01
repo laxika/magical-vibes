@@ -17,17 +17,15 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "133")
 @CardRegistration(set = "CMM", collectorNumber = "219")
 public class DwarvenHammer extends Card {
 
     public DwarvenHammer() {
-        CreateTokenEffect dwarfBerserker = new CreateTokenEffect(
-                "Dwarf Berserker", 2, 1, CardColor.RED,
-                List.of(CardSubtype.DWARF, CardSubtype.BERSERKER), Set.of(), Set.of());
+        CreateTokenEffect dwarfBerserker =
+                CreateTokenEffect.creature("Dwarf Berserker", 2, 1, CardColor.RED,
+                        CardSubtype.DWARF, CardSubtype.BERSERKER);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 UnlessPaysEffect.youMayPay("{2}", SequenceEffect.of(dwarfBerserker,
                                 AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source()))).withPrompt("Pay {2} to create a Dwarf Berserker token and attach Dwarven Hammer to it?"));

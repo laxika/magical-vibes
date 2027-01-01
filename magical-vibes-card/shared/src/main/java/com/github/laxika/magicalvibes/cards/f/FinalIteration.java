@@ -35,9 +35,7 @@ public class FinalIteration extends Card {
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)
                         ))),
-                new CreateTokenEffect("Human Wizard", 1, 1,
-                        CardColor.BLUE,
-                        List.of(CardSubtype.HUMAN, CardSubtype.WIZARD),
-                        Set.of(), Set.of()));
+                CreateTokenEffect.creature("Human Wizard", 1, 1, CardColor.BLUE,
+                        CardSubtype.HUMAN, CardSubtype.WIZARD));
     }
 }

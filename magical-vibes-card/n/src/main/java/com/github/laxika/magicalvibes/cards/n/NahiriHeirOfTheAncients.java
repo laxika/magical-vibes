@@ -18,15 +18,13 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "230")
 public class NahiriHeirOfTheAncients extends Card {
 
     public NahiriHeirOfTheAncients() {
-        CreateTokenEffect korWarrior = new CreateTokenEffect(
-                "Kor Warrior", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.KOR, CardSubtype.WARRIOR), Set.of(), Set.of());
+        CreateTokenEffect korWarrior =
+                CreateTokenEffect.creature("Kor Warrior", 1, 1, CardColor.WHITE, CardSubtype.KOR, CardSubtype.WARRIOR);
         addActivatedAbility(new ActivatedAbility(
                 +1,
                 List.of(korWarrior, AttachSourceEquipmentToTargetCreatureEffect.upToOneEachToCreatedPermanents(

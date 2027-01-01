@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * Wedding Announcement — front face of Wedding Announcement // Wedding Festivity.
@@ -45,8 +43,7 @@ public class WeddingAnnouncement extends Card {
                 PutCountersEffect.onSelf(CounterType.INVITATION),
                 new ConditionalReplacementEffect(
                         Conditions.attackedWithCreaturesThisTurnAtLeast(2),
-                        new CreateTokenEffect("Human", 1, 1,
-                                CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Human", 1, 1, CardColor.WHITE, CardSubtype.HUMAN),
                         new DrawCardEffect(1)),
                 new ConditionalEffect(
                         Conditions.countersOnSourceAtLeast(3, CounterType.INVITATION),

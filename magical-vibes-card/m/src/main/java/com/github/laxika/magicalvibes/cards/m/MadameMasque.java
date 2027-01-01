@@ -10,16 +10,14 @@ import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "104")
 public class MadameMasque extends Card {
 
     public MadameMasque() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new DrawDiscardAndConniveEffect());
-        addTrigger(Triggers.youDrawSecondCardEachTurn(), new CreateTokenEffect(
-                "Villain", 2, 1, CardColor.BLACK, List.of(CardSubtype.VILLAIN),
-                Set.of(Keyword.MENACE), Set.of()));
+        addTrigger(Triggers.youDrawSecondCardEachTurn(),
+                CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                        .withKeywords(Keyword.MENACE));
     }
 }

@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "11")
 @CardRegistration(set = "LTC", collectorNumber = "95")
@@ -29,9 +27,8 @@ public class FieldTestedFryingPan extends Card {
         // attach this Equipment to it.
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 CreateTokenEffect.ofFoodToken(1),
-                new LivingWeaponEffect(new CreateTokenEffect(
-                        "Halfling", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HALFLING), Set.of(), Set.of()))));
+                new LivingWeaponEffect(
+                        CreateTokenEffect.creature("Halfling", 1, 1, CardColor.WHITE, CardSubtype.HALFLING))));
 
         // Equipped creature has "Whenever you gain life, this creature gets +X/+X until end of
         // turn, where X is the amount of life you gained."

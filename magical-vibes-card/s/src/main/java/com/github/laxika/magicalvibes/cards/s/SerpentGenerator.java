@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "5ED", collectorNumber = "397")
 @CardRegistration(set = "CHR", collectorNumber = "108")
@@ -27,9 +26,8 @@ public class SerpentGenerator extends Card {
         List<Ability> tokenEffects =
                 List.of(new TriggeredAbility(Triggers.dealsDamageToPlayer(),
                         new GivePoisonCountersEffect(1, Subjects.targetPlayer())));
-        CreateTokenEffect snakeToken = new CreateTokenEffect(CardType.CREATURE, 1, "Snake", 1, 1,
-                null, null, List.of(CardSubtype.SNAKE), Set.of(), Set.of(CardType.ARTIFACT),
-                false, false, tokenEffects, List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect snakeToken = CreateTokenEffect.colorlessCreature("Snake", 1, 1, CardSubtype.SNAKE)
+                .withTypes(CardType.ARTIFACT).withAbilities(tokenEffects);
 
         addActivatedAbility(new ActivatedAbility(true, "{4}", List.of(snakeToken),
                 "{4}, {T}: Create a 1/1 colorless Snake artifact creature token. It has "

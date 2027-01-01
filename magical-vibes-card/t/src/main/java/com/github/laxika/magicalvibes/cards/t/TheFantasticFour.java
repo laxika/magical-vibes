@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "741")
 public class TheFantasticFour extends Card {
@@ -29,8 +28,8 @@ public class TheFantasticFour extends Card {
         List<ChooseOneEffect.ChooseOneOption> options = List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 0/4 colorless Wall creature token with defender",
-                        new CreateTokenEffect("Wall", 0, 4, null,
-                                List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), Set.of())),
+                        CreateTokenEffect.colorlessCreature("Wall", 0, 4, CardSubtype.WALL)
+                                .withKeywords(Keyword.DEFENDER)),
                 new ChooseOneEffect.ChooseOneOption(
                         "The Fantastic Four deal 3 damage to each opponent",
                         DealDamageEffect.to(Subjects.eachOpponent(), 3)),

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EVE", collectorNumber = "131")
 @CardRegistration(set = "MMA", collectorNumber = "195")
@@ -22,14 +21,9 @@ public class WormHarvest extends Card {
 
     public WormHarvest() {
         // Create a 1/1 black and green Worm creature token for each land card in your graveyard.
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE,
-                new CardsInGraveyard(new CardTypePredicate(CardType.LAND), CountScope.CONTROLLER),
-                "Worm", 1, 1, CardColor.BLACK, Set.of(CardColor.BLACK, CardColor.GREEN), List.of(CardSubtype.WORM),
-                Set.of(), Set.of(),
-                false, false,
-                List.of(), List.of(), false, false, false, 0, Set.of()
-        ));
+        addSpellEffect(
+                CreateTokenEffect.creature("Worm", 1, 1, List.of(CardColor.BLACK, CardColor.GREEN), CardSubtype.WORM)
+                        .withAmount(new CardsInGraveyard(new CardTypePredicate(CardType.LAND), CountScope.CONTROLLER)));
 
         // Retrace (You may cast this card from your graveyard by discarding a land card in
         // addition to paying its other costs.)

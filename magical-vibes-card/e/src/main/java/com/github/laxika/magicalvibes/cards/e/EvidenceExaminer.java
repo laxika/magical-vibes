@@ -14,6 +14,6 @@ public class EvidenceExaminer extends Card {
     public EvidenceExaminer() {
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 new MayEffect(new CollectEvidenceEffect(4), "Collect evidence 4?"));
-        addTrigger(Triggers.youCollectEvidence(), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.youCollectEvidence(), CreateTokenEffect.investigate(1));
     }
 }

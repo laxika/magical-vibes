@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.EachFightsADifferentOneEffect
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "287")
 @CardRegistration(set = "CMM", collectorNumber = "558")
@@ -23,10 +21,10 @@ import java.util.Set;
 public class EzurisPredation extends Card {
 
     public EzurisPredation() {
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.OPPONENTS),
-                "Phyrexian Beast", 4, 4, CardColor.GREEN,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.BEAST), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Phyrexian Beast", 4, 4, CardColor.GREEN,
+                        CardSubtype.PHYREXIAN, CardSubtype.BEAST)
+                        .withAmount(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.OPPONENTS)));
         // "Each of those tokens fights a different one of those creatures": its caster pairs them, all fights at once.
         addSpellEffect(new EachFightsADifferentOneEffect(Subjects.createdThisResolution(),
                 Subjects.controlledBy(Subjects.eachOpponent(), new PermanentIsCreaturePredicate())));

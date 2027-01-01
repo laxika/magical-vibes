@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "201")
 public class MaskOfTheJadecrafter extends Card {
@@ -22,8 +21,8 @@ public class MaskOfTheJadecrafter extends Card {
                 "{X}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect("Golem", new XValue(), new XValue(), null,
-                                List.of(CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Golem", new XValue(), CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT)
                 ),
                 "{X}, {T}, Sacrifice this artifact: Create an X/X colorless Golem artifact creature token. "
                         + "Activate only as a sorcery.",

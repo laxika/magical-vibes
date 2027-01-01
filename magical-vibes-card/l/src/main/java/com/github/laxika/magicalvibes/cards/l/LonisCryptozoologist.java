@@ -34,7 +34,7 @@ public class LonisCryptozoologist extends Card {
 
     public LonisCryptozoologist() {
         addTrigger(Triggers.enters(Triggers.NONTOKEN_CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

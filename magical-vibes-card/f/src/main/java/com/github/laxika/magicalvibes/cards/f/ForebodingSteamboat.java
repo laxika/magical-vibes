@@ -51,7 +51,7 @@ public class ForebodingSteamboat extends Card {
                 ChooseCardEffect.oneOf(Subjects.exiledWithSource(),
                         "a card exiled with this Vehicle to put into its owner's graveyard"),
                 new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
-                new ConditionalEffect(new HappenedThisWay(StepKind.CHOOSE), CreateTokenEffect.ofClueToken(1)));
+                new ConditionalEffect(new HappenedThisWay(StepKind.CHOOSE), CreateTokenEffect.investigate(1)));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

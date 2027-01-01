@@ -355,8 +355,8 @@ public class CloneService {
         operation.transformed = transformed;
         operation.controllerId = controllerId;
         operation.etbTargetId = copyEffect.choosesFromExile() ? targetId : null;
-        operation.powerOverride = exceptions.power();
-        operation.toughnessOverride = exceptions.toughness();
+        operation.powerOverride = exceptions.fixedPower();
+        operation.toughnessOverride = exceptions.fixedToughness();
         operation.copyPowerToughnessFromSource = false;
         operation.additionalTypesOverride = exceptions.addedCardTypes();
         operation.cardTypesOverride = Set.of();

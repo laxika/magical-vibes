@@ -15,15 +15,14 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "381")
 public class WarchanterSkald extends Card {
 
     public WarchanterSkald() {
-        CreateTokenEffect dwarfBerserker = new CreateTokenEffect(
-                "Dwarf Berserker", 2, 1, CardColor.RED,
-                List.of(CardSubtype.DWARF, CardSubtype.BERSERKER), Set.of(), Set.of());
+        CreateTokenEffect dwarfBerserker =
+                CreateTokenEffect.creature("Dwarf Berserker", 2, 1, CardColor.RED,
+                        CardSubtype.DWARF, CardSubtype.BERSERKER);
         addTrigger(Triggers.becomesTapped()
                         .withFilter(new PermanentAnyOfPredicate(List.of(
                                 new PermanentIsEnchantedPredicate(),

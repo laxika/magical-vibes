@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -27,7 +26,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WAR", collectorNumber = "49")
 @CardRegistration(set = "MIC", collectorNumber = "99")
@@ -51,10 +49,9 @@ public class EternalSkylord extends Card {
                                 new GrantStaticEffectToPermanentsEffect(
                                         GrantSubtypeEffect.adds(CardSubtype.ZOMBIE), Subjects.thisWay(StepKind.CHOOSE)))),
                 new ConditionalEffect(new NotCondition(controlsArmy),
-                        new CreateTokenEffect(
-                                CardType.CREATURE, 1, "Zombie Army", 0, 0, CardColor.BLACK, null,
-                                List.of(CardSubtype.ZOMBIE, CardSubtype.ARMY), Set.of(), Set.of(),
-                                false, false, List.of(), List.of(), false, false, false, 2, Set.of())));
+                        CreateTokenEffect.creature("Zombie Army", 0, 0, CardColor.BLACK,
+                                CardSubtype.ZOMBIE, CardSubtype.ARMY)
+                                .withPlusOnePlusOneCounters(2)));
 
         PermanentPredicate zombieToken = new PermanentAllOfPredicate(List.of(
                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),

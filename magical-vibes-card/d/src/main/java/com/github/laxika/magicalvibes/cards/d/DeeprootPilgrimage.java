@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "52")
 @CardRegistration(set = "LCI", collectorNumber = "361")
@@ -26,7 +25,7 @@ public class DeeprootPilgrimage extends Card {
                                 new PermanentHasSubtypePredicate(CardSubtype.MERFOLK),
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate())))),
                 TriggerOptions.ONE_OR_MORE,
-                new CreateTokenEffect("Merfolk", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.MERFOLK), Set.of(Keyword.HEXPROOF), Set.of()));
+                CreateTokenEffect.creature("Merfolk", 1, 1, CardColor.BLUE, CardSubtype.MERFOLK)
+                        .withKeywords(Keyword.HEXPROOF));
     }
 }

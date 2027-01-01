@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class LoxodonEavesdropper extends Card {
 
     public LoxodonEavesdropper() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(1));
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
                 SequenceEffect.of(
                         BoostEffect.self(1, 1),

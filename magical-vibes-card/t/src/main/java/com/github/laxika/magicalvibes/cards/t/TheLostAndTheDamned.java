@@ -13,14 +13,12 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "129")
 public class TheLostAndTheDamned extends Card {
 
     public TheLostAndTheDamned() {
-        CreateTokenEffect spawn = new CreateTokenEffect(
-                "Spawn", 3, 3, CardColor.RED, List.of(CardSubtype.SPAWN), Set.of(), Set.of());
+        CreateTokenEffect spawn = CreateTokenEffect.creature("Spawn", 3, 3, CardColor.RED, CardSubtype.SPAWN);
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.LAND,

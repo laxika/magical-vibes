@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "198")
 public class GeneralFerrousRokiric extends Card {
@@ -21,10 +20,7 @@ public class GeneralFerrousRokiric extends Card {
         removeKeyword(Keyword.HEXPROOF);
         addStaticEffect(TargetingRestrictionEffect.hexproofFromMonocolored());
         addTrigger(Triggers.youCastSpell().withFilter(new CardIsMulticoloredPredicate()),
-                new CreateTokenEffect(
-                        CardType.CREATURE, 1, "Golem", 4, 4,
-                        CardColor.RED, Set.of(CardColor.RED, CardColor.WHITE),
-                        List.of(CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT),
-                        false, false, List.of(), List.of(), false, false, false, 0, Set.of()));
+                CreateTokenEffect.creature("Golem", 4, 4, List.of(CardColor.RED, CardColor.WHITE), CardSubtype.GOLEM)
+                        .withTypes(CardType.ARTIFACT));
     }
 }

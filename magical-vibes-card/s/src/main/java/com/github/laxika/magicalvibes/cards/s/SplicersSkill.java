@@ -7,16 +7,14 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "31")
 public class SplicersSkill extends Card {
 
     public SplicersSkill() {
-        addSpellEffect(new CreateTokenEffect(
-                "Phyrexian Golem", 3, 3, null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT)));
+        addSpellEffect(
+                CreateTokenEffect.colorlessCreature("Phyrexian Golem", 3, 3, CardSubtype.PHYREXIAN, CardSubtype.GOLEM)
+                        .withTypes(CardType.ARTIFACT));
         addStaticEffect(SpliceEffect.ontoInstantOrSorcery("{3}{W}"));
     }
 }

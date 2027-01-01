@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "131")
 public class MagnusTheRed extends Card {
@@ -35,7 +34,6 @@ public class MagnusTheRed extends Card {
                         new CardTypePredicate(CardType.SORCERY))),
                 creatureTokens, CostModificationScope.SELF));
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new CreateTokenEffect("Spawn", 3, 3, CardColor.RED,
-                        List.of(CardSubtype.SPAWN), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Spawn", 3, 3, CardColor.RED, CardSubtype.SPAWN));
     }
 }

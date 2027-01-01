@@ -21,8 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NCC", collectorNumber = "40")
 @CardRegistration(set = "NCC", collectorNumber = "141")
@@ -45,8 +43,7 @@ public class WasteManagement extends Card {
                                 GraveyardSearchScope.ALL_GRAVEYARDS, 2).fromASingleGraveyard()),
                         new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE)));
 
-        addSpellEffect(new CreateTokenEffect(
-                AmountThisWay.exiledCards(creatureCard), "Rogue", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ROGUE), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Rogue", 2, 2, CardColor.BLACK, CardSubtype.ROGUE)
+                .withAmount(AmountThisWay.exiledCards(creatureCard)));
     }
 }

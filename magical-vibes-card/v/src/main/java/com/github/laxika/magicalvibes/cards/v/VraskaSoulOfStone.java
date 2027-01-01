@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "277")
 public class VraskaSoulOfStone extends Card {
@@ -30,12 +29,11 @@ public class VraskaSoulOfStone extends Card {
         // Whenever you cast a noncreature spell, create a 1/1 colorless Sculpture Treasure artifact
         // creature token with "{T}, Sacrifice this token: Add one mana of any color."
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                new CreateTokenEffect(CardType.CREATURE, 1, "Sculpture Treasure", 1, 1, null, null,
-                        List.of(CardSubtype.SCULPTURE, CardSubtype.TREASURE), Set.of(), Set.of(CardType.ARTIFACT),
-                        false, false, List.of(),
-                        List.of(new ActivatedAbility(true, null,
+                CreateTokenEffect.colorlessCreature("Sculpture Treasure", 1, 1,
+                        CardSubtype.SCULPTURE, CardSubtype.TREASURE)
+                        .withTypes(CardType.ARTIFACT)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(true, null,
                                 List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
-                                "{T}, Sacrifice this token: Add one mana of any color.")),
-                        false, false, false, 0, Set.of()));
+                                "{T}, Sacrifice this token: Add one mana of any color."))));
     }
 }

@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "188")
 @CardRegistration(set = "MOC", collectorNumber = "331")
@@ -33,17 +32,16 @@ public class KnightOfTheLastBreath extends Card {
                                         new PermanentNotPredicate(new PermanentIsTokenPredicate())
                                 )),
                                 "another nontoken creature"),
-                        new CreateTokenEffect(
-                                1, "Spirit", 1, 1, CardColor.WHITE,
-                                Set.of(CardColor.WHITE, CardColor.BLACK),
-                                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of())
+                        CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                                CardSubtype.SPIRIT)
+                                .withKeywords(Keyword.FLYING)
                 ),
                 "{3}, Sacrifice another nontoken creature: Create a 1/1 white and black Spirit creature token with flying."
         ));
 
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                3, "Spirit", 1, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK),
-                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.SPIRIT)
+                        .withAmount(3).withKeywords(Keyword.FLYING));
     }
 }

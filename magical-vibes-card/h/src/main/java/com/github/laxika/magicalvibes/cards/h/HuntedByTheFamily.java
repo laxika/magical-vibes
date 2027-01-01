@@ -47,6 +47,6 @@ public class HuntedByTheFamily extends Card {
                                         new SetBasePowerToughnessEffect(1, 1, Subjects.target(), Duration.PERMANENT),
                                         new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT))),
                                 new ChooseOneEffect.ChooseOneOption(COPY_OPTION,
-                                        new CreateTokenCopyOfTargetPermanentEffect())))));
+                                        CreateTokenCopyOfTargetPermanentEffect.ofTarget())))));
     }
 }

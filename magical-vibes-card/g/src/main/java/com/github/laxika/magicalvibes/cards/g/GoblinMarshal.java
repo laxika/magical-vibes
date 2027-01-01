@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.EchoEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -17,9 +15,8 @@ public class GoblinMarshal extends Card {
 
     public GoblinMarshal() {
         // When this creature enters or dies, create two 1/1 red Goblin creature tokens.
-        CreateTokenEffect goblinTokens = new CreateTokenEffect(
-                2, "Goblin", 1, 1, CardColor.RED,
-                List.of(CardSubtype.GOBLIN), Set.of(), Set.of());
+        CreateTokenEffect goblinTokens = CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                .withAmount(2);
         addTrigger(Triggers.enters(ObjectRelation.THIS), goblinTokens);
         addTrigger(Triggers.dies(ObjectRelation.THIS), goblinTokens);
 

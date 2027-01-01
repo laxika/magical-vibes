@@ -25,8 +25,8 @@ import java.util.Set;
 public class BattleScreech extends Card {
 
     public BattleScreech() {
-        addSpellEffect(new CreateTokenEffect(2, "Bird", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Bird", 1, 1, CardColor.WHITE, CardSubtype.BIRD).withAmount(2)
+                .withKeywords(Keyword.FLYING));
         addCastingOption(new FlashbackCast(List.of(
                 new TapMultiplePermanentsCost(3, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

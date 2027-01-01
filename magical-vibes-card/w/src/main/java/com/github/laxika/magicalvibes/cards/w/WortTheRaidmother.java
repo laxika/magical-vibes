@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SHM", collectorNumber = "223")
 @CardRegistration(set = "MM3", collectorNumber = "214")
@@ -25,11 +24,10 @@ public class WortTheRaidmother extends Card {
 
     public WortTheRaidmother() {
         // When Wort enters, create two 1/1 red and green Goblin Warrior creature tokens.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Goblin Warrior", 1, 1,
-                CardColor.RED, Set.of(CardColor.RED, CardColor.GREEN),
-                List.of(CardSubtype.GOBLIN, CardSubtype.WARRIOR)
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Goblin Warrior", 1, 1, List.of(CardColor.RED, CardColor.GREEN),
+                        CardSubtype.GOBLIN, CardSubtype.WARRIOR)
+                        .withAmount(2));
 
         // Each red or green instant or sorcery spell you cast has conspire.
         addStaticEffect(new GrantSpellCastingAbilityToSpellsEffect(Keyword.CONSPIRE, new CardAllOfPredicate(List.of(

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
@@ -21,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "15")
 @CardRegistration(set = "LTC", collectorNumber = "99")
@@ -43,14 +41,10 @@ public class GwaihirGreatestOfTheEagles extends Card {
         // At the beginning of each end step, if you gained 3 or more life this turn, create a 3/3
         // white Bird creature token with flying and the same attack trigger.
         CardEffect birdAttackTrigger = new GrantKeywordEffect(Keyword.FLYING, Subjects.target());
-        CreateTokenEffect birdToken = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Bird", 3, 3,
-                CardColor.WHITE, null,
-                List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of(),
-                false, false,
-                List.of(new TriggeredAbility(Triggers.attacks(), birdAttackTrigger)
-                        .withTargetFilter(attackingCreature)), List.of(),
-                false, false, false, 0, Set.of());
+        CreateTokenEffect birdToken = CreateTokenEffect.creature("Bird", 3, 3, CardColor.WHITE, CardSubtype.BIRD)
+                .withKeywords(Keyword.FLYING)
+                .withAbilities(List.of(new TriggeredAbility(Triggers.attacks(), birdAttackTrigger)
+                        .withTargetFilter(attackingCreature)));
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeGainedThisTurnAtLeast(3)),
                 birdToken);

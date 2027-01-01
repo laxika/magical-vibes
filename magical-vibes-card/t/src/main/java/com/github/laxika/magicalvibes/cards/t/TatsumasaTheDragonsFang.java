@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -20,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * The Dragon Spirit token carries the return as its own death trigger; the exiled Tatsumasa card is
@@ -44,8 +42,7 @@ public class TatsumasaTheDragonsFang extends Card {
         List<Ability> tokenEffects =
                 List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
                         new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE))));
-        return new CreateTokenEffect(1, "Dragon Spirit", 5, 5, CardColor.BLUE,
-                List.of(CardSubtype.DRAGON, CardSubtype.SPIRIT), Set.of(Keyword.FLYING),
-                Set.<CardType>of(), tokenEffects);
+        return CreateTokenEffect.creature("Dragon Spirit", 5, 5, CardColor.BLUE, CardSubtype.DRAGON, CardSubtype.SPIRIT)
+                .withKeywords(Keyword.FLYING).withAbilities(tokenEffects);
     }
 }

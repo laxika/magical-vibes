@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "86")
 public class SedgemoorWitch extends Card {
@@ -28,13 +27,9 @@ public class SedgemoorWitch extends Card {
         CardAnyOfPredicate instantOrSorcery = new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY)));
-        List<CardEffect> magecraft = List.of(new CreateTokenEffect(
-                CardType.CREATURE, 1, "Pest", 1, 1,
-                CardColor.BLACK, Set.of(CardColor.BLACK, CardColor.GREEN),
-                List.of(CardSubtype.PEST), Set.of(), Set.of(),
-                false, false,
-                List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new GainLifeEffect(1))),
-                List.of(), false, false, false, 0, Set.of()));
+        List<CardEffect> magecraft = List.of(
+                CreateTokenEffect.creature("Pest", 1, 1, List.of(CardColor.BLACK, CardColor.GREEN), CardSubtype.PEST)
+                        .withAbilities(List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new GainLifeEffect(1)))));
 
         addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery), magecraft.toArray(CardEffect[]::new));
         addTrigger(Triggers.youCopySpell().withFilter(instantOrSorcery), magecraft.toArray(CardEffect[]::new));

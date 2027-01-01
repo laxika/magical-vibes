@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDC", collectorNumber = "28")
 @CardRegistration(set = "TDC", collectorNumber = "68")
@@ -28,8 +27,8 @@ public class TevalsJudgment extends Card {
                                 "Create a Treasure token.", CreateTokenEffect.ofTreasureToken(1)),
                         new ChooseOneEffect.ChooseOneOption(
                                 "Create a 2/2 black Zombie Druid creature token.",
-                                new CreateTokenEffect(1, "Zombie Druid", 2, 2, CardColor.BLACK,
-                                        List.of(CardSubtype.ZOMBIE, CardSubtype.DRUID), Set.of(), Set.of()))
+                                CreateTokenEffect.creature("Zombie Druid", 2, 2, CardColor.BLACK,
+                                        CardSubtype.ZOMBIE, CardSubtype.DRUID))
                 )));
     }
 }

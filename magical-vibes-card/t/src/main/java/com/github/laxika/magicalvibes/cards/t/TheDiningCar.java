@@ -31,7 +31,7 @@ public class TheDiningCar extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentHasLeastToughnessAmongOpponentCreaturesPredicate(CountScope.CONTROLLER))),
                         Subjects.you()),
-                CreateTokenEffect.ofClueToken(1)));
+                CreateTokenEffect.investigate(1)));
 
         addTrigger(Triggers.chaosEnsues(), GrantStaticEffectToPlayerEffect.untilEndOfTurn(
                 new ReduceActivatedAbilityCostEffect(

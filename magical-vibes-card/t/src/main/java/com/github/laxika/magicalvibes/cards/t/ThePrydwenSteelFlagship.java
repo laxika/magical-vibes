@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "22")
 @CardRegistration(set = "PIP", collectorNumber = "370")
@@ -27,10 +26,9 @@ import java.util.Set;
 public class ThePrydwenSteelFlagship extends Card {
 
     public ThePrydwenSteelFlagship() {
-        CreateTokenEffect humanKnight = new CreateTokenEffect(
-                1, "Human Knight", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.HUMAN, CardSubtype.KNIGHT), Set.of(), Set.of(),
-                List.of(
+        CreateTokenEffect humanKnight =
+                CreateTokenEffect.creature("Human Knight", 2, 2, CardColor.WHITE, CardSubtype.HUMAN, CardSubtype.KNIGHT)
+                        .withAbilities(List.of(
                         StaticAbility.of(new ConditionalEffect(
                         Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.ARTIFACT)),
                         BoostEffect.self(2, 2)))));

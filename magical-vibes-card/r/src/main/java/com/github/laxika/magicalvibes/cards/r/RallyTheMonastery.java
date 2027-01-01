@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
@@ -22,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "19")
 public class RallyTheMonastery extends Card {
@@ -32,11 +30,8 @@ public class RallyTheMonastery extends Card {
                 Conditions.castAnotherSpellThisTurn(),
                 new ReduceOwnCastCostEffect(new Fixed(2))));
 
-        CreateTokenEffect monkToken = new CreateTokenEffect(
-                CardType.CREATURE, 2, "Monk", 1, 1,
-                CardColor.WHITE, null, List.of(CardSubtype.MONK),
-                Set.of(Keyword.PROWESS), Set.of(), false, false, List.of(), List.of(),
-                false, false, false, 0, Set.of());
+        CreateTokenEffect monkToken = CreateTokenEffect.creature("Monk", 1, 1, CardColor.WHITE, CardSubtype.MONK)
+                .withAmount(2).withKeywords(Keyword.PROWESS);
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

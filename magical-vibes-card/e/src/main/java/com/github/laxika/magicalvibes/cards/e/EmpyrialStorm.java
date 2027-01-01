@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C18", collectorNumber = "2")
 public class EmpyrialStorm extends Card {
@@ -23,8 +21,7 @@ public class EmpyrialStorm extends Card {
                 new CopyTriggeringSpellEffect().withCopies(new CommanderCastsFromCommandZoneThisGame()));
 
         // Create a 4/4 white Angel creature token with flying.
-        addSpellEffect(new CreateTokenEffect(
-                "Angel", 4, 4, CardColor.WHITE, List.of(CardSubtype.ANGEL),
-                Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                .withKeywords(Keyword.FLYING));
     }
 }

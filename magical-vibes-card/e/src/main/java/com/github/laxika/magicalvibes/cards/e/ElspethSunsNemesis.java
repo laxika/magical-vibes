@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "14")
 @CardRegistration(set = "THB", collectorNumber = "255")
@@ -30,8 +29,9 @@ public class ElspethSunsNemesis extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(2, "Human Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER)
+                        .withAmount(2)),
                 "−2: Create two 1/1 white Human Soldier creature tokens."));
 
         addActivatedAbility(new ActivatedAbility(

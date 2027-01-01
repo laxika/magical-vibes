@@ -11,6 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ErdwalIlluminator extends Card {
 
     public ErdwalIlluminator() {
-        addTrigger(Triggers.youInvestigateFirstTimeEachTurn(), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.youInvestigateFirstTimeEachTurn(), CreateTokenEffect.investigate(1));
     }
 }

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
@@ -15,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "83")
 public class WanderwineFarewell extends Card {
@@ -25,9 +23,8 @@ public class WanderwineFarewell extends Card {
                 .addSpellEffect(ReturnToHandEffect.target())
                 .addSpellEffect(new ConditionalEffect(
                         new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.MERFOLK)),
-                        new CreateTokenEffect(CardType.CREATURE, new AmountThisWay(StepKind.RETURN), "Merfolk", 1, 1,
-                                CardColor.WHITE, Set.of(CardColor.WHITE, CardColor.BLUE),
-                                List.of(CardSubtype.MERFOLK), Set.of(), Set.of(), false, false, List.of(),
-                                List.of(), false, false, false, 0, Set.of())));
+                        CreateTokenEffect.creature("Merfolk", 1, 1, List.of(CardColor.WHITE, CardColor.BLUE),
+                                CardSubtype.MERFOLK)
+                                .withAmount(new AmountThisWay(StepKind.RETURN))));
     }
 }

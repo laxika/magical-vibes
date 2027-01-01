@@ -22,7 +22,7 @@ public class MarchOfProgress extends Card {
         addCastingOption(new AlternateHandCast("{6}{U}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
-                new CreateTokenCopyOfTargetPermanentEffect(),
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                 new CreateTokenCopyOfEachOtherControlledPermanentEffect(
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsArtifactPredicate(),

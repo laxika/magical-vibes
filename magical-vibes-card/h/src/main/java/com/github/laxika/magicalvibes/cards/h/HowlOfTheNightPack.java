@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M10", collectorNumber = "187")
 @CardRegistration(set = "SHM", collectorNumber = "119")
@@ -21,11 +19,7 @@ public class HowlOfTheNightPack extends Card {
 
     public HowlOfTheNightPack() {
         // Create a 2/2 green Wolf creature token for each Forest you control.
-        addSpellEffect(new CreateTokenEffect(
-                new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.FOREST), CountScope.CONTROLLER),
-                "Wolf", 2, 2, CardColor.GREEN,
-                List.of(CardSubtype.WOLF),
-                Set.of(), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF)
+                .withAmount(new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.FOREST), CountScope.CONTROLLER)));
     }
 }

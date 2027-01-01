@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YLCI", collectorNumber = "24")
 public class HighMarshalArguel extends Card {
@@ -37,11 +36,10 @@ public class HighMarshalArguel extends Card {
                         new PermanentIsLandPredicate(),
                         new PermanentNamedPredicate("Temple of Aclazotz"))))));
 
-        CreateTokenEffect vampireDemons = new CreateTokenEffect(
-                2, "Vampire Demon", 4, 3, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK),
-                List.of(CardSubtype.VAMPIRE, CardSubtype.DEMON),
-                Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect vampireDemons =
+                CreateTokenEffect.creature("Vampire Demon", 4, 3, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.VAMPIRE, CardSubtype.DEMON)
+                        .withAmount(2).withKeywords(Keyword.FLYING);
 
         addTrigger(Triggers.dies(ObjectRelation.THIS), new ConditionalReplacementEffect(
                 controlsArguelsBloodFastAndTemple,

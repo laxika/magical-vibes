@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "207")
 public class HauntTheNetwork extends Card {
@@ -31,9 +29,8 @@ public class HauntTheNetwork extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         ))
-                .addSpellEffect(new CreateTokenEffect(2, "Thopter", 1, 1, null,
-                                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING),
-                                Set.of(CardType.ARTIFACT)))
+                .addSpellEffect(CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withAmount(2)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING))
                 .addSpellEffect(new LoseLifeEffect(artifactsYouControl, Subjects.targetPlayer()))
                 .addSpellEffect(new GainLifeEffect(artifactsYouControl));
     }

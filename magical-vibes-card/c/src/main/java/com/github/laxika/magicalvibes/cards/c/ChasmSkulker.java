@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.amount.CountersOnTriggeringPermanent;
 
 @CardRegistration(set = "M15", collectorNumber = "46")
@@ -27,8 +25,9 @@ public class ChasmSkulker extends Card {
     public ChasmSkulker() {
         addTrigger(Triggers.youDrawCard(),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect("Squid", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.SQUID), Set.of(Keyword.ISLANDWALK), Set.of())
-                                .withAmount(new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE)));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Squid", 1, 1, CardColor.BLUE, CardSubtype.SQUID)
+                        .withAmount(new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE))
+                        .withKeywords(Keyword.ISLANDWALK));
     }
 }

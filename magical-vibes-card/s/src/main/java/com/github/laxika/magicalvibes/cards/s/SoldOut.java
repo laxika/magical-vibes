@@ -17,6 +17,6 @@ public class SoldOut extends Card {
                 .addSpellEffect(new ExileTargetPermanentEffect())
                 .addSpellEffect(new ConditionalEffect(
                         new TargetPermanentMatches(new PermanentDealtDamageThisTurnPredicate()),
-                        CreateTokenEffect.ofClueToken(1).withInvestigate(false)));
+                        CreateTokenEffect.ofClueToken(1)));
     }
 }

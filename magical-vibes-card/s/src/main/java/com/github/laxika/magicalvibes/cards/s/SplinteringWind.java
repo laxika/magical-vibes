@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALL", collectorNumber = "99")
 public class SplinteringWind extends Card {
@@ -34,8 +33,8 @@ public class SplinteringWind extends Card {
                         Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()), 1)
                 .andTo(Subjects.you());
 
-        CreateTokenEffect splinter = new CreateTokenEffect(1, "Splinter", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SPLINTER), Set.of(Keyword.FLYING), Set.of(), splinterEffects);
+        CreateTokenEffect splinter = CreateTokenEffect.creature("Splinter", 1, 1, CardColor.GREEN, CardSubtype.SPLINTER)
+                .withKeywords(Keyword.FLYING).withAbilities(splinterEffects);
 
         addActivatedAbility(new ActivatedAbility(false, "{2}{G}",
                 List.of(DealDamageEffect.toTargetCreature(1), splinter,

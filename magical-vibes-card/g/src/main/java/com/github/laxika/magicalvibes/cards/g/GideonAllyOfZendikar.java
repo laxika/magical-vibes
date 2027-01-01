@@ -35,8 +35,8 @@ public class GideonAllyOfZendikar extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new CreateTokenEffect("Knight Ally", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.KNIGHT, CardSubtype.ALLY), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Knight Ally", 2, 2, CardColor.WHITE,
+                        CardSubtype.KNIGHT, CardSubtype.ALLY)),
                 "0: Create a 2/2 white Knight Ally creature token."
         ));
 

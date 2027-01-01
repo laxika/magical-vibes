@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "137")
 public class IngrisStingerquill extends Card {
@@ -25,8 +24,7 @@ public class IngrisStingerquill extends Card {
         // {4}: Create a 2/2 colorless Wizard Soldier creature token named Cadet.
         // Then creatures you control gain haste until end of turn.
         addActivatedAbility(new ActivatedAbility(false, "{4}",
-                List.of(new CreateTokenEffect(1, "Cadet", 2, 2, null,
-                                List.of(CardSubtype.WIZARD, CardSubtype.SOLDIER), Set.of(), Set.of()),
+                List.of(CreateTokenEffect.colorlessCreature("Cadet", 2, 2, CardSubtype.WIZARD, CardSubtype.SOLDIER),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl())),
                 "{4}: Create a 2/2 colorless Wizard Soldier creature token named Cadet. Then creatures you control gain haste until end of turn."));
     }

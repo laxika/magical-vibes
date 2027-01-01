@@ -30,8 +30,8 @@ public record PopulateEffect(boolean tappedAndAttacking) implements CardEffect {
     /** The choice of a creature token and its copy, resolved in place of this effect. */
     public List<CardEffect> followingSteps() {
         CreateTokenCopyOfTargetPermanentEffect copy = tappedAndAttacking
-                ? CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoice()
-                : new CreateTokenCopyOfTargetPermanentEffect();
+                ? CreateTokenCopyOfTargetPermanentEffect.ofTarget().tappedAndAttacking()
+                : CreateTokenCopyOfTargetPermanentEffect.ofTarget();
         return List.of(
                 ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(),
                         new PermanentAllOfPredicate(List.of(

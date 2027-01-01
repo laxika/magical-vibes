@@ -4,11 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "250")
 public class AdagiaWindsweptBastion extends Card {
@@ -43,8 +42,7 @@ public class AdagiaWindsweptBastion extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{3}{W}",
-                List.of(CreateTokenCopyOfTargetPermanentEffect.withAdditionalSupertypes(
-                        Set.of(CardSupertype.LEGENDARY))),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget().except(CopyExceptions.NONE.alsoLegendary())),
                 "{3}{W}, {T}: Create a token that's a copy of target artifact or enchantment you control, "
                         + "except it's legendary.",
                 new ControlledPermanentPredicateTargetFilter(

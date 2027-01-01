@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "247")
 public class KioraOfFireAndAshes extends Card {
@@ -26,7 +25,7 @@ public class KioraOfFireAndAshes extends Card {
     }
 
     private static CreateTokenEffect dragon() {
-        return new CreateTokenEffect("Dragon", 5, 5, CardColor.RED, List.of(CardSubtype.DRAGON),
-                Set.of(Keyword.FLYING), Set.of());
+        return CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON)
+                .withKeywords(Keyword.FLYING);
     }
 }

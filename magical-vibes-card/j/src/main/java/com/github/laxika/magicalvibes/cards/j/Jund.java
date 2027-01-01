@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OPC2", collectorNumber = "20")
 @CardRegistration(set = "OPCA", collectorNumber = "41")
@@ -31,7 +30,6 @@ public class Jund extends Card {
                                         new CardColorPredicate(CardColor.GREEN)))))),
                 new GrantDevourToCastSpellEffect(5));
         addTrigger(Triggers.chaosEnsues(),
-                new CreateTokenEffect(2, "Goblin", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.GOBLIN), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).withAmount(2));
     }
 }

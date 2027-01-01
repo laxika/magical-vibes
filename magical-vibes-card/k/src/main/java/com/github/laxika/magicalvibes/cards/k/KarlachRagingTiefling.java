@@ -93,8 +93,7 @@ public class KarlachRagingTiefling extends Card {
             case RED -> ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target());
             case GREEN -> BoostEffect.target(4, 4, anotherCreatureYouControl());
             case WHITE -> SequenceEffect.of(
-                    new CreateTokenEffect(1, "Knight", 2, 2, CardColor.WHITE,
-                            List.of(CardSubtype.KNIGHT), Set.of(), Set.of()),
+                    CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT),
                     BoostEffect.creaturesYouControl(1, 1),
                     new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl()));
         };

@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YTDM", collectorNumber = "12")
 public class DragonTyphoon extends Card {
@@ -42,9 +41,8 @@ public class DragonTyphoon extends Card {
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,
                 "{2}{R}{R}",
-                List.of(new CreateTokenEffect(
-                        "Dragon", 4, 4, CardColor.RED,
-                        List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of())),
+                List.of(CreateTokenEffect.creature("Dragon", 4, 4, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING)),
                 "Channel — {2}{R}{R}, Discard this card: Create a 4/4 red Dragon creature token with flying."
         ));
     }

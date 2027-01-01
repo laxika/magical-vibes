@@ -11,15 +11,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "152")
 public class SatyrsCunning extends Card {
 
     public SatyrsCunning() {
-        addSpellEffect(new CreateTokenEffect(
-                1, "Satyr", 1, 1, CardColor.RED, List.of(CardSubtype.SATYR),
-                Set.of(), Set.of(), List.of(StaticAbility.of(new CantBlockEffect()))));
+        addSpellEffect(CreateTokenEffect.creature("Satyr", 1, 1, CardColor.RED, CardSubtype.SATYR)
+                .withAbilities(List.of(StaticAbility.of(new CantBlockEffect()))));
 
         addCastingOption(new GraveyardCast(null, "{2}{R}", List.of(
                 new ExileCardsFromGraveyardCost(2, null))));

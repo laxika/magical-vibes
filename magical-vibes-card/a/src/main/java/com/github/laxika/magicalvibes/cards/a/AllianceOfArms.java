@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
 @CardRegistration(set = "CMD", collectorNumber = "4")
@@ -18,8 +16,7 @@ public class AllianceOfArms extends Card {
     public AllianceOfArms() {
         addSpellEffect(SequenceEffect.of(
                 EachPlayerPaysAnyManaEffect.joinForces(),
-                new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER), Set.of(), Set.of())
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
                         .withAmount(AmountThisWay.manaPaid()).forController(Subjects.eachPlayer())));
     }
 }

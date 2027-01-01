@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ROE", collectorNumber = "151")
 @CardRegistration(set = "PC2", collectorNumber = "45")
@@ -27,7 +26,7 @@ public class HellionEruption extends Card {
         var creature = new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate()));
         addSpellEffect(new SacrificePermanentsEffect(
                 new PermanentCount(creature, CountScope.CONTROLLER), creature, Subjects.you()));
-        addSpellEffect(new CreateTokenEffect(new AmountThisWay(StepKind.SACRIFICE), "Hellion", 4, 4,
-                CardColor.RED, List.of(CardSubtype.HELLION), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Hellion", 4, 4, CardColor.RED, CardSubtype.HELLION)
+                .withAmount(new AmountThisWay(StepKind.SACRIFICE)));
     }
 }

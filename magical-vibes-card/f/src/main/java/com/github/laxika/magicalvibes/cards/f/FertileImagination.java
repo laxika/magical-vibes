@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
-import java.util.List;
 
 @CardRegistration(set = "DIS", collectorNumber = "84")
 public class FertileImagination extends Card {
@@ -26,8 +25,7 @@ public class FertileImagination extends Card {
                 "Target must be an opponent"
         )).addSpellEffect(new ChooseCardTypeAtResolutionEffect())
                 .addSpellEffect(RevealCardsFromHandEffect.hand(Subjects.targetPlayer()))
-                .addSpellEffect(new CreateTokenEffect(2, "Saproling", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SAPROLING), false)
+                .addSpellEffect(CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
                         .withAmount(new Scaled(
                                 AmountThisWay.revealedCards(new CardHasCardTypeChosenThisResolutionPredicate()), 2)));
     }

@@ -16,7 +16,7 @@ public class MorskaUnderseaSleuth extends Card {
 
     public MorskaUnderseaSleuth() {
         addStaticEffect(new NoMaximumHandSizeEffect());
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), CreateTokenEffect.investigate(1));
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 2));
     }

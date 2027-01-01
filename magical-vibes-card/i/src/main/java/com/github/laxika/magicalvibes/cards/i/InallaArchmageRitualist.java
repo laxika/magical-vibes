@@ -38,7 +38,8 @@ public class InallaArchmageRitualist extends Card {
         CardEffect wizardTrigger = new ConditionalEffect(
                 new AnyOf(List.of(new SourceIsOnBattlefield(), new SourceCardInCommandZone())),
                 UnlessPaysEffect.youMayPay("{1}",
-                                new CreateTokenCopyOfTargetPermanentEffect(true, true).ofTriggeringPermanent())
+                                CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent().gainingHaste()
+                                        .exiledAtNextEndStep())
                         .withPrompt("Pay {1} to create a token that's a copy of that Wizard?"));
 
         addTrigger(Triggers.enters(

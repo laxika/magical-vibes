@@ -9,16 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MB2", collectorNumber = "278")
 @CardRegistration(set = "MB2", collectorNumber = "514")
 public class Friarball extends Card {
 
     public Friarball() {
-        addSpellEffect(new CreateTokenEffect(
-                "Monk", 2, 2, CardColor.WHITE, List.of(CardSubtype.MONK), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Monk", 2, 2, CardColor.WHITE, CardSubtype.MONK));
         addTrigger(Triggers.youCastThisSpell(),
                 new CopyTriggeringSpellEffect().withCopies(new DistinctManaValuesAmongOtherSpellsAndLandsPlayedThisTurn()));
     }

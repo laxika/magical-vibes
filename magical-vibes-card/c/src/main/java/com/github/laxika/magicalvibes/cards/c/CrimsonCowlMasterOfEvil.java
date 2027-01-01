@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "653")
 public class CrimsonCowlMasterOfEvil extends Card {
@@ -26,8 +25,7 @@ public class CrimsonCowlMasterOfEvil extends Card {
                         Conditions.attackedWith(new PermanentAllOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.VILLAIN),
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))))),
-                new CreateTokenEffect(
-                        "Villain", 2, 1, CardColor.BLACK, List.of(CardSubtype.VILLAIN),
-                        Set.of(Keyword.MENACE), Set.of()));
+                CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                        .withKeywords(Keyword.MENACE));
     }
 }

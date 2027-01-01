@@ -16,6 +16,6 @@ public class EchoStorm extends Card {
         addTrigger(Triggers.youCastThisSpell(),
                 new CopyTriggeringSpellEffect().withCopies(new CommanderCastsFromCommandZoneThisGame()));
         target(TargetFilters.artifact())
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

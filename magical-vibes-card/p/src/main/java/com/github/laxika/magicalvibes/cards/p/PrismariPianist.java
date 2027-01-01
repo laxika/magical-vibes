@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "34")
 @CardRegistration(set = "SOC", collectorNumber = "82")
@@ -25,12 +24,13 @@ public class PrismariPianist extends Card {
         CardAnyOfPredicate instantOrSorcery = new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY)));
-        CreateTokenEffect oneElemental = new CreateTokenEffect(
-                "Elemental", 1, 1, CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
-                List.of(CardSubtype.ELEMENTAL));
-        CreateTokenEffect threeElementals = new CreateTokenEffect(
-                3, "Elemental", 1, 1, CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
-                List.of(CardSubtype.ELEMENTAL));
+        CreateTokenEffect oneElemental =
+                CreateTokenEffect.creature("Elemental", 1, 1, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL);
+        CreateTokenEffect threeElementals =
+                CreateTokenEffect.creature("Elemental", 1, 1, List.of(CardColor.BLUE, CardColor.RED),
+                        CardSubtype.ELEMENTAL)
+                        .withAmount(3);
         List<CardEffect> magecraft = List.of(
                 new ConditionalEffect(Conditions.eventValueAtLeast(5),
                         threeElementals),

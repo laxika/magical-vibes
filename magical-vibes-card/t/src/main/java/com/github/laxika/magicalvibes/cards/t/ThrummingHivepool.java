@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "247")
@@ -27,14 +26,7 @@ public class ThrummingHivepool extends Card {
                 Set.of(Keyword.DOUBLE_STRIKE, Keyword.HASTE),
                 Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.SLIVER)));
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect(
-                2,
-                "Sliver",
-                1,
-                1,
-                null,
-                List.of(CardSubtype.SLIVER),
-                Set.of(),
-                Set.of()));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                CreateTokenEffect.colorlessCreature("Sliver", 1, 1, CardSubtype.SLIVER).withAmount(2));
     }
 }

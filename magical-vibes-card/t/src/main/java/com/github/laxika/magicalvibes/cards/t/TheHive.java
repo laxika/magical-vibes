@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 
 @CardRegistration(set = "10E", collectorNumber = "324")
@@ -26,12 +25,8 @@ public class TheHive extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{5}",
-                List.of(new CreateTokenEffect(
-                        "Wasp", 1, 1, null,
-                        List.of(CardSubtype.INSECT),
-                        Set.of(Keyword.FLYING),
-                        Set.of(CardType.ARTIFACT)
-                )),
+                List.of(CreateTokenEffect.colorlessCreature("Wasp", 1, 1, CardSubtype.INSECT)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)),
                 "{5}, {T}: Create a 1/1 colorless Insect artifact creature token with flying named Wasp."
         ));
     }

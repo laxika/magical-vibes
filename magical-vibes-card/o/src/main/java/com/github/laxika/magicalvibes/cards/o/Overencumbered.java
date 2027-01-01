@@ -37,11 +37,10 @@ public class Overencumbered extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        CreateTokenEffect.ofClueToken(1)
-                                .withInvestigate(false)
+                        CreateTokenEffect.ofClueToken(1).forController(Subjects.targetPlayer())
                                 .withSimultaneousTokens(List.of(
                                         CreateTokenEffect.ofFoodToken(1),
-                                        junkToken())).forController(Subjects.targetPlayer()));
+                                        junkToken())));
         // At the beginning of combat on enchanted opponent's turn, that player may pay {1} for each artifact they
         // control. If they don't, creatures can't attack this combat. (It is their turn: the active player's artifacts.)
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.ENCHANTED_PLAYER), UnlessPaysEffect.unlessPays(
@@ -53,11 +52,8 @@ public class Overencumbered extends Card {
     }
 
     private static CreateTokenEffect junkToken() {
-        return CreateTokenEffect.ofArtifactToken(
-                1,
-                "Junk",
-                List.of(CardSubtype.JUNK),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.artifact("Junk", CardSubtype.JUNK)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         null,
                         List.of(new SacrificeSelfCost(), new ExileTopCardMayPlayThisTurnEffect(false)),

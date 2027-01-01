@@ -30,7 +30,8 @@ public class WitchsOven extends Card {
     }
 
     private static CreateTokenEffect foodToken(int amount) {
-        return CreateTokenEffect.ofArtifactToken(amount, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD).withAmount(amount)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

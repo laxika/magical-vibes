@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "66")
 public class TeferiTemporalPilgrim extends Card {
@@ -39,10 +38,9 @@ public class TeferiTemporalPilgrim extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        1, "Spirit", 2, 2, CardColor.BLUE,
-                        List.of(CardSubtype.SPIRIT), Set.of(Keyword.VIGILANCE), Set.of(),
-                        List.of(new TriggeredAbility(Triggers.youDrawCard(),
+                List.of(CreateTokenEffect.creature("Spirit", 2, 2, CardColor.BLUE, CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.VIGILANCE)
+                        .withAbilities(List.of(new TriggeredAbility(Triggers.youDrawCard(),
                                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE))))),
                 "\u22122: Create a 2/2 blue Spirit creature token with vigilance and \"Whenever you draw a card, put a +1/+1 counter on this token.\""
         ));

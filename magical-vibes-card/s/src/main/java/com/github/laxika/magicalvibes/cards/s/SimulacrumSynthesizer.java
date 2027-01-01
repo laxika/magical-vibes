@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BIG", collectorNumber = "6")
 @CardRegistration(set = "MAR", collectorNumber = "61")
@@ -28,12 +27,9 @@ public class SimulacrumSynthesizer extends Card {
 
         PermanentCount artifactsYouControl =
                 new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER);
-        CreateTokenEffect construct = new CreateTokenEffect(
-                1, "Construct", 0, 0,
-                null, List.of(CardSubtype.CONSTRUCT),
-                Set.of(), Set.of(CardType.ARTIFACT),
-                List.of(StaticAbility.of(BoostEffect.self(artifactsYouControl, artifactsYouControl)))
-        );
+        CreateTokenEffect construct = CreateTokenEffect.colorlessCreature("Construct", 0, 0, CardSubtype.CONSTRUCT)
+                .withTypes(CardType.ARTIFACT)
+                .withAbilities(List.of(StaticAbility.of(BoostEffect.self(artifactsYouControl, artifactsYouControl))));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.ARTIFACT, new PermanentMinManaValuePredicate(3))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),

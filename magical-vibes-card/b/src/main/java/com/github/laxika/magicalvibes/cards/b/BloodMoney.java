@@ -17,7 +17,8 @@ public class BloodMoney extends Card {
 
     public BloodMoney() {
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
-        addSpellEffect(CreateTokenEffect.ofTappedTreasureToken(new AmountThisWay(StepKind.DESTROY)
-                .matching(new PermanentNotPredicate(new PermanentIsTokenPredicate()))));
+        addSpellEffect(CreateTokenEffect.ofTreasureToken(new AmountThisWay(StepKind.DESTROY)
+                .matching(new PermanentNotPredicate(new PermanentIsTokenPredicate())))
+                .tapped());
     }
 }

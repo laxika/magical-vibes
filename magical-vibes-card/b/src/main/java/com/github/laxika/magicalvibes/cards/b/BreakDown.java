@@ -33,11 +33,8 @@ public class BreakDown extends Card {
                 "Target must be an artifact or enchantment"))
                 .addSpellEffect(new DestroyTargetPermanentEffect(artifactOrEnchantment));
 
-        addSpellEffect(CreateTokenEffect.ofArtifactToken(
-                1,
-                "Junk",
-                List.of(CardSubtype.JUNK),
-                List.of(new ActivatedAbility(
+        addSpellEffect(CreateTokenEffect.artifact("Junk", CardSubtype.JUNK)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         null,
                         List.of(new SacrificeSelfCost(), new ExileTopCardMayPlayThisTurnEffect(false)),

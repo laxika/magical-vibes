@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DIS", collectorNumber = "157")
 public class SupplyDemand extends Card {
@@ -20,8 +19,8 @@ public class SupplyDemand extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Supply — Create X 1/1 green Saproling creature tokens",
-                        new CreateTokenEffect(new XValue(), "Saproling", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                                .withAmount(new XValue())
                 ).withManaCost("{X}{G}{W}"),
                 new ChooseOneEffect.ChooseOneOption(
                         "Demand — Search your library for a multicolored card, reveal it, put it into your hand, then shuffle",

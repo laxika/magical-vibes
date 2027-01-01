@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "15")
 public class HareApparent extends Card {
@@ -25,8 +24,7 @@ public class HareApparent extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentHasSameNameAsSourcePredicate()
                 )), CountScope.CONTROLLER, true);
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                otherHares, "Rabbit", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.RABBIT), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Rabbit", 1, 1, CardColor.WHITE, CardSubtype.RABBIT).withAmount(otherHares));
     }
 }

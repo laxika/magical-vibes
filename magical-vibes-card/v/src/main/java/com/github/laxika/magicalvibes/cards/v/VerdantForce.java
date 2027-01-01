@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "10E", collectorNumber = "307")
 @CardRegistration(set = "DOM", collectorNumber = "187")
@@ -25,14 +23,7 @@ import java.util.Set;
 public class VerdantForce extends Card {
 
     public VerdantForce() {
-        addTrigger(Triggers.upkeep(ActivePlayer.ANY), new CreateTokenEffect(
-                "Saproling",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.upkeep(ActivePlayer.ANY),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING));
     }
 }

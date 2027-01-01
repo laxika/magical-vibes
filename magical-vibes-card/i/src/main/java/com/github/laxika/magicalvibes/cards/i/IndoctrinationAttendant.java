@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "16")
 public class IndoctrinationAttendant extends Card {
@@ -37,25 +36,8 @@ public class IndoctrinationAttendant extends Card {
     }
 
     private static CreateTokenEffect miteToken() {
-        return new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Mite",
-                1,
-                1,
-                null,
-                null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.MITE),
-                Set.of(Keyword.TOXIC),
-                Set.of(CardType.ARTIFACT),
-                false,
-                false,
-                List.of(StaticAbility.of(SequenceEffect.of(new CantBlockEffect(), new ToxicEffect(1)))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of());
+        return CreateTokenEffect.colorlessCreature("Mite", 1, 1, CardSubtype.PHYREXIAN, CardSubtype.MITE)
+                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.TOXIC)
+                .withAbilities(List.of(StaticAbility.of(SequenceEffect.of(new CantBlockEffect(), new ToxicEffect(1)))));
     }
 }

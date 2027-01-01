@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "176")
 @CardRegistration(set = "CMM", collectorNumber = "517")
@@ -38,8 +37,8 @@ public class ObNixilisOfTheBlackOath extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -2,
                 List.of(
-                        new CreateTokenEffect("Demon", 5, 5, CardColor.BLACK,
-                                List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of()),
+                        CreateTokenEffect.creature("Demon", 5, 5, CardColor.BLACK, CardSubtype.DEMON)
+                                .withKeywords(Keyword.FLYING),
                         new LoseLifeEffect(2)
                 ),
                 "−2: Create a 5/5 black Demon creature token with flying. You lose 2 life."

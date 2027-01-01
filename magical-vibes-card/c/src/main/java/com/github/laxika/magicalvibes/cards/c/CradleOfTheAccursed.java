@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AKH", collectorNumber = "241")
 public class CradleOfTheAccursed extends Card {
@@ -28,8 +27,7 @@ public class CradleOfTheAccursed extends Card {
                 "{3}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(1, "Zombie", 2, 2,
-                                CardColor.BLACK, List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
                 ),
                 "{3}, {T}, Sacrifice Cradle of the Accursed: Create a 2/2 black Zombie creature token. "
                         + "Activate only as a sorcery.",

@@ -23,16 +23,14 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "96")
 public class OldOneEye extends Card {
 
     public OldOneEye() {
         addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl()));
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Tyranid", 5, 5, CardColor.GREEN, List.of(CardSubtype.TYRANID), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Tyranid", 5, 5, CardColor.GREEN, CardSubtype.TYRANID));
         // "You may discard two cards. If you do, return this card": both discards and the return
         // resolve within the one resolution, and the prompt is skipped with fewer than two cards.
         addTrigger(new TriggerCondition(Triggers.precombatMainPhase(ActivePlayer.YOU), AbilityZones.GRAVEYARD),

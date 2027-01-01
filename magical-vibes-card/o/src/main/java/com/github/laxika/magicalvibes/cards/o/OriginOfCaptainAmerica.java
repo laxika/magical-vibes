@@ -32,11 +32,11 @@ public class OriginOfCaptainAmerica extends Card {
                                 Set.of(Keyword.FIRST_STRIKE, Keyword.VIGILANCE), Subjects.target()));
 
         // Chapter II: Create a Sturdy Shield Equipment token.
-        CreateTokenEffect sturdyShield = CreateTokenEffect.ofArtifactToken(
-                1, "Sturdy Shield", List.of(CardSubtype.EQUIPMENT),
-                List.of(new EquipActivatedAbility("{2}")));
+        CreateTokenEffect sturdyShield = CreateTokenEffect.artifact("Sturdy Shield", CardSubtype.EQUIPMENT)
+                .withActivatedAbilities(List.of(new EquipActivatedAbility("{2}")));
         addTrigger(Triggers.chapter(2),
-                sturdyShield.withTokenEffects(List.of(StaticAbility.of(new StaticBoostEffect(1, 2, Subjects.attachedCreature())))));
+                sturdyShield.withAbilities(List.of(
+                        StaticAbility.of(new StaticBoostEffect(1, 2, Subjects.attachedCreature())))));
 
         // Chapter III: Tap up to one target creature and put a stun counter on it.
         target(TargetFilters.creature(), 0, 1)

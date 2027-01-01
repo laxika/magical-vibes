@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.PayZeroRatherThanAbilityCostE
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C20", collectorNumber = "7")
 public class GaviNestWarden extends Card {
@@ -18,8 +17,7 @@ public class GaviNestWarden extends Card {
     public GaviNestWarden() {
         addStaticEffect(PayZeroRatherThanAbilityCostEffect.firstEachTurn(ActivatedAbilityKind.CYCLING));
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new CreateTokenEffect("Dinosaur Cat", 2, 2, CardColor.RED,
-                        Set.of(CardColor.RED, CardColor.WHITE),
-                        List.of(CardSubtype.DINOSAUR, CardSubtype.CAT)));
+                CreateTokenEffect.creature("Dinosaur Cat", 2, 2, List.of(CardColor.RED, CardColor.WHITE),
+                        CardSubtype.DINOSAUR, CardSubtype.CAT));
     }
 }

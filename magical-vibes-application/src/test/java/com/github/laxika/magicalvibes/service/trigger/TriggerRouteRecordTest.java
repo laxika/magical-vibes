@@ -489,8 +489,8 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("a token is created", "tokensCreated",
                         () -> Triggers.tokensCreated(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                         CardType.ENCHANTMENT,
-                        (test, cards) -> test.helperAbilityResolves(cards, new CreateTokenEffect(
-                                1, "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), false)))
+                        (test, cards) -> test.helperAbilityResolves(cards,
+                                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)))
                         .with(TriggerOptions.ONE_OR_MORE),
                 watch("turned face up", "turnedFaceUp", () -> Triggers.turnedFaceUp(null, ObjectRelation.THIS), CardType.CREATURE,
                         TriggerRouteRecordTest::fixturesAreTurnedFaceUp),

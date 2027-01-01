@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "72")
 @CardRegistration(set = "PIP", collectorNumber = "397")
@@ -26,8 +24,7 @@ public class AnimalFriend extends Card {
         target(TargetFilters.creature()).addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.attacks(),
                 new CreateTokenWithAttachedCountCountersEffect(
-                        new CreateTokenEffect("Squirrel", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL),
                         CounterType.PLUS_ONE_PLUS_ONE)),
                 Subjects.attachedCreature()));
     }

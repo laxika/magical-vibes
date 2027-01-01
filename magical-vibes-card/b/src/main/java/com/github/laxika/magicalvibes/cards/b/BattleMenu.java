@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "9")
 public class BattleMenu extends Card {
@@ -25,8 +24,7 @@ public class BattleMenu extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Attack — Create a 2/2 white Knight creature token",
-                        new CreateTokenEffect("Knight", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.KNIGHT), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Ability — Target creature gets +0/+4 until end of turn",
                         BoostEffect.target(0, 4),

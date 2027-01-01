@@ -23,6 +23,6 @@ public class SophinaSpearsageDeserter extends Card {
                 new PermanentIsAttackingPredicate(),
                 new PermanentNotPredicate(new PermanentIsTokenPredicate())));
         addTrigger(Triggers.attacks(),
-                CreateTokenEffect.ofClueToken(new PermanentCount(nontokenAttackingCreature, CountScope.CONTROLLER)));
+                CreateTokenEffect.investigate(new PermanentCount(nontokenAttackingCreature, CountScope.CONTROLLER)));
     }
 }

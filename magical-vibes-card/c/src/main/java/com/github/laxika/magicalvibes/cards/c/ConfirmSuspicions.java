@@ -12,6 +12,6 @@ public class ConfirmSuspicions extends Card {
 
     public ConfirmSuspicions() {
         addSpellEffect(new CounterSpellEffect());
-        addSpellEffect(CreateTokenEffect.ofClueToken(3));
+        addSpellEffect(CreateTokenEffect.investigate(3));
     }
 }

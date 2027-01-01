@@ -14,22 +14,19 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "64")
 public class SpecimenCollector extends Card {
 
     public SpecimenCollector() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Squirrel", 1, 1, CardColor.GREEN, List.of(CardSubtype.SQUIRREL),
-                        Set.of(), Set.of()),
-                new CreateTokenEffect("Crab", 0, 3, CardColor.BLUE, List.of(CardSubtype.CRAB),
-                        Set.of(), Set.of()));
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL),
+                CreateTokenEffect.creature("Crab", 0, 3, CardColor.BLUE, CardSubtype.CRAB));
 
         var tokenYouControl = new PermanentAllOfPredicate(List.of(
                 new PermanentIsTokenPredicate(),
                 new PermanentControlledBySourceControllerPredicate()));
         target(new PermanentPredicateTargetFilter(tokenYouControl, "Target must be a token you control"))
-                .addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenCopyOfTargetPermanentEffect());
+                .addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

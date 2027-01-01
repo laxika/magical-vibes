@@ -20,8 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MB1", collectorNumber = "83")
 public class PlaneMergeElf extends Card {
@@ -29,9 +27,8 @@ public class PlaneMergeElf extends Card {
     public PlaneMergeElf() {
         // Landship — At the beginning of your upkeep, you may look at the top card of your library.
         // If it's a land, you may reveal it. If you do, create a 1/1 green Elf Warrior creature token.
-        CreateTokenEffect elfWarrior = new CreateTokenEffect(
-                "Elf Warrior", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of());
+        CreateTokenEffect elfWarrior =
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR);
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), LookAtTopCardsOfTargetLibraryEffect.lookingAt(1, Subjects.you()),
                 new ConditionalEffect(
                 new TopCardOfLibraryType(CardType.LAND),

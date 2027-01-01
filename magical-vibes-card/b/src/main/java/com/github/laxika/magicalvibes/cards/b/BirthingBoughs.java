@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "221")
 public class BirthingBoughs extends Card {
@@ -17,9 +16,8 @@ public class BirthingBoughs extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}",
-                List.of(new CreateTokenEffect(
-                        "Shapeshifter", 2, 2, null,
-                        List.of(CardSubtype.SHAPESHIFTER), Set.of(Keyword.CHANGELING), Set.of())),
+                List.of(CreateTokenEffect.colorlessCreature("Shapeshifter", 2, 2, CardSubtype.SHAPESHIFTER)
+                        .withKeywords(Keyword.CHANGELING)),
                 "{4}, {T}: Create a 2/2 colorless Shapeshifter creature token with changeling."
         ));
     }

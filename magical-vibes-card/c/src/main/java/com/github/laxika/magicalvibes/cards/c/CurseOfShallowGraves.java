@@ -12,16 +12,13 @@ import com.github.laxika.magicalvibes.model.condition.AttacksEnchantedPlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C13", collectorNumber = "71")
 public class CurseOfShallowGraves extends Card {
 
     public CurseOfShallowGraves() {
-        CreateTokenEffect zombie = new CreateTokenEffect(
-                1, "Zombie", 2, 2, CardColor.BLACK, List.of(CardSubtype.ZOMBIE),
-                Set.of(), Set.of(), true);
+        CreateTokenEffect zombie = CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                .tapped();
         addTrigger(Triggers.playerAttacks(),
                 TriggerOptions.DEFAULT.withEventCondition(new AttacksEnchantedPlayer()),
                 new MayEffect(

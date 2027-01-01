@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "458")
 public class VivisPersistence extends Card {
@@ -33,9 +32,8 @@ public class VivisPersistence extends Card {
                                 .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                         DealDamageEffect.to(Subjects.eachOpponent(), 1)));
 
-        addSpellEffect(new CreateTokenEffect(
-                1, "Wizard", 0, 1, CardColor.BLACK, List.of(CardSubtype.WIZARD),
-                Set.of(), Set.of(), wizardTokenEffects));
+        addSpellEffect(CreateTokenEffect.creature("Wizard", 0, 1, CardColor.BLACK, CardSubtype.WIZARD)
+                .withAbilities(wizardTokenEffects));
 
         var returnToHand = UnlessPaysEffect.youMayPay("{2}", new PutCardsIntoHandEffect(Subjects.sourceCard()))
                 .withPrompt("Pay {2} to return this card from your graveyard to your hand?");

@@ -13,14 +13,12 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "208")
 @CardRegistration(set = "THB", collectorNumber = "256")
@@ -29,14 +27,12 @@ public class AshiokNightmareMuse extends Card {
     public AshiokNightmareMuse() {
         CardEffect nightmareTrigger =
                 ExileTopCardOfOwnLibraryEffect.of(Subjects.eachOpponent(), 2);
-        CreateTokenEffect nightmareToken = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Nightmare", 2, 3,
-                CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.BLACK),
-                List.of(CardSubtype.NIGHTMARE), Set.of(), Set.of(), false, false,
-                List.of(
+        CreateTokenEffect nightmareToken =
+                CreateTokenEffect.creature("Nightmare", 2, 3, List.of(CardColor.BLUE, CardColor.BLACK),
+                        CardSubtype.NIGHTMARE)
+                        .withAbilities(List.of(
                         new TriggeredAbility(Triggers.attacks(), nightmareTrigger),
-                        new TriggeredAbility(Triggers.blocks(), TriggerOptions.ONE_OR_MORE, nightmareTrigger)),
-                List.of(), false, false, false, 0, Set.of());
+                        new TriggeredAbility(Triggers.blocks(), TriggerOptions.ONE_OR_MORE, nightmareTrigger)));
 
         addActivatedAbility(new ActivatedAbility(
                 +1,

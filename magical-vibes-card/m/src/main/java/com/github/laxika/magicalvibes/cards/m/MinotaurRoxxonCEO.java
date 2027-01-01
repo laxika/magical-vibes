@@ -9,15 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "539")
 public class MinotaurRoxxonCEO extends Card {
 
-    private static final CreateTokenEffect VILLAIN_TOKEN = new CreateTokenEffect(
-            1, "Villain", 2, 1, CardColor.BLACK,
-            List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of());
+    private static final CreateTokenEffect VILLAIN_TOKEN =
+            CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                    .withKeywords(Keyword.MENACE);
 
     public MinotaurRoxxonCEO() {
         // Whenever this creature or another nontoken creature dies, create a 2/1 black Villain

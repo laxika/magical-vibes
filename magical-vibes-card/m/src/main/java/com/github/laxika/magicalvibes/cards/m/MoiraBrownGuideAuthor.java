@@ -32,16 +32,14 @@ public class MoiraBrownGuideAuthor extends Card {
                 CounterType.QUEST,
                 new PermanentTruePredicate(),
                 CountScope.CONTROLLER);
-        CreateTokenEffect wastelandSurvivalGuide = CreateTokenEffect.ofArtifactToken(
-                        1,
-                        "Wasteland Survival Guide",
-                        List.of(CardSubtype.BOOK, CardSubtype.EQUIPMENT),
-                        List.of(new EquipActivatedAbility("{1}")))
-                .withTokenEffects(List.of(
+        CreateTokenEffect wastelandSurvivalGuide =
+                CreateTokenEffect.artifact("Wasteland Survival Guide", CardSubtype.BOOK, CardSubtype.EQUIPMENT)
+                        .withAbilities(List.of(
                         StaticAbility.of(new AttachedBoostEffect(
                                 questCountersAmongPermanentsYouControl,
                                 questCountersAmongPermanentsYouControl,
-                                Subjects.attachedCreature()))));
+                                Subjects.attachedCreature()))))
+                        .withActivatedAbilities(List.of(new EquipActivatedAbility("{1}")));
         addTrigger(Triggers.enters(ObjectRelation.THIS), wastelandSurvivalGuide);
 
         target(new ControlledPermanentPredicateTargetFilter(

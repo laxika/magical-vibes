@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ALA", collectorNumber = "143")
 public class OozeGarden extends Card {
@@ -33,8 +32,7 @@ public class OozeGarden extends Card {
                                 "a non-Ooze creature",
                                 false,
                                 true),
-                        new CreateTokenEffect("Ooze", new XValue(), new XValue(), CardColor.GREEN,
-                                List.of(CardSubtype.OOZE), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Ooze", new XValue(), CardColor.GREEN, CardSubtype.OOZE)
                 ),
                 "{1}{G}, Sacrifice a non-Ooze creature: Create an X/X green Ooze creature token, "
                         + "where X is the sacrificed creature's power. Activate only as a sorcery.",

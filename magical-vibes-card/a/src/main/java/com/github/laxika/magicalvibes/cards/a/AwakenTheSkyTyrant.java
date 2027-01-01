@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C15", collectorNumber = "24")
 public class AwakenTheSkyTyrant extends Card {
@@ -21,8 +19,8 @@ public class AwakenTheSkyTyrant extends Card {
     public AwakenTheSkyTyrant() {
         addTrigger(Triggers.youAreDealtDamageBySourceOpponentControls(),
                 SequenceEffect.of(new SacrificeSelfEffect(),
-                        new ConditionalEffect(HappenedThisWay.sacrificed(), new CreateTokenEffect(
-                        "Dragon", 5, 5, CardColor.RED, List.of(CardSubtype.DRAGON),
-                        Set.of(Keyword.FLYING), Set.of()))));
+                        new ConditionalEffect(HappenedThisWay.sacrificed(),
+                                CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON)
+                                        .withKeywords(Keyword.FLYING))));
     }
 }

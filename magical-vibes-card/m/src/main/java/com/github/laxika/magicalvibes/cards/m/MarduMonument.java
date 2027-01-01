@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "245")
 public class MarduMonument extends Card {
@@ -43,11 +42,8 @@ public class MarduMonument extends Card {
                 "{2}{R}{W}{B}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                CardType.CREATURE, 3, "Warrior", 1, 1, CardColor.RED, null,
-                                List.of(CardSubtype.WARRIOR), Set.of(), Set.of(), false, false,
-                                List.of(), List.of(), false, false, false, 0,
-                                Set.of(Keyword.MENACE, Keyword.HASTE))),
+                        CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR).withAmount(3)
+                                .gainingUntilEndOfTurn(Keyword.MENACE, Keyword.HASTE)),
                 "{2}{R}{W}{B}, {T}, Sacrifice this artifact: Create three 1/1 red Warrior creature tokens. "
                         + "They gain menace and haste until end of turn. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

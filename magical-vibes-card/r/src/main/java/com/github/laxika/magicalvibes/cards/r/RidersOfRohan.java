@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "67")
 @CardRegistration(set = "LTC", collectorNumber = "148")
@@ -21,8 +19,7 @@ public class RidersOfRohan extends Card {
     public RidersOfRohan() {
         addCastingOption(new AlternateHandCast("{4}{R}{W}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Human Knight", 2, 2, CardColor.RED,
-                        List.of(CardSubtype.HUMAN, CardSubtype.KNIGHT),
-                        Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of()));
+                CreateTokenEffect.creature("Human Knight", 2, 2, CardColor.RED, CardSubtype.HUMAN, CardSubtype.KNIGHT)
+                        .withAmount(2).withKeywords(Keyword.TRAMPLE, Keyword.HASTE));
     }
 }

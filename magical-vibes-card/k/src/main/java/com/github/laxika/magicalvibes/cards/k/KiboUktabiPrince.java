@@ -31,11 +31,8 @@ public class KiboUktabiPrince extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(CreateTokenEffect.ofArtifactToken(
-                        1,
-                        "Banana",
-                        List.of(),
-                        List.of(new ActivatedAbility(
+                List.of(CreateTokenEffect.artifact("Banana")
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                 true,
                                 null,
                                 List.of(
@@ -44,7 +41,8 @@ public class KiboUktabiPrince extends Card {
                                         new GainLifeEffect(2)
                                 ),
                                 "{T}, Sacrifice this token: Add {R} or {G}. You gain 2 life."
-                        ))).forController(Subjects.eachPlayer())),
+                        )))
+                        .forController(Subjects.eachPlayer())),
                 "{T}: Each player creates a Banana token."
         ));
 

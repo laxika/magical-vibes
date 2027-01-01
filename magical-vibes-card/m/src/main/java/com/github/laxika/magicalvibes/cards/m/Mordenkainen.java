@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffe
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "64")
 public class Mordenkainen extends Card {
@@ -39,12 +38,9 @@ public class Mordenkainen extends Card {
         Scaled tokenSize = new Scaled(cardsInHand, 2);
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        1, "Dog Illusion", 0, 0,
-                        CardColor.BLUE, List.of(CardSubtype.DOG, CardSubtype.ILLUSION),
-                        Set.of(), Set.of(),
-                        List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(tokenSize, tokenSize)))
-                )),
+                List.of(CreateTokenEffect.creature("Dog Illusion", 0, 0, CardColor.BLUE,
+                        CardSubtype.DOG, CardSubtype.ILLUSION)
+                        .withAbilities(List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(tokenSize, tokenSize))))),
                 "\u22122: Create a blue Dog Illusion creature token with \"This token's power and toughness are each equal to twice the number of cards in your hand.\""
         ));
 

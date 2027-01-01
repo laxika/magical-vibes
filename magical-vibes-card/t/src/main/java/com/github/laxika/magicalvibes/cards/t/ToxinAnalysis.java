@@ -16,6 +16,6 @@ public class ToxinAnalysis extends Card {
     public ToxinAnalysis() {
         target(TargetFilters.creature())
                 .addSpellEffect(new GrantKeywordEffect(Set.of(Keyword.DEATHTOUCH, Keyword.LIFELINK), Subjects.target()))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1));
+                .addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

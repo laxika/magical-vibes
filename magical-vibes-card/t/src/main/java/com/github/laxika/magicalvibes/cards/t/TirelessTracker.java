@@ -30,7 +30,7 @@ public class TirelessTracker extends Card {
 
     public TirelessTracker() {
         // Landfall — Whenever a land you control enters, investigate.
-        addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL), CreateTokenEffect.investigate(1));
 
         // Whenever you sacrifice a Clue, put a +1/+1 counter on this creature.
         addTrigger(Triggers.sacrificed(new PermanentHasSubtypePredicate(CardSubtype.CLUE), ObjectRelation.YOU_CONTROL),

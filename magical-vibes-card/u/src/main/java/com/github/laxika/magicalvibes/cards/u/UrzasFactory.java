@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "280")
 @CardRegistration(set = "TSR", collectorNumber = "288")
@@ -21,10 +20,8 @@ public class UrzasFactory extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{7}",
-                List.of(new CreateTokenEffect(
-                        "Assembly-Worker", 2, 2, null,
-                        List.of(CardSubtype.ASSEMBLY_WORKER), Set.of(), Set.of(CardType.ARTIFACT)
-                )),
+                List.of(CreateTokenEffect.colorlessCreature("Assembly-Worker", 2, 2, CardSubtype.ASSEMBLY_WORKER)
+                        .withTypes(CardType.ARTIFACT)),
                 "{7}, {T}: Create a 2/2 colorless Assembly-Worker artifact creature token."
         ));
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.COLORLESS));

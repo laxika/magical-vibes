@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "319")
 @CardRegistration(set = "WOE", collectorNumber = "373")
@@ -39,8 +38,7 @@ public class OgreChitterlord extends Card {
     }
 
     private static CreateTokenEffect ratToken() {
-        return new CreateTokenEffect(
-                2, "Rat", 1, 1, CardColor.BLACK, List.of(CardSubtype.RAT),
-                Set.of(), Set.of(), List.of(StaticAbility.of(new CantBlockEffect())));
+        return CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT).withAmount(2)
+                .withAbilities(List.of(StaticAbility.of(new CantBlockEffect())));
     }
 }

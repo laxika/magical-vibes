@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "88")
 @CardRegistration(set = "LCI", collectorNumber = "316")
@@ -33,8 +31,7 @@ public class AclazotzDeepestBetrayal extends Card {
                         Subjects.except(Subjects.eachOpponent(), Subjects.playersThisWay(StepKind.DISCARD)))));
         addTrigger(Triggers.opponentDiscardsCard()
                 .withFilter(new CardTypePredicate(CardType.LAND)),
-                new CreateTokenEffect("Bat", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.BAT), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Bat", 1, 1, CardColor.BLACK, CardSubtype.BAT).withKeywords(Keyword.FLYING));
         addTrigger(Triggers.dies(ObjectRelation.THIS), new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()).enteringTapped().enteringTransformed());
     }
 

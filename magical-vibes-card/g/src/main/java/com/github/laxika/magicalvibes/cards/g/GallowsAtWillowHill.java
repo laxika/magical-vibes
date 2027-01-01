@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AVR", collectorNumber = "215")
 public class GallowsAtWillowHill extends Card {
@@ -27,9 +26,8 @@ public class GallowsAtWillowHill extends Card {
                 List.of(
                         new TapMultiplePermanentsCost(3, new PermanentHasSubtypePredicate(CardSubtype.HUMAN), true),
                         new DestroyTargetPermanentEffect(false,
-                                new CreateTokenEffect(1, "Spirit", 1, 1, CardColor.WHITE,
-                                        Set.of(CardColor.WHITE), List.of(CardSubtype.SPIRIT),
-                                        Set.of(Keyword.FLYING), Set.of()))
+                                CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                                        .withKeywords(Keyword.FLYING))
                 ),
                 "{3}, {T}, Tap three untapped Humans you control: Destroy target creature. "
                         + "Its controller creates a 1/1 white Spirit creature token with flying.",

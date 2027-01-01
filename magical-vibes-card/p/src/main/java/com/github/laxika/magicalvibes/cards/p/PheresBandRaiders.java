@@ -9,16 +9,14 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BNG", collectorNumber = "133")
 public class PheresBandRaiders extends Card {
 
     public PheresBandRaiders() {
         addTrigger(Triggers.becomesUntapped(),
-                UnlessPaysEffect.youMayPay("{2}{G}", new CreateTokenEffect(
-                        "Centaur", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.CENTAUR), Set.of(), Set.of(CardType.ENCHANTMENT))).withPrompt("Pay {2}{G} to create a 3/3 green Centaur enchantment creature token?"));
+                UnlessPaysEffect.youMayPay("{2}{G}",
+                        CreateTokenEffect.creature("Centaur", 3, 3, CardColor.GREEN, CardSubtype.CENTAUR)
+                                .withTypes(CardType.ENCHANTMENT)).withPrompt("Pay {2}{G} to create a 3/3 green Centaur enchantment creature token?"));
     }
 }

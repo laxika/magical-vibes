@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "202")
 @CardRegistration(set = "BRC", collectorNumber = "25")
@@ -31,9 +30,7 @@ public class TitaniaNaturesForce extends Card {
                                 Triggers.LAND,
                                 new PermanentHasSubtypePredicate(CardSubtype.FOREST))),
                         ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Elemental", 5, 3,
-                        CardColor.GREEN, List.of(CardSubtype.ELEMENTAL),
-                        Set.of(), Set.of()));
+                CreateTokenEffect.creature("Elemental", 5, 3, CardColor.GREEN, CardSubtype.ELEMENTAL));
 
         addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ELEMENTAL),

@@ -26,8 +26,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 public class EsperTerra extends Card {
 
@@ -65,21 +63,6 @@ public class EsperTerra extends Card {
     }
 
     private static CreateTokenCopyOfTargetPermanentEffect copyEnchantmentEffect() {
-        return new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(),
-                Set.of(),
-                null,
-                null,
-                Map.of(),
-                true,
-                false,
-                false,
-                false,
-                false,
-                false,
-                null,
-                Set.of(),
-                false,
-                List.of());
+        return CreateTokenCopyOfTargetPermanentEffect.ofTarget().gainingHaste();
     }
 }

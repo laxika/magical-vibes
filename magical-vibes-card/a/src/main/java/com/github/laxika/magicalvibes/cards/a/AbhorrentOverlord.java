@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THS", collectorNumber = "75")
 @CardRegistration(set = "PIO", collectorNumber = "289")
@@ -24,10 +22,9 @@ public class AbhorrentOverlord extends Card {
 
     public AbhorrentOverlord() {
         // When this creature enters, create Harpies equal to your black devotion.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new Devotion(ManaColor.BLACK),
-                "Harpy", 1, 1, CardColor.BLACK, List.of(CardSubtype.HARPY),
-                Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Harpy", 1, 1, CardColor.BLACK, CardSubtype.HARPY)
+                        .withAmount(new Devotion(ManaColor.BLACK)).withKeywords(Keyword.FLYING));
         // At the beginning of your upkeep, sacrifice a creature.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new SacrificePermanentsEffect(
                 1, new PermanentIsCreaturePredicate(), Subjects.you()));

@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "164")
 @CardRegistration(set = "PIP", collectorNumber = "451")
@@ -32,8 +31,7 @@ public class KeeperOfTheAccord extends Card {
     public KeeperOfTheAccord() {
         addTrigger(Triggers.endStep(ActivePlayer.OPPONENT),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.targetPlayerHasMore(PermanentCount.creaturesYouControl())),
-                new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER));
 
         addTrigger(Triggers.endStep(ActivePlayer.OPPONENT),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.targetPlayerHasMore(PermanentCount.landsYouControl())),

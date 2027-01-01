@@ -29,9 +29,9 @@ public class ObsessivePursuit extends Card {
 
     public ObsessivePursuit() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                SequenceEffect.of(new LoseLifeEffect(1), CreateTokenEffect.ofClueToken(1).withInvestigate(false)));
+                SequenceEffect.of(new LoseLifeEffect(1), CreateTokenEffect.ofClueToken(1)));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                SequenceEffect.of(new LoseLifeEffect(1), CreateTokenEffect.ofClueToken(1).withInvestigate(false)));
+                SequenceEffect.of(new LoseLifeEffect(1), CreateTokenEffect.ofClueToken(1)));
 
         PermanentPredicate attackingCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),

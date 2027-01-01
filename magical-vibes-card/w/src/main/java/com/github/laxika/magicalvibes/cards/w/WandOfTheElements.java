@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DST", collectorNumber = "158")
 public class WandOfTheElements extends Card {
@@ -24,8 +23,8 @@ public class WandOfTheElements extends Card {
                 List.of(
                         new SacrificePermanentCost(
                                 new PermanentHasSubtypePredicate(CardSubtype.ISLAND), "Sacrifice an Island", false),
-                        new CreateTokenEffect("Elemental", 2, 2, CardColor.BLUE,
-                                List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.FLYING), Set.of())
+                        CreateTokenEffect.creature("Elemental", 2, 2, CardColor.BLUE, CardSubtype.ELEMENTAL)
+                                .withKeywords(Keyword.FLYING)
                 ),
                 "{T}, Sacrifice an Island: Create a 2/2 blue Elemental creature token with flying."
         ));
@@ -37,8 +36,7 @@ public class WandOfTheElements extends Card {
                 List.of(
                         new SacrificePermanentCost(
                                 new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN), "Sacrifice a Mountain", false),
-                        new CreateTokenEffect("Elemental", 3, 3, CardColor.RED,
-                                List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Elemental", 3, 3, CardColor.RED, CardSubtype.ELEMENTAL)
                 ),
                 "{T}, Sacrifice a Mountain: Create a 3/3 red Elemental creature token."
         ));

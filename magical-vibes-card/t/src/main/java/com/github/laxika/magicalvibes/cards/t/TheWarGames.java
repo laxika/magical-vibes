@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "30")
 @CardRegistration(set = "WHO", collectorNumber = "635")
@@ -42,10 +41,8 @@ public class TheWarGames extends Card {
 
     public TheWarGames() {
         addTrigger(Triggers.chapter(1), SequenceEffect.of(
-                new CreateTokenEffect(
-                        3, "Warrior", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.WARRIOR), Set.of(), Set.of()).withTapped(true)
-                                .forController(Subjects.eachPlayer()),
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR).withAmount(3).tapped()
+                        .forController(Subjects.eachPlayer()),
                 GoadTargetCreatureUntilNextTurnEffect.of(Subjects.createdThisResolution(),
                         Duration.WHILE_SOURCE_REMAINS)));
         PutCountersEffect warriorCounter = PutCountersEffect.onEach(CounterType.PLUS_ONE_PLUS_ONE, 1, WARRIOR_CREATURE);

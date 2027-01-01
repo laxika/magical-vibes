@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * Verdant Kraken — at the beginning of each player's upkeep, you create a 3/3 green Forest Tentacle
@@ -20,9 +18,9 @@ import java.util.Set;
 public class VerdantKraken extends Card {
 
     public VerdantKraken() {
-        addTrigger(Triggers.upkeep(ActivePlayer.ANY), new CreateTokenEffect(
-                CardType.CREATURE, 1, "Forest Tentacle", 3, 3,
-                CardColor.GREEN, null, List.of(CardSubtype.FOREST, CardSubtype.TENTACLE), Set.of(), Set.of(CardType.LAND),
-                false, false, List.of(), List.of(), false, false, false, 0, Set.of()));
+        addTrigger(Triggers.upkeep(ActivePlayer.ANY),
+                CreateTokenEffect.creature("Forest Tentacle", 3, 3, CardColor.GREEN,
+                        CardSubtype.FOREST, CardSubtype.TENTACLE)
+                        .withTypes(CardType.LAND));
     }
 }

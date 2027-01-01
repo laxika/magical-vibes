@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HA4", collectorNumber = "16")
 @CardRegistration(set = "C20", collectorNumber = "64")
@@ -30,7 +29,6 @@ public class SawtuskDemolisher extends Card {
                 new PermanentNotPredicate(new PermanentIsCreaturePredicate()),
                 "Target must be a noncreature permanent"))
                 .addTrigger(Triggers.mutates(), new DestroyTargetPermanentEffect(false,
-                        new CreateTokenEffect("Beast", 3, 3, CardColor.GREEN,
-                                List.of(CardSubtype.BEAST), Set.of(), Set.of())));
+                        CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST)));
     }
 }

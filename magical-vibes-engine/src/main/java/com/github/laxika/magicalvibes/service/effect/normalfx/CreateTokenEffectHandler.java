@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.TokenInstructions;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -8,13 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.SubstituteTokenInstructions;
-import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -30,13 +25,10 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
-import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -146,7 +138,7 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    public void resolveForController(GameData gameData, StackEntry entry, CreateTokenEffect e,
+    public void resolveForController(GameData gameData, StackEntry entry, CreateTokenEffect effect,
                                      UUID controllerId) {
         // Source-relative amounts use the live source permanent when it is still on the
         // battlefield, else the last-known snapshot (e.g. sacrificed as an activation cost).
@@ -157,6 +149,8 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
             source = entry.getSourcePermanentSnapshot();
         }
         AmountContext context = AmountContext.forStackEntry(entry, source).withControllerId(controllerId);
+        CreateTokenEffect e = effect.withInstructions(effect.instructions().measured(
+                count -> amountEvaluationService.evaluate(gameData, count, context)));
         // The creation this player ordered the replacements of as it waited: its count, investigations and first-token
         // offers are done, and only its tokens are left to create.
         boolean ordered = gameData.orderedTokenCreation != null
@@ -186,8 +180,8 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                 ActionEvents.investigated(gameData, controllerId);
             }
         }
-        int power = amountEvaluationService.evaluate(gameData, e.power(), context);
-        int toughness = amountEvaluationService.evaluate(gameData, e.toughness(), context);
+        int power = amountEvaluationService.evaluate(gameData, e.profile().power(), context);
+        int toughness = amountEvaluationService.evaluate(gameData, e.profile().toughness(), context);
 
         PendingTokenCreationReplacement pending = gameData.pendingTokenCreationReplacement;
         if (pending != null) {
@@ -257,7 +251,7 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
      * that player"), worked out as the effect is applied, or {@code null} for their controller's choice (CR 508.4).
      */
     private AttackTargetRestriction.Side attackSide(GameData gameData, StackEntry entry, CreateTokenEffect e) {
-        AttackTargetRestriction restriction = e.attackTarget();
+        AttackTargetRestriction restriction = e.instructions().attackTarget();
         return restriction == null ? null : new AttackTargetRestriction.Side(
                 subjectResolutionService.player(gameData, entry, e, restriction.player()),
                 restriction.planeswalkersTheyControl());
@@ -272,28 +266,14 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
      */
     private SubstituteTokenInstructions substituteInstructions(GameData gameData, StackEntry entry, CreateTokenEffect e,
                                                                UUID controllerId) {
-        boolean attacks = e.tappedAndAttacking() && controllerId.equals(gameData.activePlayerId)
+        boolean attacks = e.instructions().attacking() && controllerId.equals(gameData.activePlayerId)
                 && gameData.currentStep != null && gameData.currentStep.isCombatPhase();
-        Map<CounterType, Integer> counters = e.initialPlusOnePlusOneCounters() > 0
-                ? Map.of(CounterType.PLUS_ONE_PLUS_ONE, e.initialPlusOnePlusOneCounters()) : Map.of();
-        CreateTokenCopyOfTargetPermanentEffect copyEffect = new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(), Set.of(), null, null, counters, false, e.exileAtEndStep(), false, attacks, false, false,
-                null, Set.of(), false, List.of(), List.of(), e.tapped() || e.tappedAndAttacking(), false,
-                new Fixed(1), e.exileAtEndOfCombat(), Set.of(), attacks);
+        TokenInstructions instructions = attacks ? e.instructions() : e.instructions().withAttacking(false);
         // "A token that's attacking that player": the substitutes attack that player too.
         AttackTargetRestriction.Side side = attacks ? attackSide(gameData, entry, e) : null;
-        UUID attackTargetId = side == null ? null : side.playerId();
-        Set<Keyword> grantedKeywords = e.grantedKeywordsUntilEndOfTurn();
-        if (grantedKeywords == null || grantedKeywords.isEmpty()) {
-            return new SubstituteTokenInstructions(copyEffect, attackTargetId, null);
-        }
-        return new SubstituteTokenInstructions(copyEffect, attackTargetId, (game, tokens) -> tokens.forEach(token -> {
-            Set<Keyword> gained = GainableAbilities.keywords(gameQueryService, game, token, grantedKeywords);
-            if (!gained.isEmpty()) {
-                game.addEffectOnPermanent(entry, new GrantKeywordEffect(gained, Subjects.target()), token.getId(),
-                        Duration.UNTIL_END_OF_TURN);
-            }
-        }));
+        return new SubstituteTokenInstructions(
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().withInstructions(instructions),
+                side == null ? null : side.playerId(), null);
     }
 
     /**
@@ -303,10 +283,10 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
      * (CR 603.7), not an ability of the token, so it still triggers while the token has lost its abilities.
      */
     private static CardEffect deathReturn(CreateTokenEffect token, StackEntry entry) {
-        if (token.tokenEffects() == null || entry.getCard() == null) {
+        if (entry.getCard() == null) {
             return null;
         }
-        return token.tokenEffects().stream()
+        return token.profile().abilities().stream()
                 .filter(CreateTokenEffectHandler::isDeathReturnPlaceholder)
                 .findFirst()
                 .map(ability -> AbilityEffects.effectsOf(ability).getFirst())
@@ -314,7 +294,7 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
     }
 
     private static CreateTokenEffect withoutDeathReturn(CreateTokenEffect token) {
-        return token.withTokenEffects(token.tokenEffects().stream()
+        return token.withAbilities(token.profile().abilities().stream()
                 .filter(ability -> !isDeathReturnPlaceholder(ability))
                 .toList());
     }

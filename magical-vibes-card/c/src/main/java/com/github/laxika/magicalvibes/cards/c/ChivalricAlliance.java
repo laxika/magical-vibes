@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "11")
 @CardRegistration(set = "MOC", collectorNumber = "98")
@@ -30,11 +29,9 @@ public class ChivalricAlliance extends Card {
                 "{2}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new CreateTokenEffect(
-                                1, "Knight", 2, 2, null,
-                                Set.of(CardColor.WHITE, CardColor.BLUE),
-                                List.of(CardSubtype.KNIGHT),
-                                Set.of(Keyword.VIGILANCE), Set.of())),
+                        CreateTokenEffect.creature("Knight", 2, 2, List.of(CardColor.WHITE, CardColor.BLUE),
+                                CardSubtype.KNIGHT)
+                                .withKeywords(Keyword.VIGILANCE)),
                 "{2}, Discard a card: Create a 2/2 white and blue Knight creature token with vigilance."));
     }
 }

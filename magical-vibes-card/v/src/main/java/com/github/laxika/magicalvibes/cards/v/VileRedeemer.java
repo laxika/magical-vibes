@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.NontokenCreatureDeathsThisTurn;
@@ -15,36 +14,19 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OGW", collectorNumber = "125")
 @CardRegistration(set = "M3C", collectorNumber = "251")
 public class VileRedeemer extends Card {
 
-    private static final CreateTokenEffect SCION_TOKEN = new CreateTokenEffect(
-            CardType.CREATURE,
-            new NontokenCreatureDeathsThisTurn(CountScope.CONTROLLER),
-            "Eldrazi Scion",
-            1,
-            1,
-            null,
-            Set.of(),
-            List.of(CardSubtype.ELDRAZI, CardSubtype.SCION),
-            Set.of(),
-            Set.of(),
-            false,
-            false,
-            List.of(),
-            List.of(new ActivatedAbility(
+    private static final CreateTokenEffect SCION_TOKEN =
+            CreateTokenEffect.colorlessCreature("Eldrazi Scion", 1, 1, CardSubtype.ELDRAZI, CardSubtype.SCION)
+                    .withAmount(new NontokenCreatureDeathsThisTurn(CountScope.CONTROLLER))
+                    .withActivatedAbilities(List.of(new ActivatedAbility(
                     false,
                     null,
                     List.of(new SacrificeSelfCost(), new AwardManaEffect(ManaColor.COLORLESS)),
-                    "Sacrifice this token: Add {C}.")),
-            false,
-            false,
-            false,
-            0,
-            Set.of());
+                    "Sacrifice this token: Add {C}.")));
 
     public VileRedeemer() {
         addTrigger(Triggers.youCastThisSpell(), UnlessPaysEffect.youMayPay("{C}", SCION_TOKEN)

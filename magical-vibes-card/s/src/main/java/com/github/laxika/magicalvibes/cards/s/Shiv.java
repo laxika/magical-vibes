@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OHOP", collectorNumber = "34")
 @CardRegistration(set = "OPCA", collectorNumber = "70")
@@ -29,7 +28,7 @@ public class Shiv extends Card {
                 ),
                 Subjects.otherCreatures()
         ));
-        addTrigger(Triggers.chaosEnsues(), new CreateTokenEffect(
-                "Dragon", 5, 5, CardColor.RED, List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.chaosEnsues(), CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON)
+                .withKeywords(Keyword.FLYING));
     }
 }

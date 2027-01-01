@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "101")
 public class HydraTroopers extends Card {
@@ -25,8 +23,7 @@ public class HydraTroopers extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ConditionalReplacementEffect(
                 Conditions.cardsInGraveyardAtLeast(2, new CardTypePredicate(CardType.CREATURE)),
                 new MillEffect(2, Subjects.you()),
-                new CreateTokenEffect(
-                        1, "Villain", 2, 1, CardColor.BLACK,
-                        List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of(), true)));
+                CreateTokenEffect.creature("Villain", 2, 1, CardColor.BLACK, CardSubtype.VILLAIN)
+                        .withKeywords(Keyword.MENACE).tapped()));
     }
 }

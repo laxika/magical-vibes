@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkEffect;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "18")
 @CardRegistration(set = "MOC", collectorNumber = "105")
@@ -24,8 +22,8 @@ public class PathOfTheGhosthunter extends Card {
     public static final String CHAOS = "Chaos";
 
     public PathOfTheGhosthunter() {
-        addSpellEffect(new CreateTokenEffect(new XValue(), "Spirit", 1, 1,
-                CardColor.WHITE, List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
+                .withAmount(new XValue()).withKeywords(Keyword.FLYING));
         addSpellEffect(VoteEffect.startingWithYou(PLANESWALK, CHAOS));
         addSpellEffect(new ConditionalEffect(VoteResult.moreVotes(PLANESWALK), new PlaneswalkEffect()));
         addSpellEffect(new ConditionalEffect(VoteResult.moreVotesOrTied(CHAOS), new ChaosEnsuesEffect()));

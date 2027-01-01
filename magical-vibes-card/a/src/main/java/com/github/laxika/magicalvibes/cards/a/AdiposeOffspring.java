@@ -29,12 +29,9 @@ public class AdiposeOffspring extends Card {
                 SacrificePermanentCost.creature()
         ), true));
 
-        CreateTokenEffect oneAlien = new CreateTokenEffect(
-                1, "Alien", 2, 2, CardColor.WHITE, List.of(CardSubtype.ALIEN),
-                java.util.Set.of(), java.util.Set.of());
-        CreateTokenEffect emergeAliens = new CreateTokenEffect(
-                new SacrificedPermanentToughness(), "Alien", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.ALIEN), java.util.Set.of(), java.util.Set.of());
+        CreateTokenEffect oneAlien = CreateTokenEffect.creature("Alien", 2, 2, CardColor.WHITE, CardSubtype.ALIEN);
+        CreateTokenEffect emergeAliens = CreateTokenEffect.creature("Alien", 2, 2, CardColor.WHITE, CardSubtype.ALIEN)
+                .withAmount(new SacrificedPermanentToughness());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new ConditionalEffect(new NotCondition(new CastForAlternateCost()), oneAlien),

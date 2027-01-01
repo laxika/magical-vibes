@@ -31,8 +31,9 @@ public class DwarvenConfluencer extends Card {
                 true,
                 null,
                 List.of(new DestroyTargetPermanentEffect(),
-                        new CreateTokenCopyOfCardEffect(new ManaConfluence(), new CreateTokenCopyOfTargetPermanentEffect()
-                                .forController(Subjects.controllerOf(Subjects.target())))),
+                        new CreateTokenCopyOfCardEffect(new ManaConfluence(),
+                                CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                        .forController(Subjects.controllerOf(Subjects.target())))),
                 "{T}: Destroy target nontoken land. Its controller creates a Mana Confluence token. "
                         + "(It's a land with \"{T}, Pay 1 life: Add one mana of any color.\")",
                 nontokenLand));

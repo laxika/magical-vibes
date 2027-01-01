@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C21", collectorNumber = "15")
 @CardRegistration(set = "BRC", collectorNumber = "71")
@@ -25,9 +24,9 @@ public class DigsiteEngineer extends Card {
         PermanentCount artifactsYouControl =
                 new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER);
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)),
-                UnlessPaysEffect.youMayPay("{2}", new CreateTokenEffect(
-                        1, "Construct", 0, 0,
-                        null, List.of(CardSubtype.CONSTRUCT), Set.of(), Set.of(CardType.ARTIFACT),
-                        List.of(StaticAbility.of(BoostEffect.self(artifactsYouControl, artifactsYouControl))))).withPrompt("Pay {2} to create a 0/0 colorless Construct artifact creature token?"));
+                UnlessPaysEffect.youMayPay("{2}",
+                        CreateTokenEffect.colorlessCreature("Construct", 0, 0, CardSubtype.CONSTRUCT)
+                                .withTypes(CardType.ARTIFACT)
+                                .withAbilities(List.of(StaticAbility.of(BoostEffect.self(artifactsYouControl, artifactsYouControl))))).withPrompt("Pay {2} to create a 0/0 colorless Construct artifact creature token?"));
     }
 }

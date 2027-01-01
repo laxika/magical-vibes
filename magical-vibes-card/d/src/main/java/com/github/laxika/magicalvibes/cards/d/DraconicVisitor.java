@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.AddTokenCreationEffect.TokenK
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceTokenSubtypeCreationEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FRA", collectorNumber = "80")
 public class DraconicVisitor extends Card {
@@ -18,8 +16,8 @@ public class DraconicVisitor extends Card {
     public DraconicVisitor() {
         // If one or more artifact tokens would be created under your control, that many 5/5 red Dragon
         // creature tokens with flying are created instead.
-        addStaticEffect(new ReplaceTokenSubtypeCreationEffect(TokenKind.artifact(), new CreateTokenEffect(
-                "Dragon", 5, 5, CardColor.RED, List.of(CardSubtype.DRAGON),
-                Set.of(Keyword.FLYING), Set.of()), 0));
+        addStaticEffect(new ReplaceTokenSubtypeCreationEffect(TokenKind.artifact(),
+                CreateTokenEffect.creature("Dragon", 5, 5, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING), 0));
     }
 }

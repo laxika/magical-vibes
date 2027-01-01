@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 
 @CardRegistration(set = "NEO", collectorNumber = "229")
@@ -25,15 +24,8 @@ public class NaomiPillarOfOrder extends Card {
                 new ControlsPermanent(new PermanentIsArtifactPredicate()),
                 new ControlsPermanent(new PermanentIsEnchantmentPredicate()))));
         CreateTokenEffect createSamurai = (
-                new CreateTokenEffect(
-                        1,
-                        "Samurai",
-                        2,
-                        2,
-                        CardColor.WHITE,
-                        List.of(CardSubtype.SAMURAI),
-                        Set.of(Keyword.VIGILANCE),
-                        Set.of()));
+                CreateTokenEffect.creature("Samurai", 2, 2, CardColor.WHITE, CardSubtype.SAMURAI)
+                        .withKeywords(Keyword.VIGILANCE));
         addTrigger(Triggers.enters(ObjectRelation.THIS), artifactAndEnchantment, createSamurai);
         addTrigger(Triggers.attacks(), artifactAndEnchantment, createSamurai);
     }

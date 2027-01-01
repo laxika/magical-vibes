@@ -12,14 +12,12 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "130")
 public class AkkiEmberKeeper extends Card {
 
     public AkkiEmberKeeper() {
-        var spiritToken = new CreateTokenEffect("Spirit", 1, 1, null,
-                List.of(CardSubtype.SPIRIT), Set.of(), Set.of());
+        var spiritToken = CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT);
         var modifiedNontoken = new PermanentAllOfPredicate(List.of(
                 new PermanentIsModifiedPredicate(),
                 new PermanentNotPredicate(new PermanentIsTokenPredicate())));

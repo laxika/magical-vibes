@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "234")
 @CardRegistration(set = "MKM", collectorNumber = "321")
@@ -24,12 +23,12 @@ public class TeysaOpulentOligarch extends Card {
 
     public TeysaOpulentOligarch() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                CreateTokenEffect.ofClueToken(new OpponentsWhoLostLifeThisTurn()));
+                CreateTokenEffect.investigate(new OpponentsWhoLostLifeThisTurn()));
 
-        CreateTokenEffect spirit = new CreateTokenEffect(
-                1, "Spirit", 1, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.SPIRIT),
-                Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect spirit =
+                CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.SPIRIT)
+                        .withKeywords(Keyword.FLYING);
         addTrigger(Triggers.dies(new PermanentHasSubtypePredicate(CardSubtype.CLUE), ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
                 spirit);

@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "5")
 public class AuxiliaryBoosters extends Card {
@@ -24,8 +22,8 @@ public class AuxiliaryBoosters extends Card {
     public AuxiliaryBoosters() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
-                        new CreateTokenEffect("Robot", 2, 2, null,
-                                List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT)),
+                        CreateTokenEffect.colorlessCreature("Robot", 2, 2, CardSubtype.ROBOT)
+                                .withTypes(CardType.ARTIFACT),
                         AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source())));
         addStaticEffect(new StaticBoostEffect(1, 2, Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.FLYING, Subjects.attachedCreature()));

@@ -34,8 +34,8 @@ public class SupportSkyforge extends Card {
 
     public SupportSkyforge() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(4, "Servo", 1, 1, null,
-                        List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO).withAmount(4)
+                        .withTypes(CardType.ARTIFACT));
         // "Becomes an artifact creature" keeps the card's other types (CR 205.1b).
         addTrigger(Triggers.attacks(),
                 new DraftCardFromSpellbookEffect(SPELLBOOK),

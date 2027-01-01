@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "197")
 public class TendTheSprigs extends Card {
@@ -28,8 +27,8 @@ public class TendTheSprigs extends Card {
                         new PermanentIsLandPredicate(),
                         new PermanentHasSubtypePredicate(CardSubtype.TREEFOLK)
                 ))),
-                new CreateTokenEffect(1, "Treefolk", 3, 4, CardColor.GREEN,
-                        List.of(CardSubtype.TREEFOLK), Set.of(Keyword.REACH), Set.of())
+                CreateTokenEffect.creature("Treefolk", 3, 4, CardColor.GREEN, CardSubtype.TREEFOLK)
+                        .withKeywords(Keyword.REACH)
         ));
     }
 }

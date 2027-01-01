@@ -16,12 +16,12 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 public class TheGoldenGearColossus extends Card {
 
-    private static final CreateTokenEffect CREATE_GNOMES = new CreateTokenEffect(
-            2, "Gnome", 1, 1, null, List.of(CardSubtype.GNOME), Set.of(), Set.of(CardType.ARTIFACT));
+    private static final CreateTokenEffect CREATE_GNOMES =
+            CreateTokenEffect.colorlessCreature("Gnome", 1, 1, CardSubtype.GNOME).withAmount(2)
+                    .withTypes(CardType.ARTIFACT);
 
     private static final ControlledPermanentPredicateTargetFilter OTHER_DOUBLE_FACED_ARTIFACT =
             new ControlledPermanentPredicateTargetFilter(

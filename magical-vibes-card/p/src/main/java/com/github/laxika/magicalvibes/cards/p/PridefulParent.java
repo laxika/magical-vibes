@@ -8,17 +8,12 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "21")
 public class PridefulParent extends Card {
 
     public PridefulParent() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Cat", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.CAT),
-                Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Cat", 1, 1, CardColor.WHITE, CardSubtype.CAT));
     }
 }

@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "222")
 @CardRegistration(set = "KHM", collectorNumber = "327")
@@ -24,8 +22,7 @@ public class MajaBretagardProtector extends Card {
 
         // Landfall — Whenever a land you control enters, create a 1/1 white Human Warrior creature token.
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Human Warrior", 1, 1,
-                        CardColor.WHITE, List.of(CardSubtype.HUMAN, CardSubtype.WARRIOR),
-                        Set.of(), Set.of()));
+                CreateTokenEffect.creature("Human Warrior", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.WARRIOR));
     }
 }

@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "9")
 public class KaylasCommand extends Card {
@@ -33,8 +32,8 @@ public class KaylasCommand extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 2/2 colorless Construct artifact creature token",
-                        new CreateTokenEffect("Construct", 2, 2, null,
-                                List.of(CardSubtype.CONSTRUCT), Set.of(), Set.of(CardType.ARTIFACT))),
+                        CreateTokenEffect.colorlessCreature("Construct", 2, 2, CardSubtype.CONSTRUCT)
+                                .withTypes(CardType.ARTIFACT)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put a +1/+1 counter on a creature you control. It gains double strike until end of turn",
                         List.of(

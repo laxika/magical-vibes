@@ -29,7 +29,7 @@ public class TheFireCrystal extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}{R}{R}",
-                List.of(new CreateTokenCopyOfTargetPermanentEffect(false, false, true)),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget().sacrificedAtNextEndStep()),
                 "{4}{R}{R}, {T}: Create a token that's a copy of target creature you control. Sacrifice it at the beginning of the next end step.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

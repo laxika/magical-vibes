@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "XLN", collectorNumber = "210")
 @CardRegistration(set = "GN2", collectorNumber = "53")
@@ -28,8 +27,8 @@ public class ThunderingSpineback extends Card {
         // {5}{G}: Create a 3/3 green Dinosaur creature token with trample.
         addActivatedAbility(new ActivatedAbility(
                 false, "{5}{G}",
-                List.of(new CreateTokenEffect("Dinosaur", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.DINOSAUR), Set.of(Keyword.TRAMPLE), Set.of())),
+                List.of(CreateTokenEffect.creature("Dinosaur", 3, 3, CardColor.GREEN, CardSubtype.DINOSAUR)
+                        .withKeywords(Keyword.TRAMPLE)),
                 "{5}{G}: Create a 3/3 green Dinosaur creature token with trample."
         ));
     }

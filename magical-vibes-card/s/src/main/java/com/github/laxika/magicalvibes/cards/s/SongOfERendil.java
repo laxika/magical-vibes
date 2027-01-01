@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "69")
 @CardRegistration(set = "LTC", collectorNumber = "479")
@@ -27,9 +26,8 @@ public class SongOfERendil extends Card {
         addTrigger(Triggers.chapter(1), new ScryEffect(2), new DrawCardEffect(2));
 
         addTrigger(Triggers.chapter(2), CreateTokenEffect.ofTreasureToken(1).withSimultaneousTokens(List.of(
-                new CreateTokenEffect(
-                        1, "Bird", 2, 2, CardColor.BLUE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()))));
+                CreateTokenEffect.creature("Bird", 2, 2, CardColor.BLUE, CardSubtype.BIRD)
+                        .withKeywords(Keyword.FLYING))));
 
         addTrigger(Triggers.chapter(3), PutCountersEffect.onEachYouControl(CounterType.FLYING, 1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

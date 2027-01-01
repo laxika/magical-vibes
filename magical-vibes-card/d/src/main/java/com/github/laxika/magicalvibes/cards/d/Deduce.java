@@ -12,6 +12,6 @@ public class Deduce extends Card {
 
     public Deduce() {
         addSpellEffect(new DrawCardEffect(1));
-        addSpellEffect(CreateTokenEffect.ofClueToken(1));
+        addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

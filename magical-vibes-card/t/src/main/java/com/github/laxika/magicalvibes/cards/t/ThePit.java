@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "63")
 public class ThePit extends Card {
@@ -34,9 +33,8 @@ public class ThePit extends Card {
     static final String DEMON = "Demon";
 
     public ThePit() {
-        CreateTokenEffect angel = new CreateTokenEffect(
-                "Angel", 3, 3, CardColor.WHITE, List.of(CardSubtype.ANGEL),
-                Set.of(Keyword.FLYING), Set.of());
+        CreateTokenEffect angel = CreateTokenEffect.creature("Angel", 3, 3, CardColor.WHITE, CardSubtype.ANGEL)
+                .withKeywords(Keyword.FLYING);
 
         List<Ability> demonEffects = List.of(new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                 SequenceEffect.of(
@@ -45,9 +43,8 @@ public class ThePit extends Card {
                                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate()))), Subjects.you()),
                         new ConditionalEffect(new NotCondition(HappenedThisWay.sacrificed()),
                                 DealDamageEffect.to(Subjects.you(), 6)))));
-        CreateTokenEffect demon = new CreateTokenEffect(
-                1, "Demon", 6, 6, CardColor.BLACK, List.of(CardSubtype.DEMON),
-                Set.of(Keyword.FLYING, Keyword.TRAMPLE), Set.of(), demonEffects);
+        CreateTokenEffect demon = CreateTokenEffect.creature("Demon", 6, 6, CardColor.BLACK, CardSubtype.DEMON)
+                .withKeywords(Keyword.FLYING, Keyword.TRAMPLE).withAbilities(demonEffects);
 
         addTrigger(Triggers.planeswalkToThis(),
                 ChooseOptionEffect.each(Subjects.eachPlayer(), ANGEL, DEMON).startingWithYou(),

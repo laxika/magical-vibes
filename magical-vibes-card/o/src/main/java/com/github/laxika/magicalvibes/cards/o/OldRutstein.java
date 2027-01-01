@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "244")
 @CardRegistration(set = "DBL", collectorNumber = "511")
@@ -33,8 +32,7 @@ public class OldRutstein extends Card {
             new MillEffect(1, Subjects.you()),
             new ConditionalEffect(HappenedThisWay.toACard(StepKind.MILL, LAND), CreateTokenEffect.ofTreasureToken(1)),
             new ConditionalEffect(HappenedThisWay.toACard(StepKind.MILL, CREATURE),
-                    new CreateTokenEffect("Insect", 1, 1, CardColor.GREEN,
-                            List.of(CardSubtype.INSECT), Set.of(), Set.of())),
+                    CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT)),
             new ConditionalEffect(HappenedThisWay.toACard(StepKind.MILL, new CardAllOfPredicate(List.of(
                     new CardNotPredicate(CREATURE), new CardNotPredicate(LAND)))),
                     CreateTokenEffect.ofBloodToken(1)));

@@ -15,15 +15,14 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ORI", collectorNumber = "14")
 public class GideonsPhalanx extends Card {
 
     public GideonsPhalanx() {
         // Create four 2/2 white Knight creature tokens with vigilance.
-        addSpellEffect(new CreateTokenEffect(4, "Knight", 2, 2, CardColor.WHITE,
-                List.of(CardSubtype.KNIGHT), Set.of(Keyword.VIGILANCE), Set.of(), false));
+        addSpellEffect(CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT).withAmount(4)
+                .withKeywords(Keyword.VIGILANCE));
 
         // Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard,
         // creatures you control gain indestructible until end of turn.

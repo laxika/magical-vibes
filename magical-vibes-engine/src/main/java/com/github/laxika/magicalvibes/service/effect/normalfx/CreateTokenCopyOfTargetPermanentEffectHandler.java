@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -16,11 +17,8 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.model.CounterType;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +53,7 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        var copyEffect = measurePowerToughness(gameData, entry, (CreateTokenCopyOfTargetPermanentEffect) effect);
+        var copyEffect = measured(gameData, entry, (CreateTokenCopyOfTargetPermanentEffect) effect);
         PermanentSubject subject = copyEffect.subject();
         if (subject instanceof PermanentSubject.Source) {
             resolveSourceCopies(gameData, entry, copyEffect);
@@ -80,7 +78,7 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
         }
 
         List<UUID> targetIds = switch (subject) {
-            case PermanentSubject.Target ignored -> targetIds(entry, copyEffect);
+            case PermanentSubject.Target ignored -> targetIds(entry, (CreateTokenCopyOfTargetPermanentEffect) effect);
             case PermanentSubject.Triggering ignored -> triggeringPermanentToCopy(gameData, entry, effect);
             default -> subjectResolutionService.permanentIds(gameData, entry, effect, subject);
         };
@@ -88,20 +86,21 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
     }
 
     /**
-     * {@code copyEffect} with the power and toughness its copy exception measures as it resolves (CR 707.9b, 608.2h)
-     * fixed: "half that creature's power" is read once, before any token is created.
+     * {@code copyEffect} with the amounts it measures as it resolves fixed (CR 608.2h), before any token is created: the
+     * power and toughness a copy exception gives ("half that creature's power", CR 707.9b) and the counters the tokens
+     * enter with. The substitutes of a token-creation replacement enter with those counters too.
      */
-    private CreateTokenCopyOfTargetPermanentEffect measurePowerToughness(
+    private CreateTokenCopyOfTargetPermanentEffect measured(
             GameData gameData, StackEntry entry, CreateTokenCopyOfTargetPermanentEffect copyEffect) {
-        if (!copyEffect.exceptions().measuresPowerToughness()) {
-            return copyEffect;
-        }
         Permanent sourcePermanent = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         AmountContext context = AmountContext.forStackEntry(entry, sourcePermanent);
-        return copyEffect.withMeasuredPowerToughness(
-                amountEvaluationService.evaluate(gameData, copyEffect.exceptions().basePower(), context),
-                amountEvaluationService.evaluate(gameData, copyEffect.exceptions().baseToughness(), context));
+        CreateTokenCopyOfTargetPermanentEffect measured = copyEffect.except(copyEffect.exceptions().measured(
+                        amount -> amountEvaluationService.evaluate(gameData, amount, context)))
+                .withInstructions(copyEffect.instructions().measured(
+                        count -> amountEvaluationService.evaluate(gameData, count, context)));
+        // A card binds an effect to its target group by the effect's identity, so one with nothing to measure stays itself.
+        return measured.equals(copyEffect) ? copyEffect : measured;
     }
 
     /**
@@ -122,8 +121,7 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
             return;
         }
 
-        if (targetIds.size() > 1 && !copyEffect.createForTargetController() && copyEffect.tokenController() == null
-                && (copyEffect.chooseAttackTarget() || !copyEffect.tappedAndAttacking())) {
+        if (targetIds.size() > 1 && copyEffect.tokenController() == null) {
             // One instruction ("for each of X target permanents, create X tokens", "for each attacking creature,
             // create a tapped and attacking copy"): the action is processed simultaneously (CR 608.2f), so token
             // replacement effects only see permanents already on the battlefield (a Doubling Season token
@@ -135,19 +133,13 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
                     copySources.addAll(Collections.nCopies(copyCount, copySourceFor(targetPermanent)));
                     continue;
                 }
-                Card lastKnownCard = copyEffect.chooseAttackTarget()
-                        ? null : lastKnownCopySource(gameData, entry, copyEffect, targetId);
+                Card lastKnownCard = lastKnownCopySource(gameData, entry, copyEffect, targetId);
                 if (lastKnownCard != null) {
                     copySources.addAll(Collections.nCopies(copyCount, lastKnownCard));
                 }
             }
-            if (copyEffect.chooseAttackTarget()) {
-                tokenCopySupport.createTokenCopiesChoosingAttackTargets(gameData, entry, copySources,
-                        sourcePermanent, entry.getControllerId(), copyEffect);
-                return;
-            }
-            tokenCopySupport.createTokenCopies(gameData, entry, copySources, sourcePermanent,
-                    entry.getControllerId(), copyEffect, null);
+            tokenCopySupport.createTokenCopies(gameData, entry, copySources, entry.getControllerId(), copyEffect,
+                    statedAttackTarget(gameData, entry, copyEffect));
             return;
         }
         createTogether(gameData, targetIds, targetId -> resolveForTarget(gameData, entry, copyEffect, targetId,
@@ -183,9 +175,7 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
      * Copies the effect's own source (embalm, eternalize, offspring, Splinter Twin, "each opponent creates a token
      * that's a copy of it"): the source permanent, else as it last existed on the battlefield (CR 608.2h, 113.7a: a
      * planeswalker gone with its loyalty paid), else the source card itself (a graveyard ability, a "when you cast this
-     * spell" trigger). The counters measured as it resolves are fixed first, so the substitutes of a token-creation
-     * replacement enter with them too. Copies entering attacking attack what their controller chooses (CR 508.4) when
-     * the effect says so.
+     * spell" trigger).
      */
     private void resolveSourceCopies(GameData gameData, StackEntry entry,
                                      CreateTokenCopyOfTargetPermanentEffect copyEffect) {
@@ -196,34 +186,26 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
         if (copied == null) {
             return;
         }
-        AmountContext amountContext = AmountContext.forStackEntry(entry, sourcePermanent);
-        int amount = amountEvaluationService.evaluate(gameData, copyEffect.amount(), amountContext);
+        int amount = amountEvaluationService.evaluate(gameData, copyEffect.amount(),
+                AmountContext.forStackEntry(entry, sourcePermanent));
         if (amount <= 0) {
             return;
         }
-        Map<CounterType, Integer> measured = new EnumMap<>(CounterType.class);
-        copyEffect.dynamicInitialCounters().forEach((counterType, count) -> {
-            int value = amountEvaluationService.evaluate(gameData, count, amountContext);
-            if (value > 0) {
-                measured.put(counterType, value);
-            }
-        });
-        CreateTokenCopyOfTargetPermanentEffect resolved = copyEffect.withMeasuredCounters(measured);
-
-        if (resolved.tokenController() != null) {
+        List<Card> copies = Collections.nCopies(amount, copied);
+        if (copyEffect.tokenController() != null) {
             // Each of those players creates their copies, so their "first time you would create tokens" replacements
             // are offered to them as the creation happens (TokenCopySupport), and all their copies enter together.
             createTogether(gameData, subjectResolutionService.players(gameData, entry, copyEffect,
-                    resolved.tokenController()), creatorId -> tokenCopySupport.createTokenCopies(gameData, entry,
-                    Collections.nCopies(amount, copied), sourcePermanent, creatorId, resolved, null));
+                    copyEffect.tokenController()), creatorId -> tokenCopySupport.createTokenCopies(gameData, entry,
+                    copies, creatorId, copyEffect));
             return;
         }
+        UUID attackTargetId = statedAttackTarget(gameData, entry, copyEffect);
         if (replaceFirstTokenCreation(gameData, entry, amount, entry.getControllerId(),
-                new SubstituteTokenInstructions(resolved, null, null))) {
+                new SubstituteTokenInstructions(copyEffect, attackTargetId, null))) {
             return;
         }
-        tokenCopySupport.createSourceTokenCopies(gameData, entry, copied, amount, sourcePermanent, resolved,
-                resolved.tappedAndAttacking() && resolved.chooseAttackTarget());
+        tokenCopySupport.createTokenCopies(gameData, entry, copies, entry.getControllerId(), copyEffect, attackTargetId);
     }
 
     private static List<UUID> targetIds(StackEntry entry, CreateTokenCopyOfTargetPermanentEffect copyEffect) {
@@ -281,7 +263,7 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
     }
 
     private CreateTokenCopyOfTargetPermanentEffect waitingCopyEffect(GameData gameData, StackEntry entry) {
-        return measurePowerToughness(gameData, entry,
+        return measured(gameData, entry,
                 entry.getEffectsToResolve().stream()
                         .filter(CreateTokenCopyOfTargetPermanentEffect.class::isInstance)
                         .map(CreateTokenCopyOfTargetPermanentEffect.class::cast)
@@ -329,10 +311,8 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
      */
     public void createSubstitutes(GameData gameData, StackEntry entry, Permanent copied, int amount,
                                   UUID tokenControllerId, SubstituteTokenInstructions instructions) {
-        Permanent sourcePermanent = entry.getSourcePermanentId() == null
-                ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        tokenCopySupport.createSubstituteTokenCopies(gameData, entry, copySourceFor(copied), amount,
-                sourcePermanent, tokenControllerId, instructions);
+        tokenCopySupport.createSubstituteTokenCopies(gameData, entry, copySourceFor(copied), amount, tokenControllerId,
+                instructions);
     }
 
     /**
@@ -346,11 +326,11 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
                                            CreateTokenCopyOfTargetPermanentEffect copyEffect,
                                            List<UUID> targetIds, int copyCount) {
         SubstituteTokenInstructions instructions = new SubstituteTokenInstructions(copyEffect,
-                replacedAttackTarget(gameData, entry, copyEffect, targetIds), null);
+                statedAttackTarget(gameData, entry, copyEffect), null);
         if (gameData.pendingTokenCreationReplacement != null) {
             return replaceFirstTokenCreation(gameData, entry, copyCount, entry.getControllerId(), instructions);
         }
-        if (copyEffect.createForTargetController() || copyEffect.tokenController() != null) {
+        if (copyEffect.tokenController() != null) {
             // Another player may create these copies: the replacements of whoever does are offered to them as the
             // creation happens (TokenCopySupport).
             return false;
@@ -369,25 +349,13 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
     }
 
     /**
-     * What the replaced tapped-and-attacking copies would have attacked, for the substitutes: the entry's attacked
-     * player or permanent, else what the first copied permanent attacks; {@code null} when the copies don't enter
-     * attacking or their controller chooses.
+     * The player the tokens attack when the effect says so ("tapped and attacking that player"), else {@code null}: their
+     * controller chooses as they enter (CR 508.4).
      */
-    private UUID replacedAttackTarget(GameData gameData, StackEntry entry,
-                                      CreateTokenCopyOfTargetPermanentEffect copyEffect, List<UUID> targetIds) {
-        if (!copyEffect.tappedAndAttacking() || copyEffect.chooseAttackTarget()) {
-            return null;
-        }
-        if (entry.getAttackedTargetId() != null) {
-            return entry.getAttackedTargetId();
-        }
-        return targetIds.stream()
-                .map(targetId -> gameQueryService.findPermanentById(gameData, targetId))
-                .filter(java.util.Objects::nonNull)
-                .map(Permanent::getAttackTarget)
-                .filter(java.util.Objects::nonNull)
-                .findFirst()
-                .orElse(null);
+    private UUID statedAttackTarget(GameData gameData, StackEntry entry,
+                                    CreateTokenCopyOfTargetPermanentEffect copyEffect) {
+        AttackTargetRestriction stated = copyEffect.instructions().attackTarget();
+        return stated == null ? null : subjectResolutionService.player(gameData, entry, copyEffect, stated.player());
     }
 
     /**
@@ -437,74 +405,27 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
                 ? targetPermanent.getOriginalCard() : permanentCopierService.copiableCard(targetPermanent);
     }
 
+    /**
+     * Creates the copies of {@code targetId}: of its copiable values, or of those it last had once it has left the
+     * battlefield (CR 608.2h).
+     */
     void resolveForTarget(GameData gameData, StackEntry entry,
                           CreateTokenCopyOfTargetPermanentEffect effect, UUID targetId, int copyCount) {
         Permanent targetPermanent = gameQueryService.findPermanentById(gameData, targetId);
-        if (targetPermanent == null) {
-            resolveForDepartedTarget(gameData, entry, effect, targetId, copyCount);
+        Card copied = targetPermanent != null ? copySourceFor(targetPermanent)
+                : lastKnownCopySource(gameData, entry, effect, targetId);
+        if (copied == null) {
             return;
         }
-        Permanent sourcePermanent = entry.getSourcePermanentId() == null
-                ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (effect.tokenController() != null) {
-            Card copySource = copySourceFor(targetPermanent);
-            createTogether(gameData, subjectResolutionService.playersFor(gameData, entry, effect,
-                    effect.tokenController(), targetId), creatorId -> tokenCopySupport.createTokenCopies(gameData,
-                    entry, Collections.nCopies(copyCount, copySource), sourcePermanent, creatorId, effect, null));
-            return;
-        }
-        UUID tokenControllerId = entry.getControllerId();
-        if (effect.createForTargetController()) {
-            UUID targetControllerId = gameQueryService.findPermanentController(gameData, targetId);
-            if (targetControllerId != null) {
-                tokenControllerId = targetControllerId;
-            }
-        }
-        if (effect.chooseAttackTarget()) {
-            tokenCopySupport.createTokenCopiesChoosingAttackTargets(gameData, entry,
-                    Collections.nCopies(copyCount, copySourceFor(targetPermanent)), sourcePermanent,
-                    tokenControllerId, effect);
-            return;
-        }
-        UUID attackTargetId = effect.tappedAndAttacking()
-                ? entry.getAttackedTargetId() != null
-                ? entry.getAttackedTargetId()
-                : targetPermanent.getAttackTarget()
-                : null;
-        List<UUID> attackTargetIds = attackTargetId == null ? null : List.of(attackTargetId);
-        Card copySource = copySourceFor(targetPermanent);
-        tokenCopySupport.createTokenCopies(gameData, entry, Collections.nCopies(copyCount, copySource),
-                sourcePermanent, tokenControllerId, effect, attackTargetIds);
-    }
-    /**
-     * Copies a target that left the battlefield before this resolution, using the card it had as it last
-     * existed on the battlefield (CR 608.2h). Choices that depend on a live target are skipped.
-     */
-    private void resolveForDepartedTarget(GameData gameData, StackEntry entry,
-                                          CreateTokenCopyOfTargetPermanentEffect effect, UUID targetId, int copyCount) {
-        Card lastKnownCard = lastKnownCopySource(gameData, entry, effect, targetId);
-        if (lastKnownCard == null || effect.chooseAttackTarget()) {
-            return;
-        }
-        UUID tokenControllerId = entry.getControllerId();
-        if (effect.createForTargetController()) {
-            tokenControllerId = entry.getRemovedPermanentControllers().get(targetId);
-            if (tokenControllerId == null) {
-                return;
-            }
-        }
-        Permanent sourcePermanent = entry.getSourcePermanentId() == null
-                ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        List<Card> copies = Collections.nCopies(copyCount, copied);
         if (effect.tokenController() != null) {
             createTogether(gameData, subjectResolutionService.playersFor(gameData, entry, effect,
                     effect.tokenController(), targetId), creatorId -> tokenCopySupport.createTokenCopies(gameData,
-                    entry, Collections.nCopies(copyCount, lastKnownCard), sourcePermanent, creatorId, effect, null));
+                    entry, copies, creatorId, effect));
             return;
         }
-        UUID attackTargetId = effect.tappedAndAttacking() ? entry.getAttackedTargetId() : null;
-        List<UUID> attackTargetIds = attackTargetId == null ? null : List.of(attackTargetId);
-        tokenCopySupport.createTokenCopies(gameData, entry, Collections.nCopies(copyCount, lastKnownCard),
-                sourcePermanent, tokenControllerId, effect, attackTargetIds);
+        tokenCopySupport.createTokenCopies(gameData, entry, copies, entry.getControllerId(), effect,
+                statedAttackTarget(gameData, entry, effect));
     }
 
     /**

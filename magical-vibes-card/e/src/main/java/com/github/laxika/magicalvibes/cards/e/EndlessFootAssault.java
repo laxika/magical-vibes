@@ -19,10 +19,11 @@ public class EndlessFootAssault extends Card {
     public EndlessFootAssault() {
         addCastingCost(new RepeatableAdditionalManaCost(List.of("{1}{W}")));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().withAmount(new RepeatedAdditionalCostCount("{1}{W}")));
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                        .withAmount(new RepeatedAdditionalCostCount("{1}{W}")));
         addTrigger(Triggers.youAttack(),
                 new CreateTokensAttackingEachOpponentEffect(
-                        new CreateTokenEffect(1, "Ninja", 1, 1, CardColor.BLACK,
-                                List.of(CardSubtype.NINJA), true)));
+                        CreateTokenEffect.creature("Ninja", 1, 1, CardColor.BLACK, CardSubtype.NINJA)
+                                .tappedAndAttacking()));
     }
 }

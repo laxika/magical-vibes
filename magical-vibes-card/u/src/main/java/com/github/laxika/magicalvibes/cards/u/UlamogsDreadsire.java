@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentMinManaValuePredicat
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M3C", collectorNumber = "38")
 @CardRegistration(set = "M3C", collectorNumber = "90")
@@ -25,9 +24,7 @@ public class UlamogsDreadsire extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new CreateTokenEffect(
-                        "Eldrazi", 10, 10, null,
-                        List.of(CardSubtype.ELDRAZI), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.colorlessCreature("Eldrazi", 10, 10, CardSubtype.ELDRAZI)),
                 "{T}: Create a 10/10 colorless Eldrazi creature token."
         ));
     }

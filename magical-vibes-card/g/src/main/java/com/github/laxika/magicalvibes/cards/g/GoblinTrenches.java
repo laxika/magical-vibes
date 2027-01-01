@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "APC", collectorNumber = "104")
 @CardRegistration(set = "EMA", collectorNumber = "203")
@@ -23,9 +22,9 @@ public class GoblinTrenches extends Card {
                 "{2}",
                 List.of(
                         new SacrificePermanentCost(new PermanentIsLandPredicate(), "Sacrifice a land"),
-                        new CreateTokenEffect(2, "Goblin Soldier", 1, 1,
-                                CardColor.RED, Set.of(CardColor.RED, CardColor.WHITE),
-                                List.of(CardSubtype.GOBLIN, CardSubtype.SOLDIER))
+                        CreateTokenEffect.creature("Goblin Soldier", 1, 1, List.of(CardColor.RED, CardColor.WHITE),
+                                CardSubtype.GOBLIN, CardSubtype.SOLDIER)
+                                .withAmount(2)
                 ),
                 "{2}, Sacrifice a land: Create two 1/1 red and white Goblin Soldier creature tokens."
         ));

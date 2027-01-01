@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "232")
 @CardRegistration(set = "ECL", collectorNumber = "375")
@@ -42,13 +41,9 @@ public class LluwenImperfectNaturalist extends Card {
                 "{2}{B/G}{B/G}{B/G}",
                 List.of(
                         new DiscardCardTypeCost(new CardTypePredicate(CardType.LAND), "land"),
-                        new CreateTokenEffect(
-                                CardType.CREATURE,
-                                new CardsInGraveyard(new CardTypePredicate(CardType.LAND), CountScope.CONTROLLER),
-                                "Worm", 1, 1, CardColor.BLACK,
-                                Set.of(CardColor.BLACK, CardColor.GREEN), List.of(CardSubtype.WORM),
-                                Set.of(), Set.of(), false, false, List.of(), List.of(),
-                                false, false, false, 0, Set.of())
+                        CreateTokenEffect.creature("Worm", 1, 1, List.of(CardColor.BLACK, CardColor.GREEN),
+                                CardSubtype.WORM)
+                                .withAmount(new CardsInGraveyard(new CardTypePredicate(CardType.LAND), CountScope.CONTROLLER))
                 ),
                 "{2}{B/G}{B/G}{B/G}, {T}, Discard a land card: Create a 1/1 black and green Worm creature token for each land card in your graveyard."
         ));

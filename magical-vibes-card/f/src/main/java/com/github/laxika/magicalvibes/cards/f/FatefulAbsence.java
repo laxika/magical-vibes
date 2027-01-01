@@ -23,6 +23,6 @@ public class FatefulAbsence extends Card {
                         new PermanentIsPlaneswalkerPredicate()
                 )),
                 "Target must be a creature or planeswalker"
-        )).addSpellEffect(new DestroyTargetPermanentEffect(false, CreateTokenEffect.ofClueToken(1)));
+        )).addSpellEffect(new DestroyTargetPermanentEffect(false, CreateTokenEffect.investigate(1)));
     }
 }

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "221")
 @CardRegistration(set = "RVR", collectorNumber = "248")
@@ -28,16 +27,10 @@ public class AssureAssemble extends Card {
         CardEffect assure = SequenceEffect.of(
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE),
                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.target()));
-        CardEffect assemble = new CreateTokenEffect(
-                3,
-                "Elf Knight",
-                2,
-                2,
-                CardColor.GREEN,
-                Set.of(CardColor.GREEN, CardColor.WHITE),
-                List.of(CardSubtype.ELF, CardSubtype.KNIGHT),
-                Set.of(Keyword.VIGILANCE),
-                Set.of());
+        CardEffect assemble =
+                CreateTokenEffect.creature("Elf Knight", 2, 2, List.of(CardColor.GREEN, CardColor.WHITE),
+                        CardSubtype.ELF, CardSubtype.KNIGHT)
+                        .withAmount(3).withKeywords(Keyword.VIGILANCE);
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

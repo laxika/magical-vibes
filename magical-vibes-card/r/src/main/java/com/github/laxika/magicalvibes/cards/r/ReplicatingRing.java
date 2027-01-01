@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
@@ -34,17 +35,13 @@ public class ReplicatingRing extends Card {
                         Conditions.countersOnSourceAtLeast(8, CounterType.NIGHT),
                         SequenceEffect.of(
                                 RemoveCountersEffect.allFromSelf(CounterType.NIGHT),
-                                CreateTokenEffect.ofSnowArtifactToken(
-                                        8,
-                                        "Replicated Ring",
-                                        List.of(),
-                                        List.of(new ActivatedAbility(
+                                CreateTokenEffect.artifact("Replicated Ring").withAmount(8).withSupertypes(CardSupertype.SNOW)
+                                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                                 true,
                                                 null,
                                                 List.of(new AwardAnyColorManaEffect()),
                                                 "{T}: Add one mana of any color."
-                                        ))
-                                )
+                                        )))
                         )
                 )
         ));

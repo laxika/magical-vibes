@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOM", collectorNumber = "160")
 @CardRegistration(set = "EOC", collectorNumber = "138")
@@ -31,8 +30,8 @@ public class GolemFoundry extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(3, CounterType.CHARGE),
-                        new CreateTokenEffect("Golem", 3, 3, null,
-                                List.of(CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Golem", 3, 3, CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT)
                 ),
                 "Remove three charge counters from Golem Foundry: Create a 3/3 colorless Golem artifact creature token."
         ));

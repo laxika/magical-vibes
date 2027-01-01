@@ -19,8 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "325")
 public class BanishIntoFable extends Card {
@@ -28,9 +26,8 @@ public class BanishIntoFable extends Card {
     public BanishIntoFable() {
         target(TargetFilters.nonlandPermanent())
                 .addSpellEffect(ReturnToHandEffect.target())
-                .addSpellEffect(new CreateTokenEffect(
-                        1, "Knight", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.KNIGHT), Set.of(Keyword.VIGILANCE), Set.of()));
+                .addSpellEffect(CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                        .withKeywords(Keyword.VIGILANCE));
 
         // "When you cast this spell from your hand" is the event condition; "copy it if you control an artifact,
         // then copy it if you control an enchantment" is one ability whose two "if"s are checked as it resolves.

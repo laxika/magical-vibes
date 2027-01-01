@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M20", collectorNumber = "90")
 @CardRegistration(set = "GN3", collectorNumber = "43")
@@ -27,8 +26,8 @@ public class BloodsoakedAltar extends Card {
                         new PayLifeCost(2),
                         new DiscardCardTypeCost(null, null),
                         SacrificePermanentCost.creature(),
-                        new CreateTokenEffect("Demon", 5, 5, CardColor.BLACK,
-                                List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of())
+                        CreateTokenEffect.creature("Demon", 5, 5, CardColor.BLACK, CardSubtype.DEMON)
+                                .withKeywords(Keyword.FLYING)
                 ),
                 "{T}, Pay 2 life, Discard a card, Sacrifice a creature: Create a 5/5 black Demon creature token with flying. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

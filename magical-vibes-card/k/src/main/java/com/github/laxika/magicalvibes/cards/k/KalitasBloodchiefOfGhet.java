@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZEN", collectorNumber = "99")
 public class KalitasBloodchiefOfGhet extends Card {
@@ -23,10 +22,9 @@ public class KalitasBloodchiefOfGhet extends Card {
                 true,
                 "{B}{B}{B}",
                 List.of(new DestroyTargetPermanentEffect(),
-                        new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY), new CreateTokenEffect("Vampire",
-                                new AmountThisWay(StepKind.DESTROY, AmountThisWay.Stat.POWER).keepingNegative(),
-                                new AmountThisWay(StepKind.DESTROY, AmountThisWay.Stat.TOUGHNESS).keepingNegative(),
-                                CardColor.BLACK, List.of(CardSubtype.VAMPIRE), Set.of(), Set.of()))),
+                        new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY),
+                                CreateTokenEffect.creature("Vampire", 0, 0, CardColor.BLACK, CardSubtype.VAMPIRE)
+                                        .withPowerToughness(new AmountThisWay(StepKind.DESTROY, AmountThisWay.Stat.POWER).keepingNegative(), new AmountThisWay(StepKind.DESTROY, AmountThisWay.Stat.TOUGHNESS).keepingNegative()))),
                 "{B}{B}{B}, {T}: Destroy target creature. If that creature dies this way, create a black "
                         + "Vampire creature token. Its power is equal to that creature's power and its "
                         + "toughness is equal to that creature's toughness.",

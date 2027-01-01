@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.Zone;
 
@@ -24,9 +23,9 @@ public class GodEternalOketra extends Card {
 
     public GodEternalOketra() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.CREATURE)),
-                new CreateTokenEffect("Zombie Warrior", 4, 4, CardColor.BLACK,
-                        List.of(CardSubtype.ZOMBIE, CardSubtype.WARRIOR),
-                        Set.of(Keyword.VIGILANCE), Set.of()));
+                CreateTokenEffect.creature("Zombie Warrior", 4, 4, CardColor.BLACK,
+                        CardSubtype.ZOMBIE, CardSubtype.WARRIOR)
+                        .withKeywords(Keyword.VIGILANCE));
 
         addTrigger(Triggers.dies(ObjectRelation.THIS), new MayEffect(
                 new PutSourceCardFromGraveyardIntoLibraryNFromTopEffect(2),

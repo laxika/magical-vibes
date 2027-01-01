@@ -15,17 +15,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "11")
 @CardRegistration(set = "FIC", collectorNumber = "101")
 public class ChampionsFromBeyond extends Card {
 
     public ChampionsFromBeyond() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new XValue(), "Hero", 1, 1, null,
-                List.of(CardSubtype.HERO), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Hero", 1, 1, CardSubtype.HERO).withAmount(new XValue()));
 
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(4)),

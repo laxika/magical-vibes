@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -17,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEC", collectorNumber = "1")
 @CardRegistration(set = "NEC", collectorNumber = "73")
@@ -25,10 +23,8 @@ import java.util.Set;
 public class ChishiroTheShatteredBlade extends Card {
 
     public ChishiroTheShatteredBlade() {
-        CreateTokenEffect spiritToken = new CreateTokenEffect(
-                CardType.CREATURE, 1, "Spirit", 2, 2, CardColor.RED,
-                Set.of(CardColor.RED), List.of(CardSubtype.SPIRIT), Set.of(Keyword.MENACE), Set.of(),
-                false, false, List.of(), List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect spiritToken = CreateTokenEffect.creature("Spirit", 2, 2, CardColor.RED, CardSubtype.SPIRIT)
+                .withKeywords(Keyword.MENACE);
 
         addTrigger(Triggers.enters(Triggers.AURA_OR_EQUIPMENT, ObjectRelation.YOU_CONTROL), spiritToken);
 

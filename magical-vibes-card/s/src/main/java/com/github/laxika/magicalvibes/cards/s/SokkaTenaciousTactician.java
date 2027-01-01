@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "242")
@@ -26,6 +25,6 @@ public class SokkaTenaciousTactician extends Card {
 
         addStaticEffect(new GrantKeywordEffect(Set.of(Keyword.MENACE, Keyword.PROWESS), Subjects.otherCreaturesYouControl(), ally));
         addTrigger(Triggers.youCastSpell().withFilter(noncreatureSpell),
-                new CreateTokenEffect("Ally", 1, 1, CardColor.WHITE, List.of(CardSubtype.ALLY), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY));
     }
 }

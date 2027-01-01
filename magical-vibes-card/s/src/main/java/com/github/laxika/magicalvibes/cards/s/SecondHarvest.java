@@ -20,7 +20,7 @@ public class SecondHarvest extends Card {
 
     public SecondHarvest() {
         // For each token you control, create a token that's a copy of that permanent.
-        addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect().withSubject(
-                Subjects.controlledBy(Subjects.you(), new PermanentIsTokenPredicate())));
+        addSpellEffect(
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.controlledBy(Subjects.you(), new PermanentIsTokenPredicate())));
     }
 }

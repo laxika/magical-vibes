@@ -6,15 +6,12 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "170")
 @CardRegistration(set = "SOC", collectorNumber = "248")
@@ -23,11 +20,10 @@ import java.util.Set;
 public class ManaformHellkite extends Card {
 
     public ManaformHellkite() {
-        CreateTokenEffect dragonIllusion = new CreateTokenEffect(
-                CardType.CREATURE, new Fixed(1), "Dragon Illusion", new ManaSpentToCast(), new ManaSpentToCast(),
-                CardColor.RED, null, List.of(CardSubtype.DRAGON, CardSubtype.ILLUSION),
-                Set.of(Keyword.FLYING, Keyword.HASTE), Set.of(), false, false, List.of(), List.of(),
-                false, true, false, 0, Set.of());
+        CreateTokenEffect dragonIllusion =
+                CreateTokenEffect.creature("Dragon Illusion", new ManaSpentToCast(), CardColor.RED,
+                        CardSubtype.DRAGON, CardSubtype.ILLUSION)
+                        .withKeywords(Keyword.FLYING, Keyword.HASTE).exiledAtNextEndStep();
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                 dragonIllusion);

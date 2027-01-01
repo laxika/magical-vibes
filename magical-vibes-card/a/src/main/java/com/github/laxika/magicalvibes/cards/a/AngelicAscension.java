@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredic
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M21", collectorNumber = "3")
 public class AngelicAscension extends Card {
@@ -26,8 +25,8 @@ public class AngelicAscension extends Card {
                         new PermanentIsPlaneswalkerPredicate()
                 )),
                 "Target must be a creature or planeswalker"))
-                .addSpellEffect(new ExileTargetPermanentEffect(new CreateTokenEffect(
-                        "Angel", 4, 4, CardColor.WHITE, List.of(CardSubtype.ANGEL),
-                        Set.of(Keyword.FLYING), Set.of(CardType.CREATURE))));
+                .addSpellEffect(new ExileTargetPermanentEffect(
+                        CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                                .withTypes(CardType.CREATURE).withKeywords(Keyword.FLYING)));
     }
 }

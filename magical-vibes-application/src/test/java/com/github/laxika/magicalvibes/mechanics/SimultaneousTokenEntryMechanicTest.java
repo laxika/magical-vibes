@@ -210,7 +210,7 @@ class SimultaneousTokenEntryMechanicTest extends BaseCardTest {
         pacifism.setAttachedTo(bears.getId());
         Card spell = spell(SequenceEffect.simultaneous(
                 token("Greeter", greeter()).forController(Subjects.you()),
-                new CreateTokenCopyOfTargetPermanentEffect()));
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget()));
         spell.target(new PermanentPredicateTargetFilter(new PermanentHasSubtypePredicate(CardSubtype.AURA),
                 "Target must be an Aura"));
         harness.setHand(player1, List.of(spell));
@@ -257,8 +257,8 @@ class SimultaneousTokenEntryMechanicTest extends BaseCardTest {
     }
 
     private static CreateTokenEffect token(String name, Ability ability) {
-        return new CreateTokenEffect(1, name, 1, 1, CardColor.WHITE, List.of(CardSubtype.SOLDIER), Set.of(), Set.of(),
-                ability == null ? List.of() : List.of(ability));
+        return CreateTokenEffect.creature(name, 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                .withAbilities(ability == null ? List.of() : List.of(ability));
     }
 
     private void castSpell(CardEffect... effects) {

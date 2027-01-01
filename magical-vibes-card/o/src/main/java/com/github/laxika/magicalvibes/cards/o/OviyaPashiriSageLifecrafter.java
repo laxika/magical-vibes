@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "165")
 @CardRegistration(set = "KLR", collectorNumber = "174")
@@ -22,9 +21,8 @@ public class OviyaPashiriSageLifecrafter extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}{G}",
-                List.of(new CreateTokenEffect(
-                        1, "Servo", 1, 1, null,
-                        List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                        .withTypes(CardType.ARTIFACT)),
                 "{2}{G}, {T}: Create a 1/1 colorless Servo artifact creature token."
         ));
 
@@ -33,9 +31,8 @@ public class OviyaPashiriSageLifecrafter extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}{G}",
-                List.of(new CreateTokenEffect(
-                        "Construct", creaturesYouControl, creaturesYouControl, null,
-                        List.of(CardSubtype.CONSTRUCT), Set.of(), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Construct", creaturesYouControl, CardSubtype.CONSTRUCT)
+                        .withTypes(CardType.ARTIFACT)),
                 "{4}{G}, {T}: Create an X/X colorless Construct artifact creature token, where X is the number of creatures you control."
         ));
     }

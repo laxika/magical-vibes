@@ -16,6 +16,6 @@ public class AzulaOnTheHunt extends Card {
         addTrigger(Triggers.attacks(), new AwardManaUntilEndOfCombatEffect(ManaColor.RED, 2));
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 new LoseLifeEffect(1),
-                CreateTokenEffect.ofClueToken(1).withInvestigate(false)));
+                CreateTokenEffect.ofClueToken(1)));
     }
 }

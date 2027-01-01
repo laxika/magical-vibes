@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.MiracleCast;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AVR", collectorNumber = "20")
 @CardRegistration(set = "V15", collectorNumber = "7")
@@ -24,8 +22,7 @@ public class EntreatTheAngels extends Card {
         addCastingOption(new MiracleCast("{X}{W}{W}"));
 
         // Create X 4/4 white Angel creature tokens with flying.
-        addSpellEffect(new CreateTokenEffect(new XValue(), "Angel", 4, 4,
-                        CardColor.WHITE, List.of(CardSubtype.ANGEL),
-                        Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                .withAmount(new XValue()).withKeywords(Keyword.FLYING));
     }
 }

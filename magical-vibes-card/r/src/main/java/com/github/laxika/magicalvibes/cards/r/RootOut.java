@@ -24,6 +24,6 @@ public class RootOut extends Card {
                 "Target must be an artifact or enchantment"
         ));
         addSpellEffect(new DestroyTargetPermanentEffect());
-        addSpellEffect(CreateTokenEffect.ofClueToken(1));
+        addSpellEffect(CreateTokenEffect.investigate(1));
     }
 }

@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THS", collectorNumber = "124")
 @CardRegistration(set = "EOC", collectorNumber = "88")
@@ -25,9 +24,8 @@ public class HammerOfPurphoros extends Card {
                 true, "{2}{R}",
                 List.of(
                         new SacrificePermanentCost(new PermanentIsLandPredicate(), "Sacrifice a land", false),
-                        new CreateTokenEffect(
-                                "Golem", 3, 3, null, List.of(CardSubtype.GOLEM), Set.of(),
-                                Set.of(CardType.ARTIFACT, CardType.ENCHANTMENT))),
+                        CreateTokenEffect.colorlessCreature("Golem", 3, 3, CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT, CardType.ENCHANTMENT)),
                 "{2}{R}, {T}, Sacrifice a land: Create a 3/3 colorless Golem enchantment artifact creature token."));
     }
 }

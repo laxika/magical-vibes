@@ -48,7 +48,7 @@ public class SublimeEpiphany extends Card {
                         TargetFilters.nonlandPermanent()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a token that's a copy of target creature you control",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         TargetFilters.creatureYouControl()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player draws a card",

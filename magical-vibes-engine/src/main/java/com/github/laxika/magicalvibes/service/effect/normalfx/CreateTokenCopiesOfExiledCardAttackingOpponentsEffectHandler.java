@@ -49,8 +49,10 @@ public class CreateTokenCopiesOfExiledCardAttackingOpponentsEffectHandler implem
         }
 
         var copyEffect = (CreateTokenCopiesOfExiledCardAttackingOpponentsEffect) effect;
+        CreateTokenCopyOfTargetPermanentEffect attackingCopy =
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().tappedAndAttacking();
         tokenCopySupport.createTokenCopiesAttackingEachOpponent(gameData, entry, List.copyOf(cardsToCopy),
-                controllerId, new CreateTokenCopyOfTargetPermanentEffect(copyEffect.grantHaste(), false, false, true),
+                controllerId, copyEffect.grantHaste() ? attackingCopy.gainingHaste() : attackingCopy,
                 opponentIds, token -> DelayedPermanentActions.schedule(gameData, entry, new DelayedPermanentAction(
                         token.getId(), DelayedPermanentActionKind.SACRIFICE_AT_END_STEP), ActivePlayer.YOU));
     }

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "263")
 public class CastleDoom extends Card {
@@ -36,10 +35,8 @@ public class CastleDoom extends Card {
                 "{3}",
                 List.of(
                         new SacrificePermanentCost(new PermanentIsArtifactPredicate(), "an artifact", false),
-                        new CreateTokenEffect(
-                                "Doombot", 3, 3, null,
-                                List.of(CardSubtype.ROBOT, CardSubtype.VILLAIN), Set.of(),
-                                Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Doombot", 3, 3, CardSubtype.ROBOT, CardSubtype.VILLAIN)
+                                .withTypes(CardType.ARTIFACT)
                 ),
                 "{3}, {T}, Sacrifice an artifact: Create a 3/3 colorless Robot Villain artifact creature token named Doombot. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

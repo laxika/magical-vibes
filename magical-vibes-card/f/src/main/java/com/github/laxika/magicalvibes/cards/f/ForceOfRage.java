@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.ScheduleCreatedPermanentsEffe
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "124")
 public class ForceOfRage extends Card {
@@ -28,15 +27,8 @@ public class ForceOfRage extends Card {
                 false));
 
         // Create two 3/1 red Elemental creature tokens with trample and haste.
-        addSpellEffect(new CreateTokenEffect(
-                2,
-                "Elemental",
-                3,
-                1,
-                CardColor.RED,
-                List.of(CardSubtype.ELEMENTAL),
-                Set.of(Keyword.TRAMPLE, Keyword.HASTE),
-                Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Elemental", 3, 1, CardColor.RED, CardSubtype.ELEMENTAL).withAmount(2)
+                .withKeywords(Keyword.TRAMPLE, Keyword.HASTE));
 
         // Sacrifice those tokens at the beginning of your next upkeep.
         addSpellEffect(ScheduleCreatedPermanentsEffect.forController(

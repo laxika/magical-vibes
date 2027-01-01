@@ -11,16 +11,16 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ECL", collectorNumber = "158")
 public class SourbreadAuntie extends Card {
 
     public SourbreadAuntie() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new BlightEffect(2, new CreateTokenEffect(
-                        2, "Goblin", 1, 1, CardColor.BLACK,
-                        Set.of(CardColor.BLACK, CardColor.RED), List.of(CardSubtype.GOBLIN))),
+                new BlightEffect(2,
+                        CreateTokenEffect.creature("Goblin", 1, 1, List.of(CardColor.BLACK, CardColor.RED),
+                                CardSubtype.GOBLIN)
+                                .withAmount(2)),
                 "Blight 2?"));
     }
 }

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DST", collectorNumber = "132")
 public class MyrMatrix extends Card {
@@ -23,9 +22,7 @@ public class MyrMatrix extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{5}",
-                List.of(new CreateTokenEffect(
-                        "Myr", 1, 1, null,
-                        List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.MYR).withTypes(CardType.ARTIFACT)),
                 "{5}: Create a 1/1 colorless Myr artifact creature token."
         ));
     }

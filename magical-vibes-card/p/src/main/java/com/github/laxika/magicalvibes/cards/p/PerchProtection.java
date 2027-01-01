@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayerHasProtectionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLC", collectorNumber = "11")
 @CardRegistration(set = "BLC", collectorNumber = "47")
@@ -28,8 +26,8 @@ public class PerchProtection extends Card {
     public PerchProtection() {
         addStaticEffect(new GiftEffect());
         addSpellEffect(new ConditionalEffect(new GiftPromised(), new ExtraTurnEffect(1, Subjects.giftOpponent())));
-        addSpellEffect(new CreateTokenEffect(4, "Bird", 2, 2,
-                CardColor.BLUE, List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Bird", 2, 2, CardColor.BLUE, CardSubtype.BIRD).withAmount(4)
+                .withKeywords(Keyword.FLYING));
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
                 new PhaseOutEffect(Subjects.controlledBy(Subjects.you(), new PermanentTruePredicate()))));
         addSpellEffect(new ConditionalEffect(new GiftPromised(),

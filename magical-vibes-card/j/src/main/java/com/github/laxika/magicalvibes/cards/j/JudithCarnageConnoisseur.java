@@ -40,8 +40,8 @@ public class JudithCarnageConnoisseur extends Card {
                         new ChooseOneEffect.ChooseOneOption(KEYWORD_MODE,
                                 new GrantKeywordsToCastSpellEffect(Set.of(Keyword.DEATHTOUCH, Keyword.LIFELINK))),
                         new ChooseOneEffect.ChooseOneOption(IMP_MODE,
-                                new CreateTokenEffect(1, "Imp", 2, 2, CardColor.RED,
-                                        List.of(CardSubtype.IMP), Set.of(), Set.of(), tokenEffects))
+                                CreateTokenEffect.creature("Imp", 2, 2, CardColor.RED, CardSubtype.IMP)
+                                        .withAbilities(tokenEffects))
                 )));
     }
 }

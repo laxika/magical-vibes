@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "228")
 @CardRegistration(set = "TSR", collectorNumber = "239")
@@ -27,14 +25,7 @@ public class TheloniteHermit extends Card {
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.allCreatures(),
                 new PermanentHasSubtypePredicate(CardSubtype.SAPROLING)));
         addMorph("{3}{G}{G}");
-        addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS), new CreateTokenEffect(
-                4,
-                "Saproling",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING),
-                Set.of(),
-                Set.of()));
+        addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
+                CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING).withAmount(4));
     }
 }

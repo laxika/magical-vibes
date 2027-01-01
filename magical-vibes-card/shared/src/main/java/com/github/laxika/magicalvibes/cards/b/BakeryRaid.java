@@ -12,7 +12,8 @@ import java.util.List;
 public class BakeryRaid extends Card {
 
     public BakeryRaid() {
-        addSpellEffect(CreateTokenEffect.ofArtifactToken(1, "Food", List.of(CardSubtype.FOOD), List.of(
+        addSpellEffect(CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

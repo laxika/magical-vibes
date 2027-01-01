@@ -21,8 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "89")
 @CardRegistration(set = "FIC", collectorNumber = "179")
@@ -37,8 +35,8 @@ public class MogMoogleWarrior extends Card {
                 new DiscardCardsEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
                 new DrawCardEffect(1, Subjects.playersThisWay(StepKind.DISCARD)),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.DISCARD, creatureCard),
-                        new CreateTokenEffect("Moogle", 1, 2, CardColor.WHITE,
-                                List.of(CardSubtype.MOOGLE), Set.of(Keyword.LIFELINK), Set.of())),
+                        CreateTokenEffect.creature("Moogle", 1, 2, CardColor.WHITE, CardSubtype.MOOGLE)
+                                .withKeywords(Keyword.LIFELINK)),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.DISCARD, new CardNotPredicate(creatureCard)),
                         PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1,
                                 new PermanentHasSubtypePredicate(CardSubtype.MOOGLE))));

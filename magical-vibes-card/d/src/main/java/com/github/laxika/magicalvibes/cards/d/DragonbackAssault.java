@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDM", collectorNumber = "179")
 public class DragonbackAssault extends Card {
@@ -19,7 +17,7 @@ public class DragonbackAssault extends Card {
     public DragonbackAssault() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), DealDamageEffect.toEachCreatureAndPlaneswalker(3));
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                new CreateTokenEffect("Dragon", 4, 4, CardColor.RED,
-                        List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Dragon", 4, 4, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING));
     }
 }

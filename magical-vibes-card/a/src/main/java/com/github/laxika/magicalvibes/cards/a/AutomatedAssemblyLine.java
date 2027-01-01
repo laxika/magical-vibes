@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "10")
 @CardRegistration(set = "PIP", collectorNumber = "538")
@@ -35,8 +34,8 @@ public class AutomatedAssemblyLine extends Card {
                 null,
                 List.of(
                         new PayEnergyCost(3),
-                        new CreateTokenEffect(1, "Robot", 3, 3, null,
-                                List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT), true)),
+                        CreateTokenEffect.colorlessCreature("Robot", 3, 3, CardSubtype.ROBOT)
+                                .withTypes(CardType.ARTIFACT).tapped()),
                 "Pay {E}{E}{E}: Create a tapped 3/3 colorless Robot artifact creature token."
         ).withActivationCondition(Conditions.energyAtLeast(3),
                 "You need at least three energy counters to activate this ability."));

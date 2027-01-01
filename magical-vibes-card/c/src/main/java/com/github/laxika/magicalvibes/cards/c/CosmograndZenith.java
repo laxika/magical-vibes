@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "9")
 public class CosmograndZenith extends Card {
@@ -24,10 +23,9 @@ public class CosmograndZenith extends Card {
         addTrigger(Triggers.youCastSpell().nthThisTurn(2),
                 new ChooseOneEffect(List.of(
                         new ChooseOneEffect.ChooseOneOption(TOKEN_MODE,
-                                new CreateTokenEffect(2, "Human Soldier", 1, 1,
-                                        CardColor.WHITE,
-                                        List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER),
-                                        Set.of(), Set.of())),
+                                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                                        CardSubtype.HUMAN, CardSubtype.SOLDIER)
+                                        .withAmount(2)),
                         new ChooseOneEffect.ChooseOneOption(COUNTER_MODE,
                                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()))
                 )));

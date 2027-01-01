@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BFZ", collectorNumber = "217")
 @CardRegistration(set = "SLD", collectorNumber = "1256")
@@ -25,9 +24,9 @@ public class OmnathLocusOfRage extends Card {
     private static final DealDamageEffect DEATH_DAMAGE = DealDamageEffect.toAnyTarget(3);
 
     public OmnathLocusOfRage() {
-        addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL), new CreateTokenEffect(
-                "Elemental", 5, 5, CardColor.RED, Set.of(CardColor.RED, CardColor.GREEN),
-                List.of(CardSubtype.ELEMENTAL)));
+        addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
+                CreateTokenEffect.creature("Elemental", 5, 5, List.of(CardColor.RED, CardColor.GREEN),
+                        CardSubtype.ELEMENTAL));
         addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ELEMENTAL),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),

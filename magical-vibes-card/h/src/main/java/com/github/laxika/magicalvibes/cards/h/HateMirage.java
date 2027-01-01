@@ -15,6 +15,6 @@ public class HateMirage extends Card {
         // create a token that's a copy of that creature. Those tokens gain haste. Exile them
         // at the beginning of the next end step.
         target(TargetFilters.creatureAnOpponentControls(), 0, 2)
-                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect(true, true));
+                .addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget().gainingHaste().exiledAtNextEndStep());
     }
 }

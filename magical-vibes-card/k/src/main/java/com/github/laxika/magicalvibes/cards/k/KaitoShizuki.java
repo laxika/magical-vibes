@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "226")
 public class KaitoShizuki extends Card {
@@ -45,9 +44,8 @@ public class KaitoShizuki extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        1, "Ninja", 1, 1, CardColor.BLUE, List.of(CardSubtype.NINJA),
-                        Set.of(), Set.of(), List.of(StaticAbility.of(new CantBeBlockedEffect())))),
+                List.of(CreateTokenEffect.creature("Ninja", 1, 1, CardColor.BLUE, CardSubtype.NINJA)
+                        .withAbilities(List.of(StaticAbility.of(new CantBeBlockedEffect())))),
                 "−2: Create a 1/1 blue Ninja creature token with \"This token can't be blocked.\""
         ));
 

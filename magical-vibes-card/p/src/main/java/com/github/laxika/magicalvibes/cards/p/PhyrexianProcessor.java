@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PayAnyAmountOfLifeOnEnterEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "USG", collectorNumber = "306")
 @CardRegistration(set = "DDE", collectorNumber = "29")
@@ -28,14 +27,8 @@ public class PhyrexianProcessor extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}",
-                List.of(new CreateTokenEffect(
-                        "Phyrexian Minion",
-                        new ChosenNumberOnSource(),
-                        new ChosenNumberOnSource(),
-                        CardColor.BLACK,
-                        List.of(CardSubtype.PHYREXIAN, CardSubtype.MINION),
-                        Set.of(),
-                        Set.of())),
+                List.of(CreateTokenEffect.creature("Phyrexian Minion", new ChosenNumberOnSource(), CardColor.BLACK,
+                        CardSubtype.PHYREXIAN, CardSubtype.MINION)),
                 "{4}, {T}: Create an X/X black Phyrexian Minion creature token, where X is the life paid as this artifact entered."));
     }
 }

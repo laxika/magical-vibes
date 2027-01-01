@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "JOU", collectorNumber = "15")
 @CardRegistration(set = "40K", collectorNumber = "188")
@@ -25,7 +24,7 @@ public class LaunchTheFleet extends Card {
         target(TargetFilters.creature(), 0, Integer.MAX_VALUE)
                 .addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.attacks(),
-                        new CreateTokenEffect(1, "Soldier", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.SOLDIER), true))));
+                        CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                                .tappedAndAttacking())));
     }
 }

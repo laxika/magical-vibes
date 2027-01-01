@@ -6,14 +6,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MBS", collectorNumber = "13")
 public class MastersCall extends Card {
 
     public MastersCall() {
-        addSpellEffect(new CreateTokenEffect(
-                2, "Myr", 1, 1, null, List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT)));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Myr", 1, 1, CardSubtype.MYR).withAmount(2)
+                .withTypes(CardType.ARTIFACT));
     }
 }

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -46,9 +45,7 @@ public class GarrukRelentless extends Card {
         // 0: Create a 2/2 green Wolf creature token.
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new CreateTokenEffect("Wolf", 2, 2,
-                        CardColor.GREEN, List.of(CardSubtype.WOLF),
-                        Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF)),
                 "0: Create a 2/2 green Wolf creature token."
         ));
     }

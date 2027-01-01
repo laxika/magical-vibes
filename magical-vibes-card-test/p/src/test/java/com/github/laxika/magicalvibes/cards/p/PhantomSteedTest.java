@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MishrasFactory;
 import com.github.laxika.magicalvibes.model.Card;
@@ -186,5 +188,25 @@ class PhantomSteedTest extends BaseCardTest {
 
             assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(steed);
         });
+    }
+
+    @Test
+    @CardUsed({JaceBeleren.class})
+    @DisplayName("The Illusion's controller chooses what it attacks, which need not be what Phantom Steed attacks")
+    void illusionMayAttackAPlaneswalker() {
+        Permanent bear = addCreatureReady(player1, new GrizzlyBears());
+        Permanent steed = castSteed(bear.getId());
+        steed.setSummoningSick(false);
+        Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(steed)));
+            harness.passBothPriorities();
+            harness.handlePermanentChosen(player1, jace.getId());
+        });
+
+        assertThat(steed.getAttackTarget()).isEqualTo(player2.getId());
+        assertThat(findPermanent(player1, "Grizzly Bears").getAttackTarget()).isEqualTo(jace.getId());
     }
 }

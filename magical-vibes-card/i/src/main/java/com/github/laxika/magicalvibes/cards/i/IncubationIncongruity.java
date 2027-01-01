@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "226")
 @CardRegistration(set = "C21", collectorNumber = "219")
@@ -25,9 +24,8 @@ public class IncubationIncongruity extends Card {
         CardEffect incubation = LookAtTopCardsEffect.mayRevealOneToHandRestOnBottomRandom(
                 5, new CardTypePredicate(CardType.CREATURE));
         TargetFilter creature = TargetFilters.creature();
-        CardEffect incongruity = new ExileTargetPermanentEffect(new CreateTokenEffect(
-                "Frog Lizard", 3, 3, CardColor.GREEN,
-                List.of(CardSubtype.FROG, CardSubtype.LIZARD), Set.of(), Set.of()));
+        CardEffect incongruity = new ExileTargetPermanentEffect(
+                CreateTokenEffect.creature("Frog Lizard", 3, 3, CardColor.GREEN, CardSubtype.FROG, CardSubtype.LIZARD));
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

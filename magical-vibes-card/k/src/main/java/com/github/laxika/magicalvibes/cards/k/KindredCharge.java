@@ -16,8 +16,9 @@ public class KindredCharge extends Card {
 
     public KindredCharge() {
         addSpellEffect(ChooseSubtypeAtResolutionEffect.creatureType());
-        addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect(true, true).withSubject(Subjects.controlledBy(
+        addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.of(Subjects.controlledBy(
                 Subjects.you(), new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
-                        new PermanentHasTypeChosenThisResolutionPredicate())))));
+                        new PermanentHasTypeChosenThisResolutionPredicate()))))
+                .gainingHaste().exiledAtNextEndStep());
     }
 }

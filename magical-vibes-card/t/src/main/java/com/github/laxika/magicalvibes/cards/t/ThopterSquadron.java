@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EXO", collectorNumber = "140")
 @CardRegistration(set = "TPR", collectorNumber = "233")
@@ -32,9 +31,8 @@ public class ThopterSquadron extends Card {
                 "{1}",
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.PLUS_ONE_PLUS_ONE),
-                        new CreateTokenEffect("Thopter", 1, 1, null,
-                                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING),
-                                Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)
                 ),
                 "{1}, Remove a +1/+1 counter from Thopter Squadron: Create a 1/1 colorless "
                         + "Thopter artifact creature token with flying.",

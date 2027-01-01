@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "195")
 public class BaronBertramGraywater extends Card {
@@ -27,10 +26,9 @@ public class BaronBertramGraywater extends Card {
     public BaronBertramGraywater() {
         addTrigger(new TriggerCondition(Triggers.enters(Triggers.TOKEN, ObjectRelation.YOU_CONTROL)),
                 TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                new CreateTokenEffect(
-                        "Vampire Rogue", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.VAMPIRE, CardSubtype.ROGUE),
-                        Set.of(Keyword.LIFELINK), Set.of()));
+                CreateTokenEffect.creature("Vampire Rogue", 1, 1, CardColor.BLACK,
+                        CardSubtype.VAMPIRE, CardSubtype.ROGUE)
+                        .withKeywords(Keyword.LIFELINK));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

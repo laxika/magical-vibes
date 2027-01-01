@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMP", collectorNumber = "48")
 @CardRegistration(set = "TPR", collectorNumber = "35")
@@ -32,8 +31,7 @@ public class SpiritMirror extends Card {
                         Conditions.permanentsOnBattlefieldAtMost(0, new PermanentAllOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.REFLECTION),
                                 new PermanentIsTokenPredicate())))),
-                new CreateTokenEffect("Reflection", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.REFLECTION), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Reflection", 2, 2, CardColor.WHITE, CardSubtype.REFLECTION));
 
         // {0}: Destroy target Reflection.
         addActivatedAbility(new ActivatedAbility(

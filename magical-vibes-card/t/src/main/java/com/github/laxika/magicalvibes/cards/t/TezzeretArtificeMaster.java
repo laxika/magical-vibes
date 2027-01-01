@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M19", collectorNumber = "79")
 public class TezzeretArtificeMaster extends Card {
@@ -31,8 +30,8 @@ public class TezzeretArtificeMaster extends Card {
     public TezzeretArtificeMaster() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect("Thopter", 1, 1, null, List.of(CardSubtype.THOPTER),
-                        Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT))),
+                List.of(CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING)),
                 "+1: Create a 1/1 colorless Thopter artifact creature token with flying."
         ));
 

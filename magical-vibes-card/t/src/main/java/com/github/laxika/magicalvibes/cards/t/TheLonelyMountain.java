@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "187")
 public class TheLonelyMountain extends Card {
@@ -33,8 +32,7 @@ public class TheLonelyMountain extends Card {
                 "{4}{R}",
                 List.of(
                         new ReduceActivationCostEffect(equipmentYouControl),
-                        new CreateTokenEffect("Dwarf", 2, 2, CardColor.RED,
-                                List.of(CardSubtype.DWARF), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Dwarf", 2, 2, CardColor.RED, CardSubtype.DWARF)
                 ),
                 "{4}{R}, {T}: Create a 2/2 red Dwarf creature token. This ability costs {1} less to activate "
                         + "for each Equipment you control. Activate only as a sorcery.",

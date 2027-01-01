@@ -9,14 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "25")
 public class ReduceToMemory extends Card {
 
     public ReduceToMemory() {
-        target(TargetFilters.nonlandPermanent()).addSpellEffect(new ExileTargetPermanentEffect(new CreateTokenEffect(
-                        "Spirit", 3, 2, CardColor.RED,
-                        Set.of(CardColor.RED, CardColor.WHITE), List.of(CardSubtype.SPIRIT))));
+        target(TargetFilters.nonlandPermanent()).addSpellEffect(new ExileTargetPermanentEffect(
+                CreateTokenEffect.creature("Spirit", 3, 2, List.of(CardColor.RED, CardColor.WHITE),
+                        CardSubtype.SPIRIT)));
     }
 }

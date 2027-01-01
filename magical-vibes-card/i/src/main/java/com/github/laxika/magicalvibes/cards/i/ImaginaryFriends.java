@@ -7,15 +7,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MB1", collectorNumber = "7")
 public class ImaginaryFriends extends Card {
 
     public ImaginaryFriends() {
         // Create three 0/0 white Spirit creature tokens with flying.
-        addSpellEffect(new CreateTokenEffect(3, "Spirit", 0, 0, CardColor.WHITE,
-                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Spirit", 0, 0, CardColor.WHITE, CardSubtype.SPIRIT).withAmount(3)
+                .withKeywords(Keyword.FLYING));
     }
 }

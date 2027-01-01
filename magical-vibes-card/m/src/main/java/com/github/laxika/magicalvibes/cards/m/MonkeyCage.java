@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MMQ", collectorNumber = "307")
 public class MonkeyCage extends Card {
@@ -22,8 +20,7 @@ public class MonkeyCage extends Card {
         // where X is that creature's mana value.
         addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANY),
                 SequenceEffect.of(new SacrificeSelfEffect(),
-                        new CreateTokenEffect("Monkey", 2, 2, CardColor.GREEN,
-                                List.of(CardSubtype.MONKEY), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Monkey", 2, 2, CardColor.GREEN, CardSubtype.MONKEY)
                                 .withAmount(new TriggeringPermanentManaValue())));
     }
 }

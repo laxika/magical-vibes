@@ -11,7 +11,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ReplicationSpecialist extends Card {
 
     public ReplicationSpecialist() {
-        addTrigger(Triggers.enters(Triggers.NONTOKEN_ARTIFACT, ObjectRelation.YOU_CONTROL), UnlessPaysEffect.youMayPay("{1}{U}", new CreateTokenCopyOfTargetPermanentEffect().ofTriggeringPermanent())
+        addTrigger(Triggers.enters(Triggers.NONTOKEN_ARTIFACT, ObjectRelation.YOU_CONTROL), UnlessPaysEffect.youMayPay("{1}{U}",
+                CreateTokenCopyOfTargetPermanentEffect.ofTriggeringPermanent())
                 .withPrompt("Pay {1}{U} to create a token that's a copy of that artifact?"));
     }
 }

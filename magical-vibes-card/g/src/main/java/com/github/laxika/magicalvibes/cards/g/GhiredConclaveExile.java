@@ -10,15 +10,14 @@ import com.github.laxika.magicalvibes.model.effect.PopulateEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C19", collectorNumber = "42")
 public class GhiredConclaveExile extends Card {
 
     public GhiredConclaveExile() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect("Rhino", 4, 4,
-                CardColor.GREEN, List.of(CardSubtype.RHINO), Set.of(Keyword.TRAMPLE), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Rhino", 4, 4, CardColor.GREEN, CardSubtype.RHINO)
+                        .withKeywords(Keyword.TRAMPLE));
         addTrigger(Triggers.attacks(), PopulateEffect.enteringTappedAndAttacking());
     }
 }

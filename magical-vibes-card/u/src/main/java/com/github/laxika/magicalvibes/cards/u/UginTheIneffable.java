@@ -29,9 +29,8 @@ public class UginTheIneffable extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new ExileTopCardAndCreateTokenEffect(new CreateTokenEffect(
-                        1, "Spirit", 2, 2, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of()
-                ))),
+                List.of(new ExileTopCardAndCreateTokenEffect(
+                        CreateTokenEffect.colorlessCreature("Spirit", 2, 2, CardSubtype.SPIRIT))),
                 "+1: Exile the top card of your library face down and look at it. Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand."
         ));
 

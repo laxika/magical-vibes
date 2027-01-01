@@ -21,8 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "252")
 @CardRegistration(set = "C21", collectorNumber = "55")
@@ -43,9 +41,7 @@ public class RionyaFireDancer extends Card {
                 )),
                 "Target must be another creature you control"
         )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                new CreateTokenCopyOfTargetPermanentEffect(
-                        List.of(), Set.of(), null, null, Map.of(), true, true,
-                        false, false, false, false, null, Set.of(), false, List.of(),
-                        List.of(), false, false, tokenCount, false, Set.of(), false));
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().withAmount(tokenCount).gainingHaste()
+                        .exiledAtNextEndStep());
     }
 }

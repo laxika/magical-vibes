@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.amount.CountersOnTriggeringPermanent;
 
 @CardRegistration(set = "KTK", collectorNumber = "136")
@@ -23,9 +21,9 @@ public class HoodedHydra extends Card {
 
     public HoodedHydra() {
         addStaticEffect(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new XValue()));
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect("Snake", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SNAKE), Set.of(), Set.of())
-                                .withAmount(new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE)));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Snake", 1, 1, CardColor.GREEN, CardSubtype.SNAKE)
+                        .withAmount(new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE)));
         addMorph("{3}{G}{G}");
         addStaticEffect(new PutCountersOnTurnFaceUpEffect(5));
     }

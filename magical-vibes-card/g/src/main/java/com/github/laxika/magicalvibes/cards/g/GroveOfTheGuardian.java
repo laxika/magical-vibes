@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RTR", collectorNumber = "240")
 @CardRegistration(set = "GK1", collectorNumber = "124")
@@ -29,10 +28,9 @@ public class GroveOfTheGuardian extends Card {
                 List.of(
                         new TapMultiplePermanentsCost(2, new PermanentIsCreaturePredicate(), true),
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                1, "Elemental", 8, 8, CardColor.GREEN,
-                                Set.of(CardColor.GREEN, CardColor.WHITE),
-                                List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.VIGILANCE), Set.of())
+                        CreateTokenEffect.creature("Elemental", 8, 8, List.of(CardColor.GREEN, CardColor.WHITE),
+                                CardSubtype.ELEMENTAL)
+                                .withKeywords(Keyword.VIGILANCE)
                 ),
                 "{3}{G}{W}, {T}, Tap two untapped creatures you control, Sacrifice this land: "
                         + "Create an 8/8 green and white Elemental creature token with vigilance."

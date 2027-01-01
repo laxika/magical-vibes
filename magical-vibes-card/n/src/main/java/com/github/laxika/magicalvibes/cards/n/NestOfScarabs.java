@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AKH", collectorNumber = "101")
 @CardRegistration(set = "AKR", collectorNumber = "117")
@@ -20,7 +18,7 @@ public class NestOfScarabs extends Card {
         // creature tokens. Fires once per placement event (not per counter); the placed count is the
         // event value. Controller-restricted: only counters this card's controller puts fire it.
         addTrigger(Triggers.youPutMinusOneCountersOnCreature(),
-                new CreateTokenEffect(new EventValue(), "Insect", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.INSECT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Insect", 1, 1, CardColor.BLACK, CardSubtype.INSECT)
+                        .withAmount(new EventValue()));
     }
 }

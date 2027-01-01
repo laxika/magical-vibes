@@ -37,7 +37,7 @@ public class MadameVastra extends Card {
 
         addStaticEffect(new MustBeBlockedIfAbleEffect());
         addTrigger(Triggers.creatureDies(ObjectRelation.DAMAGED_BY_THIS), SequenceEffect.of(
-                CreateTokenEffect.ofClueToken(1).withInvestigate(false),
+                CreateTokenEffect.ofClueToken(1),
                 CreateTokenEffect.ofFoodToken(1)));
     }
 }

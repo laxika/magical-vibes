@@ -49,9 +49,9 @@ public class WelcomeToJurassicPark extends Card {
                         Duration.WHILE_SOURCE_CONTROLLED, chapterOneFilter).asArtifactCreature());
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
 
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                1, "Dinosaur", 3, 3, CardColor.GREEN, null,
-                List.of(CardSubtype.DINOSAUR), Set.of(Keyword.TRAMPLE), Set.of(Keyword.HASTE)));
+        addTrigger(Triggers.chapter(2),
+                CreateTokenEffect.creature("Dinosaur", 3, 3, CardColor.GREEN, CardSubtype.DINOSAUR)
+                        .withKeywords(Keyword.TRAMPLE).gainingUntilEndOfTurn(Keyword.HASTE));
 
         addTrigger(Triggers.chapter(3),
                 DestroyTargetPermanentEffect.all(new PermanentHasSubtypePredicate(CardSubtype.WALL)),

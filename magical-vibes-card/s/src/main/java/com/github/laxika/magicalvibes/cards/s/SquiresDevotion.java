@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RIX", collectorNumber = "25")
 public class SquiresDevotion extends Card {
@@ -26,8 +24,8 @@ public class SquiresDevotion extends Card {
                 .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.attachedCreature()))
                 .addStaticEffect(new GrantKeywordEffect(Keyword.LIFELINK, Subjects.attachedCreature()))
                 // When this Aura enters, create a 1/1 white Vampire creature token with lifelink.
-                .addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                        "Vampire", 1, 1, CardColor.WHITE, List.of(CardSubtype.VAMPIRE),
-                        Set.of(Keyword.LIFELINK), Set.of()));
+                .addTrigger(Triggers.enters(ObjectRelation.THIS),
+                        CreateTokenEffect.creature("Vampire", 1, 1, CardColor.WHITE, CardSubtype.VAMPIRE)
+                                .withKeywords(Keyword.LIFELINK));
     }
 }

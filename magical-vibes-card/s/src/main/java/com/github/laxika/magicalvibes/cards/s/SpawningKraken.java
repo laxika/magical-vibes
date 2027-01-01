@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C21", collectorNumber = "33")
 public class SpawningKraken extends Card {
@@ -24,6 +23,6 @@ public class SpawningKraken extends Card {
         ));
 
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(seaMonster),
-                new CreateTokenEffect("Kraken", 9, 9, CardColor.BLUE, List.of(CardSubtype.KRAKEN), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Kraken", 9, 9, CardColor.BLUE, CardSubtype.KRAKEN));
     }
 }

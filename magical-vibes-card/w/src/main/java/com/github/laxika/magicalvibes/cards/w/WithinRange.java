@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingDefending
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDC", collectorNumber = "32")
 @CardRegistration(set = "TDC", collectorNumber = "72")
@@ -22,8 +20,7 @@ public class WithinRange extends Card {
 
     public WithinRange() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Warrior", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.WARRIOR), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR).withAmount(2));
         addTrigger(Triggers.youAttackPlayer(),
                 new LoseLifeEffect(new PermanentCount(new PermanentIsAttackingDefendingPlayerPredicate(), CountScope.ANY_PLAYER),
                         Subjects.defendingPlayer()));

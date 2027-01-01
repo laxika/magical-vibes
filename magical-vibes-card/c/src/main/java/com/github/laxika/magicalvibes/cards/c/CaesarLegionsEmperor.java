@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -31,7 +30,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "1")
 @CardRegistration(set = "PIP", collectorNumber = "339")
@@ -55,12 +53,9 @@ public class CaesarLegionsEmperor extends Card {
         ChooseOneEffect chooseTwo = new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create two 1/1 red and white Soldier creature tokens with haste that are tapped and attacking",
-                        new CreateTokenEffect(
-                                CardType.CREATURE, 2, "Soldier", 1, 1,
-                                CardColor.RED, Set.of(CardColor.RED, CardColor.WHITE),
-                                List.of(CardSubtype.SOLDIER), Set.of(Keyword.HASTE), Set.of(),
-                                true, false, List.of(), List.of(), false, false, false, 0, Set.of()
-                        )
+                        CreateTokenEffect.creature("Soldier", 1, 1, List.of(CardColor.RED, CardColor.WHITE),
+                                CardSubtype.SOLDIER)
+                                .withAmount(2).withKeywords(Keyword.HASTE).tappedAndAttacking()
                 ),
                 new ChooseOneEffect.ChooseOneOption(
                         "Draw a card and lose 1 life",

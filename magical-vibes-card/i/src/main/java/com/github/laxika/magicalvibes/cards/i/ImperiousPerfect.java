@@ -32,8 +32,8 @@ public class ImperiousPerfect extends Card {
         // {G}, {T}: Create a 1/1 green Elf Warrior creature token.
         addActivatedAbility(new ActivatedAbility(
                 true, "{G}",
-                List.of(new CreateTokenEffect("Elf Warrior", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN,
+                        CardSubtype.ELF, CardSubtype.WARRIOR)),
                 "{G}, {T}: Create a 1/1 green Elf Warrior creature token."
         ));
     }

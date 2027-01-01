@@ -26,11 +26,8 @@ public class AprilONeilHumanElement extends Card {
                                 new CardTypePredicate(CardType.ARTIFACT),
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)))),
-                CreateTokenEffect.ofArtifactToken(
-                        1,
-                        "Mutagen",
-                        List.of(CardSubtype.MUTAGEN),
-                        List.of(new ActivatedAbility(
+                CreateTokenEffect.artifact("Mutagen", CardSubtype.MUTAGEN)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                 true,
                                 "{1}",
                                 List.of(

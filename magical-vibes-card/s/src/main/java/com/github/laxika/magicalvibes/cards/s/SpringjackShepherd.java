@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EVE", collectorNumber = "15")
 public class SpringjackShepherd extends Card {
@@ -19,8 +17,8 @@ public class SpringjackShepherd extends Card {
     public SpringjackShepherd() {
         // Chroma — When this creature enters, create a 0/1 white Goat creature token for each
         // white mana symbol in the mana costs of permanents you control.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new ColorManaSymbolsAmongControlledPermanents(ManaColor.WHITE),
-                "Goat", 0, 1, CardColor.WHITE, List.of(CardSubtype.GOAT), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Goat", 0, 1, CardColor.WHITE, CardSubtype.GOAT)
+                        .withAmount(new ColorManaSymbolsAmongControlledPermanents(ManaColor.WHITE)));
     }
 }

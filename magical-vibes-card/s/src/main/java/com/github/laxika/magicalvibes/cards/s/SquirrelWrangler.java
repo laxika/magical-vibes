@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PCY", collectorNumber = "127")
 @CardRegistration(set = "SLD", collectorNumber = "198")
@@ -25,8 +24,8 @@ public class SquirrelWrangler extends Card {
                 "{1}{G}",
                 List.of(
                         new SacrificePermanentCost(new PermanentIsLandPredicate(), "a land", false),
-                        new CreateTokenEffect(2, "Squirrel", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SQUIRREL), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)
+                                .withAmount(2)
                 ),
                 "{1}{G}, Sacrifice a land: Create two 1/1 green Squirrel creature tokens."
         ));

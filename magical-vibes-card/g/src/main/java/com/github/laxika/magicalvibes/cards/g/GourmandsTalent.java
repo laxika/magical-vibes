@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLC", collectorNumber = "31")
 public class GourmandsTalent extends Card {
@@ -61,15 +60,7 @@ public class GourmandsTalent extends Card {
 
         addTrigger(Triggers.youGainLife().firstTimeEachTurn(),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(2)),
-                new CreateTokenEffect(
-                        1,
-                        "Raccoon",
-                        3,
-                        3,
-                        CardColor.GREEN,
-                        List.of(CardSubtype.RACCOON),
-                        Set.of(),
-                        Set.of()));
+                CreateTokenEffect.creature("Raccoon", 3, 3, CardColor.GREEN, CardSubtype.RACCOON));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

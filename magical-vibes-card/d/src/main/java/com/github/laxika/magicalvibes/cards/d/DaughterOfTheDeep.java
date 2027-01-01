@@ -20,8 +20,7 @@ public class DaughterOfTheDeep extends Card {
     public DaughterOfTheDeep() {
         // Whenever you draw your second card each turn, create a 1/1 blue Merfolk creature token.
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new CreateTokenEffect("Merfolk", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.MERFOLK), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Merfolk", 1, 1, CardColor.BLUE, CardSubtype.MERFOLK));
 
         // {U}, {T}: Target Merfolk can't be blocked this turn.
         addActivatedAbility(new ActivatedAbility(

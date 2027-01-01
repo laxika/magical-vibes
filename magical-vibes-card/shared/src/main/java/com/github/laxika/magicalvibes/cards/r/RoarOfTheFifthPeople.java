@@ -23,9 +23,8 @@ import java.util.Set;
 public class RoarOfTheFifthPeople extends Card {
 
     public RoarOfTheFifthPeople() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                2, "Dinosaur", 3, 3, CardColor.GREEN,
-                List.of(CardSubtype.DINOSAUR), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Dinosaur", 3, 3, CardColor.GREEN, CardSubtype.DINOSAUR).withAmount(2));
 
         addTrigger(Triggers.chapter(2), new GrantStaticEffectToSourceEffect(new GrantActivatedAbilityEffect(
                 new ActivatedAbility(

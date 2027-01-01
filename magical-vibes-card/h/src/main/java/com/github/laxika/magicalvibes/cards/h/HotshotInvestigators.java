@@ -31,6 +31,6 @@ public class HotshotInvestigators extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), ReturnToHandEffect.target(),
                         new ConditionalEffect(
                         new TargetPermanentMatches(new PermanentControlledBySourceControllerPredicate()),
-                        CreateTokenEffect.ofClueToken(1)));
+                        CreateTokenEffect.investigate(1)));
     }
 }

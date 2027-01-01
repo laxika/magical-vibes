@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AA2", collectorNumber = "22")
 @CardRegistration(set = "C21", collectorNumber = "79")
@@ -21,15 +20,13 @@ public class TriplicateTitan extends Card {
         // When this creature dies, create a 3/3 colorless Golem artifact creature token with flying,
         // a 3/3 colorless Golem artifact creature token with vigilance, and a 3/3 colorless Golem
         // artifact creature token with trample.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Golem", 3, 3, null,
-                List.of(CardSubtype.GOLEM), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT))
-                .withSimultaneousTokens(List.of(
-                        new CreateTokenEffect(
-                                1, "Golem", 3, 3, null,
-                                List.of(CardSubtype.GOLEM), Set.of(Keyword.VIGILANCE), Set.of(CardType.ARTIFACT)),
-                        new CreateTokenEffect(
-                                1, "Golem", 3, 3, null,
-                                List.of(CardSubtype.GOLEM), Set.of(Keyword.TRAMPLE), Set.of(CardType.ARTIFACT)))));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Golem", 3, 3, CardSubtype.GOLEM).withTypes(CardType.ARTIFACT)
+                        .withKeywords(Keyword.FLYING)
+                        .withSimultaneousTokens(List.of(
+                        CreateTokenEffect.colorlessCreature("Golem", 3, 3, CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.VIGILANCE),
+                        CreateTokenEffect.colorlessCreature("Golem", 3, 3, CardSubtype.GOLEM)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.TRAMPLE))));
     }
 }

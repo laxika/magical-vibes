@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "204")
 public class KaitoDancingShadow extends Card {
@@ -65,12 +64,8 @@ public class KaitoDancingShadow extends Card {
                         new GainLifeEffect(2))));
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        1, "Drone", 2, 2, null,
-                        List.of(CardSubtype.DRONE),
-                        Set.of(Keyword.DEATHTOUCH),
-                        Set.of(CardType.ARTIFACT),
-                        tokenEffects)),
+                List.of(CreateTokenEffect.colorlessCreature("Drone", 2, 2, CardSubtype.DRONE)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.DEATHTOUCH).withAbilities(tokenEffects)),
                 "\u22122: Create a 2/2 colorless Drone artifact creature token with deathtouch and \"When this token leaves the battlefield, each opponent loses 2 life and you gain 2 life.\""
         ));
     }

@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M15", collectorNumber = "145")
 @CardRegistration(set = "DDT", collectorNumber = "46")
@@ -33,15 +32,9 @@ public class GoblinRabblemaster extends Card {
                 Subjects.otherCreaturesYouControl(), new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)));
 
         // At the beginning of combat on your turn, create a 1/1 red Goblin creature token with haste.
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new CreateTokenEffect(
-                "Goblin",
-                1,
-                1,
-                CardColor.RED,
-                List.of(CardSubtype.GOBLIN),
-                Set.of(Keyword.HASTE),
-                Set.of()
-        ));
+        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                        .withKeywords(Keyword.HASTE));
 
         // Whenever this creature attacks, it gets +1/+0 until end of turn for each other attacking Goblin.
         addTrigger(Triggers.attacks(), BoostEffect.self(

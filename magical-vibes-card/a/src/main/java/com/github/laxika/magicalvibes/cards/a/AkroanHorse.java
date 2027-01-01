@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THS", collectorNumber = "210")
 @CardRegistration(set = "C16", collectorNumber = "241")
@@ -20,8 +18,8 @@ public class AkroanHorse extends Card {
 
     public AkroanHorse() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseOpponentGainsControlOfSourceEffect());
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SOLDIER), Set.of(), Set.of())
-                .forController(Subjects.eachOpponent()));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                        .forController(Subjects.eachOpponent()));
     }
 }

@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MB1", collectorNumber = "121")
 public class WasteLandPlaytest extends Card {
@@ -29,27 +28,9 @@ public class WasteLandPlaytest extends Card {
 
         // {T}, Sacrifice Waste Land: Destroy target nonbasic land. That land's controller creates
         // a Wastes token.
-        CreateTokenEffect wastesToken = new CreateTokenEffect(
-                CardType.LAND,
-                1,
-                "Wastes",
-                0,
-                0,
-                null,
-                null,
-                List.of(),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(ManaAbilities.tapFor(ManaColor.COLORLESS)),
-                false,
-                false,
-                false,
-                0,
-                Set.of(),
-                Set.of(CardSupertype.BASIC));
+        CreateTokenEffect wastesToken = CreateTokenEffect.noncreature(CardType.LAND, "Wastes")
+                .withSupertypes(CardSupertype.BASIC)
+                .withActivatedAbilities(List.of(ManaAbilities.tapFor(ManaColor.COLORLESS)));
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "",

@@ -6,10 +6,10 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenCreatureEffect;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EsixFractalBloomEffect;
 import com.github.laxika.magicalvibes.model.effect.FirstTokenCreationCopiesAttachedPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -130,7 +130,7 @@ public class EsixTokenReplacementSupport {
         return new PendingMayAbility(
                 source.getCard(),
                 controllerId,
-                List.of(new CreateTokenCopyOfTargetPermanentEffect(new Fixed(amount)).ofNamed(attached.getId())),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.of(Subjects.named(attached.getId())).withAmount(amount)),
                 GameText.builder()
                         .ref(FaceDownVisibility.ref(gameData, source))
                         .text(" — You may instead create that many tokens that are copies of ")

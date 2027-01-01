@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MB2", collectorNumber = "296")
 @CardRegistration(set = "MB2", collectorNumber = "532")
@@ -26,9 +25,8 @@ public class NightOfTheFlyingMerfolk extends Card {
     public NightOfTheFlyingMerfolk() {
         setBedtimeStory(true);
 
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                2, "Merfolk", 1, 1, CardColor.BLUE,
-                List.of(CardSubtype.MERFOLK), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(1), CreateTokenEffect.creature("Merfolk", 1, 1, CardColor.BLUE, CardSubtype.MERFOLK)
+                .withAmount(2));
 
         addTrigger(Triggers.chapter(2), PutCountersEffect.onEachYouControl(CounterType.FLYING, 1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentIsTappedPredicate()))));

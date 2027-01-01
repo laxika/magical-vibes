@@ -6,23 +6,20 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OTJ", collectorNumber = "204")
 public class FormAPosse extends Card {
 
     public FormAPosse() {
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE, new XValue(), "Mercenary", 1, 1, CardColor.RED, null,
-                List.of(CardSubtype.MERCENARY), Set.of(), Set.of(), false, false, List.of(),
-                List.of(new ActivatedAbility(
+        addSpellEffect(CreateTokenEffect.creature("Mercenary", 1, 1, CardColor.RED, CardSubtype.MERCENARY)
+                .withAmount(new XValue())
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         null,
                         List.of(BoostEffect.target(1, 0)),
@@ -31,7 +28,6 @@ public class FormAPosse extends Card {
                         null,
                         null,
                         ActivationTimingRestriction.SORCERY_SPEED
-                )),
-                false, false, false, 0, Set.of()));
+                ))));
     }
 }

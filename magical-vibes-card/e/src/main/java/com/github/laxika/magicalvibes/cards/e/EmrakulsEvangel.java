@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPre
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EMN", collectorNumber = "156")
 @CardRegistration(set = "MB1", collectorNumber = "156")
@@ -36,15 +35,9 @@ public class EmrakulsEvangel extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         SacrificePermanentCost.x(nonEldraziCreature),
-                        new CreateTokenEffect(
-                                new Sum(new Fixed(1), new XValue()),
-                                "Eldrazi Horror",
-                                3,
-                                2,
-                                null,
-                                List.of(CardSubtype.ELDRAZI, CardSubtype.HORROR),
-                                Set.of(),
-                                Set.of())
+                        CreateTokenEffect.colorlessCreature("Eldrazi Horror", 3, 2,
+                                CardSubtype.ELDRAZI, CardSubtype.HORROR)
+                                .withAmount(new Sum(new Fixed(1), new XValue()))
                 ),
                 "{T}, Sacrifice this creature and any number of other non-Eldrazi creatures: Create a 3/2 colorless Eldrazi Horror creature token for each creature sacrificed this way."
         ).withXValue());

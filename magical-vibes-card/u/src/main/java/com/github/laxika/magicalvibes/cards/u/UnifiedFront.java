@@ -7,14 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BFZ", collectorNumber = "53")
 public class UnifiedFront extends Card {
 
     public UnifiedFront() {
-        addSpellEffect(new CreateTokenEffect(new XValue(), "Kor Ally", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.KOR, CardSubtype.ALLY), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Kor Ally", 1, 1, CardColor.WHITE, CardSubtype.KOR, CardSubtype.ALLY)
+                .withAmount(new XValue()));
     }
 }

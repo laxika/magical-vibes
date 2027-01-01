@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "76")
 public class BackOnTrack extends Card {
@@ -23,16 +22,7 @@ public class BackOnTrack extends Card {
                 new CardTypePredicate(CardType.CREATURE),
                 new CardSubtypePredicate(CardSubtype.VEHICLE)))));
 
-        addSpellEffect(new CreateTokenEffect(
-                1,
-                "Pilot",
-                1,
-                1,
-                null,
-                List.of(CardSubtype.PILOT),
-                Set.of(),
-                Set.of(),
-                List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2)))
-        ));
+        addSpellEffect(CreateTokenEffect.colorlessCreature("Pilot", 1, 1, CardSubtype.PILOT)
+                .withAbilities(List.of(StaticAbility.of(new PowerBoostForCrewAndSaddleEffect(2)))));
     }
 }

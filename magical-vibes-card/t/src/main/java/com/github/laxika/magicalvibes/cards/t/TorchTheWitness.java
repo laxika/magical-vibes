@@ -17,6 +17,6 @@ public class TorchTheWitness extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(DealDamageEffect.toTargetCreature(new Scaled(new XValue(), 2)))
                 .addSpellEffect(new ConditionalEffect(Conditions.eventValueAtLeast(1),
-                        CreateTokenEffect.ofClueToken(1)));
+                        CreateTokenEffect.investigate(1)));
     }
 }

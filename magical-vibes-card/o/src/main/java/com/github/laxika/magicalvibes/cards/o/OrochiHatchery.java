@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CHK", collectorNumber = "266")
 @CardRegistration(set = "C15", collectorNumber = "260")
@@ -26,11 +25,8 @@ public class OrochiHatchery extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{5}",
-                List.of(new CreateTokenEffect(
-                        new CountersOnSource(CounterType.CHARGE),
-                        "Snake", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SNAKE),
-                        Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Snake", 1, 1, CardColor.GREEN, CardSubtype.SNAKE)
+                        .withAmount(new CountersOnSource(CounterType.CHARGE))),
                 "{5}, {T}: Create a 1/1 green Snake creature token for each charge counter on Orochi Hatchery."
         ));
     }

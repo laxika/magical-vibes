@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -22,8 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesNameWithAnotherControlledPermanentPredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "219")
 @CardRegistration(set = "WOE", collectorNumber = "365")
@@ -39,9 +38,7 @@ public class YennaRedtoothRegent extends Card {
                 true,
                 "{2}",
                 List.of(
-                        new CreateTokenCopyOfTargetPermanentEffect(
-                                List.of(), Set.of(), null, null, Map.of(), false, false, false, false,
-                                false, false, null, Set.of(), true),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget().except(CopyExceptions.notLegendary()),
                         new ConditionalEffect(
                                 new TargetPermanentMatches(new PermanentAllOfPredicate(List.of(
                                         new PermanentHasSubtypePredicate(CardSubtype.AURA),

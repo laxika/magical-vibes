@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 /**
  * Of Herbs and Stewed Rabbit - {2}{W} Enchantment - Saga
@@ -42,8 +40,8 @@ public class OfHerbsAndStewedRabbit extends Card {
         // Chapter III: Create one 1/1 white Halfling for each Food you control.
         PermanentCount foodsYouControl = new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.FOOD), CountScope.CONTROLLER);
-        addTrigger(Triggers.chapter(3), new CreateTokenEffect(
-                foodsYouControl, "Halfling", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.HALFLING), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(3),
+                CreateTokenEffect.creature("Halfling", 1, 1, CardColor.WHITE, CardSubtype.HALFLING)
+                        .withAmount(foodsYouControl));
     }
 }

@@ -9,16 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryCastWithTeamworkPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "643")
 public class VirtualAssistant extends Card {
 
     public VirtualAssistant() {
         addTrigger(Triggers.youCastSpell().withStackEntryFilter(new StackEntryCastWithTeamworkPredicate()),
-                new CreateTokenEffect("Robot Hero Token", 1, 1, null,
-                        List.of(CardSubtype.ROBOT, CardSubtype.HERO),
-                        Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Robot Hero Token", 1, 1, CardSubtype.ROBOT, CardSubtype.HERO)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING));
     }
 }

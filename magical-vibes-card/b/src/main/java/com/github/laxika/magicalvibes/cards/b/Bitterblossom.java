@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOR", collectorNumber = "58")
 @CardRegistration(set = "MM2", collectorNumber = "71")
@@ -28,9 +26,8 @@ public class Bitterblossom extends Card {
 
     public Bitterblossom() {
         // At the beginning of your upkeep, you lose 1 life and create a 1/1 black Faerie Rogue creature token with flying.
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(new LoseLifeEffect(1), new CreateTokenEffect(
-                "Faerie Rogue", 1, 1, CardColor.BLACK,
-                List.of(CardSubtype.FAERIE, CardSubtype.ROGUE),
-                Set.of(Keyword.FLYING), Set.of())));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(new LoseLifeEffect(1),
+                CreateTokenEffect.creature("Faerie Rogue", 1, 1, CardColor.BLACK, CardSubtype.FAERIE, CardSubtype.ROGUE)
+                        .withKeywords(Keyword.FLYING)));
     }
 }

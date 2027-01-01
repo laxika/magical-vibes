@@ -12,7 +12,7 @@ public class PinkiePie extends Card {
     public PinkiePie() {
         // Card art is not represented by the engine, so every controller spell is treated as
         // matching the "smile in its art" condition.
-        addTrigger(Triggers.youCastSpell().anySpell(), CreateTokenEffect.ofTreasureToken(1, true));
+        addTrigger(Triggers.youCastSpell().anySpell(), CreateTokenEffect.ofTreasureToken(1).tapped());
         addStaticEffect(new PartyAlwaysFullEffect());
     }
 }

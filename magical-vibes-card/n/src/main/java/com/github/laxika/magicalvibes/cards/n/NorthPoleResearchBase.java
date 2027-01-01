@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "593")
 public class NorthPoleResearchBase extends Card {
@@ -43,8 +42,7 @@ public class NorthPoleResearchBase extends Card {
                 new PermanentNotPredicate(new PermanentIsTokenPredicate()),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())));
 
-        CreateTokenEffect alien = new CreateTokenEffect(
-                1, "Alien", 2, 2, CardColor.WHITE, List.of(CardSubtype.ALIEN), Set.of(), Set.of());
+        CreateTokenEffect alien = CreateTokenEffect.creature("Alien", 2, 2, CardColor.WHITE, CardSubtype.ALIEN);
         addTrigger(Triggers.chaosEnsues(), new CreateTokenThenEffect(
                 alien,
                 SequenceEffect.of(

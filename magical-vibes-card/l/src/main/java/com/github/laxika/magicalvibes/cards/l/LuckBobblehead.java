@@ -35,11 +35,11 @@ public class LuckBobblehead extends Card {
                 6,
                 Arrays.asList(
                         null,
-                        CreateTokenEffect.ofTappedTreasureToken(1),
+                        CreateTokenEffect.ofTreasureToken(1).tapped(),
                         null,
-                        CreateTokenEffect.ofTappedTreasureToken(1),
+                        CreateTokenEffect.ofTreasureToken(1).tapped(),
                         null,
-                        CreateTokenEffect.ofTappedTreasureToken(1)))
+                        CreateTokenEffect.ofTreasureToken(1).tapped()))
                 .withTrackedResult(6);
         addActivatedAbility(new ActivatedAbility(
                 true,

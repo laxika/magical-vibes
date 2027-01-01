@@ -15,16 +15,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOC", collectorNumber = "64")
 public class RiptideIsland extends Card {
 
     public RiptideIsland() {
-        CreateTokenEffect slivers = new CreateTokenEffect(
-                2, "Sliver", 1, 1, null,
-                List.of(CardSubtype.SLIVER), Set.of(), Set.of());
+        CreateTokenEffect slivers = CreateTokenEffect.colorlessCreature("Sliver", 1, 1, CardSubtype.SLIVER)
+                .withAmount(2);
         addTrigger(Triggers.planeswalkToThis(), slivers);
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), slivers);
 

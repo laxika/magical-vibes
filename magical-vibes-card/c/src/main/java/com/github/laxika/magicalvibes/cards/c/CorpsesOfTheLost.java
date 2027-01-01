@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "98")
@@ -29,8 +28,8 @@ public class CorpsesOfTheLost extends Card {
                         new PermanentHasSubtypePredicate(CardSubtype.SKELETON)));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect("Skeleton Pirate", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.SKELETON, CardSubtype.PIRATE), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Skeleton Pirate", 2, 2, CardColor.BLACK,
+                        CardSubtype.SKELETON, CardSubtype.PIRATE));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.descendedThisTurn()),

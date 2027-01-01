@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostXPredicat
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DOM", collectorNumber = "192")
 @CardRegistration(set = "CMM", collectorNumber = "336")
@@ -28,11 +27,8 @@ public class AryelKnightOfWindgrace extends Card {
         // {2}{W}, {T}: Create a 2/2 white Knight creature token with vigilance.
         addActivatedAbility(new ActivatedAbility(
                 true, "{2}{W}",
-                List.of(new CreateTokenEffect(
-                        "Knight", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.KNIGHT),
-                        Set.of(Keyword.VIGILANCE), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                        .withKeywords(Keyword.VIGILANCE)),
                 "{2}{W}, {T}: Create a 2/2 white Knight creature token with vigilance."
         ));
 

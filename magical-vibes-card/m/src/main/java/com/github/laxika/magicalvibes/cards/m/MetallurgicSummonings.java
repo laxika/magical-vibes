@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "56")
 @CardRegistration(set = "KLR", collectorNumber = "57")
@@ -23,9 +22,9 @@ import java.util.Set;
 public class MetallurgicSummonings extends Card {
 
     public MetallurgicSummonings() {
-        CreateTokenEffect constructToken = new CreateTokenEffect(
-                "Construct", new TargetSpellManaValue(), new TargetSpellManaValue(), null,
-                List.of(CardSubtype.CONSTRUCT), Set.of(), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect constructToken =
+                CreateTokenEffect.colorlessCreature("Construct", new TargetSpellManaValue(), CardSubtype.CONSTRUCT)
+                        .withTypes(CardType.ARTIFACT);
 
         addTrigger(Triggers.youCastSpell()
                         .withFilter(new CardAnyOfPredicate(List.of(

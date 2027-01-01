@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M10", collectorNumber = "183")
 @CardRegistration(set = "M11", collectorNumber = "175")
@@ -45,9 +44,7 @@ public class GarrukWildspeaker extends Card {
         // −1: Create a 3/3 green Beast creature token.
         addActivatedAbility(new ActivatedAbility(
                 -1,
-                List.of(new CreateTokenEffect("Beast", 3, 3,
-                        CardColor.GREEN, List.of(CardSubtype.BEAST),
-                        Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Beast", 3, 3, CardColor.GREEN, CardSubtype.BEAST)),
                 "\u22121: Create a 3/3 green Beast creature token."
         ));
 

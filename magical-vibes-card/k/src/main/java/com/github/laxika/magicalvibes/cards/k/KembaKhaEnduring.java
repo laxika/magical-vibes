@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "19")
 public class KembaKhaEnduring extends Card {
@@ -36,8 +35,7 @@ public class KembaKhaEnduring extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}{W}{W}",
-                List.of(new CreateTokenEffect("Cat", 2, 2, CardColor.WHITE,
-                        List.of(CardSubtype.CAT), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Cat", 2, 2, CardColor.WHITE, CardSubtype.CAT)),
                 "Create a 2/2 white Cat creature token."
         ));
     }

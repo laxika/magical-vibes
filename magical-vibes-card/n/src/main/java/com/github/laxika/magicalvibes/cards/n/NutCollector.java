@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ODY", collectorNumber = "259")
 @CardRegistration(set = "DMR", collectorNumber = "171")
@@ -23,8 +21,7 @@ public class NutCollector extends Card {
 
     public NutCollector() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(
-                new CreateTokenEffect("Squirrel", 1, 1, CardColor.GREEN, List.of(CardSubtype.SQUIRREL),
-                        Set.of(), Set.of()),
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL),
                 "Create a 1/1 green Squirrel creature token?"));
 
         addStaticEffect(new ConditionalEffect(

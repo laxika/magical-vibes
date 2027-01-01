@@ -14,15 +14,14 @@ import com.github.laxika.magicalvibes.model.effect.SourceControllerDrawsCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import java.util.List;
-import java.util.Set;
 
 /** Research // Development, a split spell with one mode for each half. */
 @CardRegistration(set = "DIS", collectorNumber = "155")
 public class ResearchDevelopment extends Card {
 
     public ResearchDevelopment() {
-        CreateTokenEffect elemental = new CreateTokenEffect(
-                1, "Elemental", 3, 1, CardColor.RED, List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of());
+        CreateTokenEffect elemental =
+                CreateTokenEffect.creature("Elemental", 3, 1, CardColor.RED, CardSubtype.ELEMENTAL);
         CardEffect elementalUnlessYouDraw = UnlessPaysEffect.unlessPays(Subjects.eachOpponent(),
                 new SourceControllerDrawsCost(1), elemental)
                 .withPrompt("Have its controller draw a card? If no opponent does, they create a 3/1 red Elemental"

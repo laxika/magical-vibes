@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRO", collectorNumber = "194")
 public class TitaniasCommand extends Card {
@@ -45,8 +44,7 @@ public class TitaniasCommand extends Card {
                                 LibrarySearchDestination.BATTLEFIELD_TAPPED)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create two 2/2 green Bear creature tokens",
-                        new CreateTokenEffect(2, "Bear", 2, 2, CardColor.GREEN,
-                                List.of(CardSubtype.BEAR), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR).withAmount(2)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put two +1/+1 counters on each creature you control",
                         PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 2, new PermanentIsCreaturePredicate()))

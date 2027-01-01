@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DTK", collectorNumber = "137")
 public class DragonWhisperer extends Card {
@@ -36,10 +35,8 @@ public class DragonWhisperer extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{4}{R}{R}",
-                List.of(new CreateTokenEffect(
-                        "Dragon", 4, 4, CardColor.RED, List.of(CardSubtype.DRAGON),
-                        Set.of(Keyword.FLYING), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Dragon", 4, 4, CardColor.RED, CardSubtype.DRAGON)
+                        .withKeywords(Keyword.FLYING)),
                 "{4}{R}{R}: Create a 4/4 red Dragon creature token with flying. Activate only if creatures you control have total power 8 or greater."
         ).withActivationCondition(
                 Conditions.creaturesTotalPowerAtLeast(8),

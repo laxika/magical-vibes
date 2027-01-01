@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "233")
 public class MastersGuideMural extends Card {
@@ -36,26 +35,8 @@ public class MastersGuideMural extends Card {
     }
 
     static CreateTokenEffect golemToken() {
-        return new CreateTokenEffect(
-                CardType.CREATURE,
-                1,
-                "Golem",
-                4,
-                4,
-                null,
-                Set.of(CardColor.WHITE, CardColor.BLUE),
-                List.of(CardSubtype.GOLEM),
-                Set.of(),
-                Set.of(CardType.ARTIFACT),
-                false,
-                false,
-                List.of(),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.of());
+        return CreateTokenEffect.creature("Golem", 4, 4, List.of(CardColor.WHITE, CardColor.BLUE), CardSubtype.GOLEM)
+                .withTypes(CardType.ARTIFACT);
     }
 
     @Override

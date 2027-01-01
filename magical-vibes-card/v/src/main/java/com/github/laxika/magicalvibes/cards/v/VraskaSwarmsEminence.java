@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WAR", collectorNumber = "236")
 @CardRegistration(set = "SLD", collectorNumber = "536")
@@ -45,9 +44,8 @@ public class VraskaSwarmsEminence extends Card {
                         new DestroyTargetPermanentEffect()));
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        1, "Assassin", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.ASSASSIN), Set.of(Keyword.DEATHTOUCH), Set.of(), assassinTokenEffects)),
+                List.of(CreateTokenEffect.creature("Assassin", 1, 1, CardColor.BLACK, CardSubtype.ASSASSIN)
+                        .withKeywords(Keyword.DEATHTOUCH).withAbilities(assassinTokenEffects)),
                 "-2: Create a 1/1 black Assassin creature token with deathtouch and \"Whenever this token deals damage to a planeswalker, destroy that planeswalker.\""));
     }
 }

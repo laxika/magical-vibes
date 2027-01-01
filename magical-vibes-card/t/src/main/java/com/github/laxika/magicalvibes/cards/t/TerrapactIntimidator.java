@@ -25,11 +25,9 @@ import java.util.List;
 @CardRegistration(set = "EOE", collectorNumber = "164")
 public class TerrapactIntimidator extends Card {
 
-    private static final CreateTokenEffect LANDER = CreateTokenEffect.ofArtifactToken(
-            2,
-            "Lander",
-            List.of(CardSubtype.LANDER),
-            List.of(new ActivatedAbility(
+    private static final CreateTokenEffect LANDER = CreateTokenEffect.artifact("Lander", CardSubtype.LANDER)
+            .withAmount(2)
+            .withActivatedAbilities(List.of(new ActivatedAbility(
                     true,
                     "{2}",
                     List.of(
@@ -38,8 +36,7 @@ public class TerrapactIntimidator extends Card {
                                     LibrarySearchDestination.BATTLEFIELD_TAPPED)
                     ),
                     "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
-            ))
-    );
+            )));
 
     public TerrapactIntimidator() {
         target(new PlayerPredicateTargetFilter(

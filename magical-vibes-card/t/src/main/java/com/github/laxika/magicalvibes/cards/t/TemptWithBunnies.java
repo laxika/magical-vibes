@@ -11,15 +11,13 @@ import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TemptingOfferEffect;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLC", collectorNumber = "13")
 @CardRegistration(set = "BLC", collectorNumber = "49")
 public class TemptWithBunnies extends Card {
 
-    private static final CreateTokenEffect RABBIT = new CreateTokenEffect("Rabbit", 1, 1, CardColor.WHITE,
-            List.of(CardSubtype.RABBIT), Set.of(), Set.of());
+    private static final CreateTokenEffect RABBIT =
+            CreateTokenEffect.creature("Rabbit", 1, 1, CardColor.WHITE, CardSubtype.RABBIT);
 
     public TemptWithBunnies() {
         addSpellEffect(drawAndRabbit(Subjects.you()));

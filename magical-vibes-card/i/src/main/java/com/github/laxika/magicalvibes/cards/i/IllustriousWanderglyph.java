@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCC", collectorNumber = "9")
 @CardRegistration(set = "LCC", collectorNumber = "21")
@@ -30,8 +29,7 @@ public class IllustriousWanderglyph extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentIsCreaturePredicate())))));
-        addTrigger(Triggers.upkeep(ActivePlayer.ANY), new CreateTokenEffect(
-                "Gnome", 1, 1, null,
-                List.of(CardSubtype.GNOME), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.upkeep(ActivePlayer.ANY),
+                CreateTokenEffect.colorlessCreature("Gnome", 1, 1, CardSubtype.GNOME).withTypes(CardType.ARTIFACT));
     }
 }

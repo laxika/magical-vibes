@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAbilitiesEffect;
@@ -17,8 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "YMID", collectorNumber = "25")
 public class AssembleFromParts extends Card {
@@ -34,8 +33,9 @@ public class AssembleFromParts extends Card {
                                 new ExileSelfFromGraveyardCost(),
                                 PutCardsIntoLibraryEffect.shuffledIn(Subjects.sourceCard())
                                         .alwaysShuffling(Subjects.you()),
-                                new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.ZOMBIE), Set.of(), 4, 4,
-                                        Map.of(), CardColor.BLACK, Set.of()).ofSource()),
+                                CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                                        .except(CopyExceptions.withSubtypes(CardSubtype.ZOMBIE)
+                                        .alsoWithBasePowerToughness(4, 4).alsoOfColor(CardColor.BLACK))),
                         "{1}{B}{B}, Exile this card from your graveyard: Shuffle it into its owner's library. Create a token that's a copy of it, "
                                 + "except it's a 4/4 black Zombie in addition to its other types. Activate only as a sorcery.",
                         ActivationTimingRestriction.SORCERY_SPEED).withZones(AbilityZones.GRAVEYARD))));

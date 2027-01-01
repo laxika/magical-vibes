@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.PutSlimeCounterAndCreateOozeT
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,12 +49,8 @@ public class PutSlimeCounterAndCreateOozeTokenEffectHandler implements NormalEff
 
         // Create a 0/0 green Ooze token with a CDA linking to this Gutter Grime
         CountersOnLinkedPermanent slimeOnGrime = new CountersOnLinkedPermanent(CounterType.SLIME, sourcePermId);
-        CreateTokenEffect tokenEffect = new CreateTokenEffect(
-                1, "Ooze", 0, 0,
-                CardColor.GREEN, List.of(CardSubtype.OOZE),
-                Set.of(), Set.of(),
-                List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(slimeOnGrime, slimeOnGrime)))
-        );
+        CreateTokenEffect tokenEffect = CreateTokenEffect.creature("Ooze", 0, 0, CardColor.GREEN, CardSubtype.OOZE)
+                .withAbilities(List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(slimeOnGrime, slimeOnGrime))));
         // The token comes after the counter, whose replacements the source's controller may order first (CR 616.1).
         entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(tokenEffect));
     }

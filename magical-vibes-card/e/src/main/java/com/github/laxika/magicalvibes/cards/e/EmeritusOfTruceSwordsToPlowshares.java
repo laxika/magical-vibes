@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Emeritus of Truce // Swords to Plowshares (SOS 13).
@@ -33,9 +32,10 @@ public class EmeritusOfTruceSwordsToPlowshares extends Card {
     public EmeritusOfTruceSwordsToPlowshares() {
         setBackFaceCard(new SwordsToPlowshares());
 
-        var createTokenForTargetPlayer = new CreateTokenEffect(1, "Inkling", 1, 1,
-                        CardColor.WHITE, Set.of(CardColor.WHITE, CardColor.BLACK),
-                        List.of(CardSubtype.INKLING), Set.of(Keyword.FLYING), Set.of()).forController(Subjects.targetPlayer());
+        var createTokenForTargetPlayer =
+                CreateTokenEffect.creature("Inkling", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.INKLING)
+                        .withKeywords(Keyword.FLYING).forController(Subjects.targetPlayer());
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"

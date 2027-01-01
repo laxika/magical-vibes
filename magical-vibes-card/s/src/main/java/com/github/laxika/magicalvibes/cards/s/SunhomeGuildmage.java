@@ -5,14 +5,12 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GTC", collectorNumber = "200")
 @CardRegistration(set = "MM3", collectorNumber = "191")
@@ -32,10 +30,9 @@ public class SunhomeGuildmage extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{R}{W}",
-                List.of(new CreateTokenEffect(CardType.CREATURE, 1, "Soldier", 1, 1,
-                        CardColor.RED, Set.of(CardColor.RED, CardColor.WHITE),
-                        List.of(CardSubtype.SOLDIER), Set.of(Keyword.HASTE), Set.of(),
-                        false, false, List.of(), List.of(), false, false, false, 0, Set.of())),
+                List.of(CreateTokenEffect.creature("Soldier", 1, 1, List.of(CardColor.RED, CardColor.WHITE),
+                        CardSubtype.SOLDIER)
+                        .withKeywords(Keyword.HASTE)),
                 "{2}{R}{W}: Create a 1/1 red and white Soldier creature token with haste."
         ));
     }

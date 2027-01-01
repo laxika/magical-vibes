@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDC", collectorNumber = "143")
 @CardRegistration(set = "MKC", collectorNumber = "95")
@@ -32,9 +31,9 @@ public class AmphinMutineer extends Card {
         PermanentPredicate nonSalamanderCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.SALAMANDER))));
-        CreateTokenEffect salamanderWarrior = new CreateTokenEffect(
-                "Salamander Warrior", 4, 3, CardColor.BLUE,
-                List.of(CardSubtype.SALAMANDER, CardSubtype.WARRIOR), Set.of(), Set.of());
+        CreateTokenEffect salamanderWarrior =
+                CreateTokenEffect.creature("Salamander Warrior", 4, 3, CardColor.BLUE,
+                        CardSubtype.SALAMANDER, CardSubtype.WARRIOR);
 
         target(new PermanentPredicateTargetFilter(
                         nonSalamanderCreature, "Target must be a non-Salamander creature"), 0, 1)

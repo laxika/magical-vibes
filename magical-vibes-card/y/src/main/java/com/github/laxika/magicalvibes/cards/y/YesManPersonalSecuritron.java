@@ -29,8 +29,7 @@ public class YesManPersonalSecuritron extends Card {
 
     public YesManPersonalSecuritron() {
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                CreateTokenEffect.whiteSoldier(1).withTapped(true)
-                        .withAmount(new CountersOnSource(CounterType.QUEST))
+                CreateTokenEffect.whiteSoldier(1).withAmount(new CountersOnSource(CounterType.QUEST)).tapped()
                         .forController(Subjects.ownerOf(Subjects.source())));
 
         addActivatedAbility(new ActivatedAbility(

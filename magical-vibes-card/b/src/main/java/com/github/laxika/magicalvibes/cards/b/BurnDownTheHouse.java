@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -15,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MID", collectorNumber = "131")
 @CardRegistration(set = "DBL", collectorNumber = "131")
@@ -31,11 +29,8 @@ public class BurnDownTheHouse extends Card {
                         DealDamageEffect.toEachCreatureAndPlaneswalker(5)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create three 1/1 red Devil creature tokens with haste",
-                        new CreateTokenEffect(
-                                CardType.CREATURE, 3, "Devil", 1, 1, CardColor.RED, null,
-                                List.of(CardSubtype.DEVIL), Set.of(), Set.of(), false, false,
-                                tokenEffects, List.of(), false, false, false, 0,
-                                Set.of(Keyword.HASTE))
+                        CreateTokenEffect.creature("Devil", 1, 1, CardColor.RED, CardSubtype.DEVIL).withAmount(3)
+                                .withAbilities(tokenEffects).gainingUntilEndOfTurn(Keyword.HASTE)
         ))));
     }
 }

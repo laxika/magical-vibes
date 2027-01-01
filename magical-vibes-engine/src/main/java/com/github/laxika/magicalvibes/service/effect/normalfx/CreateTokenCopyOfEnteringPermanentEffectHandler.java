@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -58,13 +59,22 @@ public class CreateTokenCopyOfEnteringPermanentEffectHandler implements NormalEf
                 controllerId = enteringControllerId;
             }
         }
-        var options = new CreateTokenCopyOfTargetPermanentEffect(
-                java.util.List.of(), java.util.Set.of(), null, null, java.util.Map.of(),
-                copyEffect.grantHaste(), copyEffect.exileAtEndStep(), copyEffect.sacrificeAtEndStep(),
-                false, copyEffect.trackWithSource(), false, null, java.util.Set.of(), copyEffect.removeLegendary());
+        var options = CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                .except(copyEffect.removeLegendary() ? CopyExceptions.notLegendary() : CopyExceptions.NONE);
+        if (copyEffect.grantHaste()) {
+            options = options.gainingHaste();
+        }
+        if (copyEffect.exileAtEndStep()) {
+            options = options.exiledAtNextEndStep();
+        }
+        if (copyEffect.sacrificeAtEndStep()) {
+            options = options.sacrificedAtNextEndStep();
+        }
+        if (copyEffect.trackWithSource()) {
+            options = options.rememberedBySource();
+        }
         tokenCopySupport.createTokenCopies(gameData, entry,
-                java.util.List.of(permanentCopierService.copiableCard(entering)),
-                entering, controllerId, options);
+                java.util.List.of(permanentCopierService.copiableCard(entering)), controllerId, options);
     }
 
     private static com.github.laxika.magicalvibes.model.Permanent departedSnapshot(GameData gameData, StackEntry entry,

@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "132")
 @CardRegistration(set = "SLD", collectorNumber = "1929")
@@ -43,8 +42,7 @@ public class ToxrillTheCorrosive extends Card {
                         opponentsCreatures, CounterType.SLIME, true));
         addTrigger(Triggers.creatureDies(new PermanentHasCountersPredicate(CounterType.SLIME),
                         ObjectRelation.OPPONENT_CONTROLS),
-                new CreateTokenEffect("Slug", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.SLUG), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Slug", 1, 1, CardColor.BLACK, CardSubtype.SLUG));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

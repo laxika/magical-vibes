@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "144")
 @CardRegistration(set = "SLX", collectorNumber = "22")
@@ -28,8 +27,9 @@ public class HanskSlayerZealot extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect(3, "Walker", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of()).forController(Subjects.targetPlayer()));
+        )).addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Walker", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).withAmount(3)
+                        .forController(Subjects.targetPlayer()));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

@@ -27,7 +27,7 @@ public class GlimmervoidBasin extends Card {
                         .withStackEntryFilter(new StackEntryHasOneTargetPredicate()),
                 new CopySpellForEachOtherPermanentOrPlayerEffect());
         target(TargetFilters.creature()).addTrigger(Triggers.chaosEnsues(),
-                new CreateTokenCopyOfTargetPermanentEffect().forController(
-                        Subjects.except(Subjects.eachPlayer(), Subjects.controllerOf(Subjects.target()))));
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                        .forController(Subjects.except(Subjects.eachPlayer(), Subjects.controllerOf(Subjects.target()))));
     }
 }

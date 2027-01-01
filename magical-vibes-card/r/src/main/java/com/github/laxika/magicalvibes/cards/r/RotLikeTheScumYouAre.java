@@ -13,16 +13,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "355")
 public class RotLikeTheScumYouAre extends Card {
 
     public RotLikeTheScumYouAre() {
         addSpellEffect(SequenceEffect.of(
-                new CreateTokenEffect("Ooze", 2, 2, CardColor.GREEN, List.of(CardSubtype.OOZE),
-                        Set.of(), Set.of()),
+                CreateTokenEffect.creature("Ooze", 2, 2, CardColor.GREEN, CardSubtype.OOZE),
                 new PutCountersEffect(Subjects.createdThisResolution(),
                         CounterType.PLUS_ONE_PLUS_ONE,
                         new PermanentCount(new PermanentIsLandPredicate(), CountScope.OPPONENTS))));

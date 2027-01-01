@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "38")
 @CardRegistration(set = "DSC", collectorNumber = "65")
@@ -36,8 +35,8 @@ public class PhenomenonInvestigators extends Card {
         addStaticEffect(new ChooseModeOnEnterEffect(List.of(BELIEVE, DOUBT)));
 
         // Believe: "a nontoken creature you control" includes this creature, so it also triggers on its own death.
-        var believeHorror = new CreateTokenEffect(1, "Horror", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.HORROR), Set.of(), Set.of(CardType.ENCHANTMENT));
+        var believeHorror = CreateTokenEffect.creature("Horror", 2, 2, CardColor.BLACK, CardSubtype.HORROR)
+                .withTypes(CardType.ENCHANTMENT);
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode(BELIEVE)),
                 believeHorror);

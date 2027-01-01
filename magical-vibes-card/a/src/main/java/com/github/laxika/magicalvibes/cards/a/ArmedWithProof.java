@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ArmedWithProof extends Card {
 
     public ArmedWithProof() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(2));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.investigate(2));
 
         PermanentHasSubtypePredicate clues = new PermanentHasSubtypePredicate(CardSubtype.CLUE);
         addStaticEffect(new GrantSubtypeEffect(CardSubtype.EQUIPMENT, Subjects.permanentsYouControl(), false, clues));

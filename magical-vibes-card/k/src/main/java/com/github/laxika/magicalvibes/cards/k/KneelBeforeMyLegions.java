@@ -21,9 +21,8 @@ public class KneelBeforeMyLegions extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 4/4 colorless Scarecrow artifact creature token with vigilance",
-                        new CreateTokenEffect("Scarecrow", 4, 4, null,
-                                List.of(CardSubtype.SCARECROW), Set.of(Keyword.VIGILANCE),
-                                Set.of(CardType.ARTIFACT))),
+                        CreateTokenEffect.colorlessCreature("Scarecrow", 4, 4, CardSubtype.SCARECROW)
+                                .withTypes(CardType.ARTIFACT).withKeywords(Keyword.VIGILANCE)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Creatures you control get +3/+3 and gain vigilance and trample until end of turn",
                         List.of(

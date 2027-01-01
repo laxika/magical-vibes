@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "212")
 public class RotwidowPack extends Card {
@@ -27,12 +26,8 @@ public class RotwidowPack extends Card {
                 "{3}{B}{G}",
                 List.of(
                         ExileCardsFromGraveyardCost.one(CardType.CREATURE),
-                        new CreateTokenEffect(
-                                "Spider", 1, 2, CardColor.GREEN,
-                                List.of(CardSubtype.SPIDER),
-                                Set.of(Keyword.REACH),
-                                Set.of()
-                        ),
+                        CreateTokenEffect.creature("Spider", 1, 2, CardColor.GREEN, CardSubtype.SPIDER)
+                                .withKeywords(Keyword.REACH),
                         new LoseLifeEffect(
                                 new PermanentCount(
                                         new PermanentHasSubtypePredicate(CardSubtype.SPIDER),

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEC", collectorNumber = "27")
 @CardRegistration(set = "NEC", collectorNumber = "69")
@@ -23,8 +22,8 @@ public class OneWithTheKami extends Card {
     public OneWithTheKami() {
         target(TargetFilters.creatureYouControl());
 
-        var spiritToken = new CreateTokenEffect(new EventValue(), "Spirit", 1, 1, null,
-                List.of(CardSubtype.SPIRIT), Set.of(), Set.of());
+        var spiritToken = CreateTokenEffect.colorlessCreature("Spirit", 1, 1, CardSubtype.SPIRIT)
+                .withAmount(new EventValue());
         addTrigger(Triggers.dies(ObjectRelation.ENCHANTED), spiritToken);
 
         var anotherModifiedCreature = new PermanentAllOfPredicate(List.of(

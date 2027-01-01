@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetedSpellPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -17,8 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsPermanentPre
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "73")
 public class VesuvanDuplimancy extends Card {
@@ -34,7 +33,6 @@ public class VesuvanDuplimancy extends Card {
                 new StackEntryTargetsPermanentPredicate(targetFilter)));
         addTrigger(Triggers.youCastSpell().withStackEntryFilter(triggerCondition),
                 new CreateTokenCopyOfTargetedSpellPermanentEffect(
-                        CreateTokenCopyOfTargetPermanentEffect.nonLegendary(
-                                List.of(), Set.of(), null, null, Map.of())));
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget().except(CopyExceptions.notLegendary())));
     }
 }

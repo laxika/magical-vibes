@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "311")
 @CardRegistration(set = "WOE", collectorNumber = "371")
@@ -23,16 +22,9 @@ public class FaerieSlumberParty extends Card {
 
     public FaerieSlumberParty() {
         addSpellEffect(ReturnToHandEffect.allPermanentsMatching(new PermanentIsCreaturePredicate()));
-        addSpellEffect(new CreateTokenEffect(
-                new Scaled(new OpponentsControllingReturnedPermanents(), 2),
-                "Faerie",
-                1,
-                1,
-                CardColor.BLUE,
-                List.of(CardSubtype.FAERIE),
-                Set.of(Keyword.FLYING),
-                Set.of()
-        ).withTokenEffects(List.of(
+        addSpellEffect(CreateTokenEffect.creature("Faerie", 1, 1, CardColor.BLUE, CardSubtype.FAERIE)
+                .withAmount(new Scaled(new OpponentsControllingReturnedPermanents(), 2)).withKeywords(Keyword.FLYING)
+                .withAbilities(List.of(
                 StaticAbility.of(new CanBlockOnlyIfAttackerMatchesPredicateEffect(
                         new PermanentHasKeywordPredicate(Keyword.FLYING),
                         "creatures with flying"

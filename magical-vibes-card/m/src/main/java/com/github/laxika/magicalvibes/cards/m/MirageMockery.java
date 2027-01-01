@@ -29,12 +29,12 @@ public class MirageMockery extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a token that's a copy of target artifact creature you control",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         new ControlledPermanentPredicateTargetFilter(
                                 artifactCreature, "Target must be an artifact creature you control.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a token that's a copy of target nonartifact creature you control",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         new ControlledPermanentPredicateTargetFilter(
                                 nonartifactCreature, "Target must be a nonartifact creature you control."))
         ), false, 1, 2, false));

@@ -45,14 +45,8 @@ public class GeneralsEnforcer extends Card {
                 List.of(ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)),
                         new ConditionalEffect(
                                 HappenedThisWay.toACard(StepKind.EXILE, new CardTypePredicate(CardType.CREATURE)),
-                                new CreateTokenEffect(
-                                        "Human Soldier",
-                                        1,
-                                        1,
-                                        CardColor.WHITE,
-                                        List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER),
-                                        Set.of(),
-                                        Set.of()))),
+                                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                                        CardSubtype.HUMAN, CardSubtype.SOLDIER))),
                 "{2}{W}{B}: Exile target card from a graveyard. If it was a creature card, create a 1/1 white Human Soldier creature token."
         ));
     }

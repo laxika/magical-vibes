@@ -16,14 +16,13 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DFT", collectorNumber = "153")
 public class AutarchMammoth extends Card {
 
     public AutarchMammoth() {
-        CreateTokenEffect elephant = new CreateTokenEffect(
-                "Elephant", 3, 3, CardColor.GREEN, List.of(CardSubtype.ELEPHANT), Set.of(), Set.of());
+        CreateTokenEffect elephant =
+                CreateTokenEffect.creature("Elephant", 3, 3, CardColor.GREEN, CardSubtype.ELEPHANT);
         addTrigger(Triggers.enters(ObjectRelation.THIS), elephant);
         addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(new SourceIsSaddled()), elephant);
 

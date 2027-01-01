@@ -14,7 +14,7 @@ public record CreateTokenBlockingCombatOpponentEffect(CreateTokenEffect token)
 
     @Override
     public CardType tokenType() {
-        return token.primaryType();
+        return token.profile().type();
     }
 
     @Override

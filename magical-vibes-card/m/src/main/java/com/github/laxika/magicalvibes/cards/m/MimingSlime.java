@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongControlled;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GTC", collectorNumber = "126")
 @CardRegistration(set = "GK2", collectorNumber = "113")
@@ -18,13 +16,8 @@ public class MimingSlime extends Card {
 
     public MimingSlime() {
         // Create an X/X green Ooze creature token, where X is the greatest power among creatures you control.
-        addSpellEffect(new CreateTokenEffect(
-                "Ooze",
-                new GreatestPowerAmongControlled(),
-                new GreatestPowerAmongControlled(),
-                CardColor.GREEN,
-                List.of(CardSubtype.OOZE),
-                Set.of(),
-                Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Ooze", new GreatestPowerAmongControlled(), CardColor.GREEN,
+                        CardSubtype.OOZE));
     }
 }

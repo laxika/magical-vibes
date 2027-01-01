@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "104")
 public class TheMistyMountainsCold extends Card {
@@ -29,9 +27,9 @@ public class TheMistyMountainsCold extends Card {
                 new ConditionalEffect(
                         Conditions.controlsAtLeast(4, new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
                         SequenceEffect.of(new SacrificeSelfEffect(),
-                                new ConditionalEffect(HappenedThisWay.sacrificed(), new CreateTokenEffect(
-                                "Dragon", 6, 6, CardColor.RED,
-                                List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of())))));
+                                new ConditionalEffect(HappenedThisWay.sacrificed(),
+                                        CreateTokenEffect.creature("Dragon", 6, 6, CardColor.RED, CardSubtype.DRAGON)
+                                                .withKeywords(Keyword.FLYING)))));
         addTrigger(Triggers.chapter(1), treasureThenDragon);
         addTrigger(Triggers.chapter(2), treasureThenDragon);
         addTrigger(Triggers.chapter(3), treasureThenDragon);

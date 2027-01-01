@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.r.RabbitBattery;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.a.AvianChangeling;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -249,5 +251,25 @@ class DinoDNATest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
                 .satisfies(token -> assertThat(token.getCard().isToken()).isTrue());
         assertThat(gd.findExiledCard(creature.getId())).isNotNull();
+    }
+
+    @Test
+    @CardUsed({RabbitBattery.class})
+    @DisplayName("The copy is a creature and nothing else, so it loses the subtypes of the card types it lost")
+    void copyLosesTheSubtypesOfLostCardTypes() {
+        Permanent dna = harness.addToBattlefieldAndReturn(player1, new DinoDNA());
+        RabbitBattery creature = new RabbitBattery();
+        gd.addToExile(player1.getId(), creature, dna.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        harness.activateAbility(player1, 0, 1, null, creature.getId(), Zone.EXILE);
+        harness.passBothPriorities();
+
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(candidate -> candidate.getCard().isToken())
+                .findFirst()
+                .orElseThrow();
+        assertThat(gqs.isArtifact(gd, token)).isFalse();
+        assertThat(token.getCard().getSubtypes()).containsExactly(CardSubtype.DINOSAUR);
     }
 }

@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "EMN", collectorNumber = "80")
@@ -29,7 +27,8 @@ public class WharfInfiltrator extends Card {
 
         addTrigger(Triggers.youDiscardCard()
                 .withFilter(new CardTypePredicate(CardType.CREATURE)),
-                UnlessPaysEffect.youMayPay("{2}", new CreateTokenEffect("Eldrazi Horror", 3, 2, null,
-                                List.of(CardSubtype.ELDRAZI, CardSubtype.HORROR), Set.of(), Set.of())).withPrompt("Pay {2} to create a 3/2 colorless Eldrazi Horror creature token?"));
+                UnlessPaysEffect.youMayPay("{2}",
+                        CreateTokenEffect.colorlessCreature("Eldrazi Horror", 3, 2,
+                                CardSubtype.ELDRAZI, CardSubtype.HORROR)).withPrompt("Pay {2} to create a 3/2 colorless Eldrazi Horror creature token?"));
     }
 }

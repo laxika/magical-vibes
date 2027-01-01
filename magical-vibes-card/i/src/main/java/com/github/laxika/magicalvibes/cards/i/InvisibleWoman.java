@@ -22,8 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "1")
 public class InvisibleWoman extends Card {
@@ -32,8 +30,8 @@ public class InvisibleWoman extends Card {
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.castSpellThisTurn(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)))),
-                new CreateTokenEffect("Wall", 0, 3, null, List.of(CardSubtype.WALL),
-                        Set.of(Keyword.DEFENDER, Keyword.REACH), Set.of()));
+                CreateTokenEffect.colorlessCreature("Wall", 0, 3, CardSubtype.WALL)
+                        .withKeywords(Keyword.DEFENDER, Keyword.REACH));
 
         PermanentCount creaturesYouControl = new PermanentCount(
                 new PermanentIsCreaturePredicate(), CountScope.CONTROLLER);

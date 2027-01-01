@@ -15,23 +15,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "61")
 public class SleepWithTheFishes extends Card {
 
     public SleepWithTheFishes() {
-        CreateTokenEffect fish = new CreateTokenEffect(
-                1,
-                "Fish",
-                1,
-                1,
-                CardColor.BLUE,
-                List.of(CardSubtype.FISH),
-                Set.of(),
-                Set.of(),
-                List.of(StaticAbility.of(new CantBeBlockedEffect()))
-        );
+        CreateTokenEffect fish = CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH)
+                .withAbilities(List.of(StaticAbility.of(new CantBeBlockedEffect())));
 
         target(TargetFilters.creature())
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),

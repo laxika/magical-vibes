@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffe
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "161")
 public class SnarlSong extends Card {
@@ -21,9 +20,9 @@ public class SnarlSong extends Card {
         // counters on each of them, where X is the number of colors spent to cast this spell.
         // Both Fractals are created by one instruction, so they are a single token-creation event.
         addSpellEffect(new CreateXTokenWithXCountersEffect(
-                new CreateTokenEffect(2, "Fractal", 0, 0,
-                        CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
-                        List.of(CardSubtype.FRACTAL)),
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL)
+                        .withAmount(2),
                 new XValue(), CounterType.PLUS_ONE_PLUS_ONE));
         addSpellEffect(new GainLifeEffect(new XValue()));
     }

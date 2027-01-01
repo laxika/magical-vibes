@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndOfCombatEffect;
@@ -22,8 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "AFC", collectorNumber = "18")
 public class PhantomSteed extends Card {
@@ -40,13 +38,8 @@ public class PhantomSteed extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new ExileTargetPermanentUntilSourceLeavesEffect());
 
-        CreateTokenCopyOfTargetPermanentEffect tokenCopy = new CreateTokenCopyOfTargetPermanentEffect(
-                List.of(CardSubtype.ILLUSION), Set.of(), null, null, Map.of(),
-                false, false, false, true,
-                false, false, null, Set.of(),
-                false,
-                List.of(),
-                List.of(), false, false, new Fixed(1), false, Set.of(), false);
+        CreateTokenCopyOfTargetPermanentEffect tokenCopy = CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                .except(CopyExceptions.withSubtypes(CardSubtype.ILLUSION)).tappedAndAttacking();
         addTrigger(Triggers.attacks(),
                 ChooseCardEffect.oneOf(Subjects.exiledWithSource(),
                         "a card exiled with Phantom Steed to copy"),

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
@@ -33,7 +34,8 @@ public class InchbladeCompanion extends Card {
                 Duration.WHILE_ATTACHED));
         addTrigger(Triggers.becomesAttachedToCreature(),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().without(Set.of(CreateTokenCopyOfTargetPermanentEffect.class), Set.of()));
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                        .except(CopyExceptions.without(Set.of(CreateTokenCopyOfTargetPermanentEffect.class), Set.of())));
 
         var reconfigureTarget = TargetPredicates.permanents(new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),

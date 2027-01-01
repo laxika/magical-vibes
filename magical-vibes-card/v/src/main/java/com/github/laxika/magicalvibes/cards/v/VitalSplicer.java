@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NPH", collectorNumber = "126")
 @CardRegistration(set = "MM3", collectorNumber = "145")
@@ -21,9 +20,9 @@ public class VitalSplicer extends Card {
 
     public VitalSplicer() {
         // When Vital Splicer enters the battlefield, create a 3/3 colorless Phyrexian Golem artifact creature token.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                "Phyrexian Golem", 3, 3, null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOLEM), Set.of(), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Phyrexian Golem", 3, 3, CardSubtype.PHYREXIAN, CardSubtype.GOLEM)
+                        .withTypes(CardType.ARTIFACT));
 
         // {1}: Regenerate target Golem you control.
         addActivatedAbility(new ActivatedAbility(

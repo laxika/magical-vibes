@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Garruk, the Veil-Cursed — back face of Garruk Relentless.
@@ -34,9 +33,8 @@ public class GarrukTheVeilCursed extends Card {
         // +1: Create a 1/1 black Wolf creature token with deathtouch.
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect("Wolf", 1, 1,
-                        CardColor.BLACK, List.of(CardSubtype.WOLF),
-                        Set.of(Keyword.DEATHTOUCH), Set.of())),
+                List.of(CreateTokenEffect.creature("Wolf", 1, 1, CardColor.BLACK, CardSubtype.WOLF)
+                        .withKeywords(Keyword.DEATHTOUCH)),
                 "+1: Create a 1/1 black Wolf creature token with deathtouch."
         ));
 

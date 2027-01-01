@@ -25,9 +25,10 @@ public class Vault12TheNecropolis extends Card {
     public Vault12TheNecropolis() {
         addTrigger(Triggers.chapter(1), new GiveRadCountersEffect(3, Subjects.eachPlayer()));
 
-        addTrigger(Triggers.chapter(2), new CreateTokenEffect(
-                new TotalRadCountersAmongPlayers(), "Zombie Mutant", 2, 2, CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE, CardSubtype.MUTANT), Set.of(), Set.of()));
+        addTrigger(Triggers.chapter(2),
+                CreateTokenEffect.creature("Zombie Mutant", 2, 2, CardColor.BLACK,
+                        CardSubtype.ZOMBIE, CardSubtype.MUTANT)
+                        .withAmount(new TotalRadCountersAmongPlayers()));
 
         addTrigger(Triggers.chapter(3), PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 2, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPr
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "128")
 public class FishingPole extends Card {
@@ -43,8 +42,7 @@ public class FishingPole extends Card {
                         Conditions.countersOnSourceAtLeast(1, CounterType.BAIT),
                         SequenceEffect.of(
                                 RemoveCountersEffect.fromSelf(CounterType.BAIT, 1),
-                                new CreateTokenEffect("Fish", 1, 1, CardColor.BLUE,
-                                        List.of(CardSubtype.FISH), Set.of(), Set.of())
+                                CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH)
                         )));
 
         addActivatedAbility(new EquipActivatedAbility("{2}"));

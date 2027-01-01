@@ -26,10 +26,9 @@ public class EmeriasCall extends Card {
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption("Emeria's Call", List.of(
-                        new CreateTokenEffect(
-                                2, "Angel Warrior", 4, 4, CardColor.WHITE,
-                                List.of(CardSubtype.ANGEL, CardSubtype.WARRIOR),
-                                Set.of(Keyword.FLYING), Set.of()),
+                        CreateTokenEffect.creature("Angel Warrior", 4, 4, CardColor.WHITE,
+                                CardSubtype.ANGEL, CardSubtype.WARRIOR)
+                                .withAmount(2).withKeywords(Keyword.FLYING),
                         new GrantKeywordEffect(
                                 Set.of(Keyword.INDESTRUCTIBLE),
                                 Subjects.otherCreaturesYouControl(),

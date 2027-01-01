@@ -12,17 +12,14 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "208")
 public class MalcatorPurityOverseer extends Card {
 
     public MalcatorPurityOverseer() {
-        CreateTokenEffect golem = new CreateTokenEffect(
-                "Phyrexian Golem", 3, 3, null,
-                List.of(CardSubtype.PHYREXIAN, CardSubtype.GOLEM), Set.of(),
-                Set.of(CardType.ARTIFACT));
+        CreateTokenEffect golem =
+                CreateTokenEffect.colorlessCreature("Phyrexian Golem", 3, 3, CardSubtype.PHYREXIAN, CardSubtype.GOLEM)
+                        .withTypes(CardType.ARTIFACT);
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), golem);
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

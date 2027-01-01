@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOI", collectorNumber = "112")
 @CardRegistration(set = "SIR", collectorNumber = "112")
@@ -26,8 +25,7 @@ public class GhoulcallersAccomplice extends Card {
                 "{3}{B}",
                 List.of(
                         new ExileSelfFromGraveyardCost(),
-                        new CreateTokenEffect(1, "Zombie", 2, 2,
-                                CardColor.BLACK, List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
                 ),
                 "{3}{B}, Exile this card from your graveyard: Create a 2/2 black Zombie creature token. "
                         + "Activate only as a sorcery.",

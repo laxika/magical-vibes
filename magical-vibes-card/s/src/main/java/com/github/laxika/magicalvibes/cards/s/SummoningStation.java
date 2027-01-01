@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "5DN", collectorNumber = "158")
 public class SummoningStation extends Card {
@@ -21,8 +20,7 @@ public class SummoningStation extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new CreateTokenEffect("Pincher", 2, 2, null,
-                        List.of(CardSubtype.PINCHER), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.colorlessCreature("Pincher", 2, 2, CardSubtype.PINCHER)),
                 "{T}: Create a 2/2 colorless Pincher creature token."
         ));
 

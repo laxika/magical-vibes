@@ -7,15 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "130")
 public class MadRatter extends Card {
 
     public MadRatter() {
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new CreateTokenEffect(2, "Rat", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.RAT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT).withAmount(2));
     }
 }

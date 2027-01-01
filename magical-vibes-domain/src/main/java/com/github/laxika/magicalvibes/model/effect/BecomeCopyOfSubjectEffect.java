@@ -60,6 +60,7 @@ public record BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject perma
         Objects.requireNonNull(duration, "duration");
         Objects.requireNonNull(copier, "copier");
         Objects.requireNonNull(exceptions, "exceptions");
+        exceptions.requireNoneForTokensOnly();
         if (card == null && permanent == null) {
             throw new IllegalArgumentException("A card or a permanent is copied");
         }

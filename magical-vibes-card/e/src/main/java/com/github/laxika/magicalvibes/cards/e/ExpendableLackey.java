@@ -13,23 +13,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "43")
 public class ExpendableLackey extends Card {
 
     public ExpendableLackey() {
-        CreateTokenEffect fish = new CreateTokenEffect(
-                1,
-                "Fish",
-                1,
-                1,
-                CardColor.BLUE,
-                List.of(CardSubtype.FISH),
-                Set.of(),
-                Set.of(),
-                List.of(StaticAbility.of(new CantBeBlockedEffect()))
-        );
+        CreateTokenEffect fish = CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH)
+                .withAbilities(List.of(StaticAbility.of(new CantBeBlockedEffect())));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

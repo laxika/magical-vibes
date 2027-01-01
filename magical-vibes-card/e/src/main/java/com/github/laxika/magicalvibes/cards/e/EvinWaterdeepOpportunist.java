@@ -27,7 +27,7 @@ public class EvinWaterdeepOpportunist extends Card {
         addStaticEffect(BoostEffect.self(new Scaled(treasures, 2), new Fixed(0)));
         addTrigger(Triggers.sacrificed(Triggers.CREATURE, ObjectRelation.ANY),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                CreateTokenEffect.ofTreasureToken(1, true));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                 UnlessPaysEffect.counterUnlessSacrifices(new PermanentIsCreaturePredicate(), "creature"));
     }

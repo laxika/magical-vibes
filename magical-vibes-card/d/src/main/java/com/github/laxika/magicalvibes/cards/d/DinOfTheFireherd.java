@@ -26,9 +26,9 @@ public class DinOfTheFireherd extends Card {
     public DinOfTheFireherd() {
         // Create a 5/5 black and red Elemental creature token. Resolved first, so the token counts
         // itself toward both the black- and red-creature counts below.
-        addSpellEffect(new CreateTokenEffect(
-                "Elemental", 5, 5, CardColor.BLACK,
-                Set.of(CardColor.BLACK, CardColor.RED), List.of(CardSubtype.ELEMENTAL)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elemental", 5, 5, List.of(CardColor.BLACK, CardColor.RED),
+                        CardSubtype.ELEMENTAL));
 
         // Target opponent sacrifices a creature of their choice for each black creature you control,
         // then sacrifices a land of their choice for each red creature you control. Both counts are

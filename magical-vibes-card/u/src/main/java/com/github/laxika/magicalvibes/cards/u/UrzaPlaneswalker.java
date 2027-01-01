@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "BRO", collectorNumber = "238b")
@@ -58,11 +57,8 @@ public class UrzaPlaneswalker extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new CreateTokenEffect(
-                        CardType.CREATURE, 2, "Soldier", 1, 1, null, Set.of(),
-                        List.of(CardSubtype.SOLDIER), Set.of(), Set.of(CardType.ARTIFACT),
-                        false, false, List.of(), List.of(), false, false, false, 0, Set.of()
-                )),
+                List.of(CreateTokenEffect.colorlessCreature("Soldier", 1, 1, CardSubtype.SOLDIER).withAmount(2)
+                        .withTypes(CardType.ARTIFACT)),
                 "0: Create two 1/1 colorless Soldier artifact creature tokens."
         ));
 

@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "37")
 @CardRegistration(set = "DSC", collectorNumber = "64")
@@ -26,8 +24,7 @@ public class ConvertToSlime extends Card {
         addSpellEffect(DestroyTargetPermanentEffect.eachTarget());
         addSpellEffect(new ConditionalEffect(
                         Conditions.delirium(),
-                        new CreateTokenEffect("Ooze", AmountThisWay.destroyedManaValue(),
-                                AmountThisWay.destroyedManaValue(), CardColor.GREEN,
-                                List.of(CardSubtype.OOZE), Set.of(), Set.of())));
+                        CreateTokenEffect.creature("Ooze", AmountThisWay.destroyedManaValue(), CardColor.GREEN,
+                                CardSubtype.OOZE)));
     }
 }

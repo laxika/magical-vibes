@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLC", collectorNumber = "32")
 @CardRegistration(set = "BLC", collectorNumber = "65")
@@ -40,9 +39,7 @@ public class RootcastApprenticeship extends Card {
         var nontokenArtifact = new PermanentAllOfPredicate(List.of(
                 new PermanentIsArtifactPredicate(),
                 new PermanentNotPredicate(new PermanentIsTokenPredicate())));
-        var squirrel = new CreateTokenEffect(
-                1, "Squirrel", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SQUIRREL), Set.of(), Set.of());
+        var squirrel = CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL);
 
         addSpellEffect(ChooseOneEffect.withRepeatedModes(List.of(
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
@@ -51,7 +48,7 @@ public class RootcastApprenticeship extends Card {
                         TargetFilters.creature()),
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
                         "Create a token that's a copy of target token you control",
-                        CreateTokenCopyOfTargetPermanentEffect::new,
+                        CreateTokenCopyOfTargetPermanentEffect::ofTarget,
                         tokenYouControl),
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
                         "Target player creates a 1/1 green Squirrel creature token",

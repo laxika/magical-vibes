@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "63")
 public class TheirNumberIsLegion extends Card {
@@ -23,11 +21,10 @@ public class TheirNumberIsLegion extends Card {
     public TheirNumberIsLegion() {
         addCastingOption(new GraveyardCast());
 
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE, new XValue(), "Necron Warrior", 2, 2,
-                CardColor.BLACK, null,
-                List.of(CardSubtype.NECRON, CardSubtype.WARRIOR), Set.of(), Set.of(CardType.ARTIFACT),
-                false, true, List.of(), List.of(), false, false, false, 0, Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Necron Warrior", 2, 2, CardColor.BLACK,
+                        CardSubtype.NECRON, CardSubtype.WARRIOR)
+                        .withAmount(new XValue()).withTypes(CardType.ARTIFACT).tapped());
         addSpellEffect(new GainLifeEffect(new PermanentCount(
                 new PermanentIsArtifactPredicate(), CountScope.CONTROLLER)));
         addSpellEffect(new ExileSpellEffect());

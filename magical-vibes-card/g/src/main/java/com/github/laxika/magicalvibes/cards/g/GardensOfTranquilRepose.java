@@ -17,8 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "583")
 public class GardensOfTranquilRepose extends Card {
@@ -28,9 +26,8 @@ public class GardensOfTranquilRepose extends Card {
                 new ExileTriggeringCreatureAndTrackWithSourceEffect(),
                 new ScryEffect(1, Subjects.controllerOf(Subjects.triggering()))));
 
-        addTrigger(Triggers.chaosEnsues(), new CreateTokenEffect(
-                new Sum(new Fixed(1), new CardsExiledWithSource()),
-                "Dalek", 3, 3, CardColor.BLACK,
-                List.of(CardSubtype.DALEK), Set.of(Keyword.MENACE), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.chaosEnsues(), CreateTokenEffect.creature("Dalek", 3, 3, CardColor.BLACK, CardSubtype.DALEK)
+                .withAmount(new Sum(new Fixed(1), new CardsExiledWithSource())).withTypes(CardType.ARTIFACT)
+                .withKeywords(Keyword.MENACE));
     }
 }

@@ -97,7 +97,7 @@ class ParleyEffectHandlerTest {
     void createsTokenRewardForNonlands() {
         gameData.playerDecks.get(player1Id).add(createCard("Grizzly Bears", CardType.CREATURE));
         gameData.playerDecks.get(player2Id).add(createCard("Llanowar Elves", CardType.CREATURE));
-        CreateTokenEffect token = CreateTokenEffect.ofTappedTreasureToken(1);
+        CreateTokenEffect token = CreateTokenEffect.ofTreasureToken(1).tapped();
         ParleyEffect effect = new ParleyEffect(token);
         StackEntry entry = createEntry(createCard("Cutthroat Negotiator", CardType.CREATURE), effect);
 

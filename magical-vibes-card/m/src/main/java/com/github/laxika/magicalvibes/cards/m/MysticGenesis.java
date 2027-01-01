@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GTC", collectorNumber = "180")
 @CardRegistration(set = "MM3", collectorNumber = "174")
@@ -20,13 +18,7 @@ public class MysticGenesis extends Card {
         // mana value. Countering records the spell's mana value on the resolving entry, so the token
         // is still created at that size after the spell has left the stack (even if it was uncounterable).
         addSpellEffect(new CounterSpellEffect());
-        addSpellEffect(new CreateTokenEffect(
-                "Ooze",
-                new TargetSpellManaValue(),
-                new TargetSpellManaValue(),
-                CardColor.GREEN,
-                List.of(CardSubtype.OOZE),
-                Set.of(),
-                Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Ooze", new TargetSpellManaValue(), CardColor.GREEN, CardSubtype.OOZE));
     }
 }

@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "121")
 @CardRegistration(set = "CMM", collectorNumber = "496")
@@ -33,8 +32,8 @@ public class StitcherGeralf extends Card {
                                         Subjects.cardsThisWay(StepKind.MILL, new CardTypePredicate(CardType.CREATURE))),
                                 2, "up to two creature cards put into graveyards this way"),
                         ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
-                        new CreateTokenEffect("Zombie", AmountThisWay.exiledPower(), AmountThisWay.exiledPower(),
-                                CardColor.BLUE, List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Zombie", AmountThisWay.exiledPower(), CardColor.BLUE,
+                                CardSubtype.ZOMBIE)),
                 "{2}{U}, {T}: Each player mills three cards. Exile up to two creature cards put into "
                         + "graveyards this way. Create an X/X blue Zombie creature token, where X is "
                         + "the total power of the cards exiled this way."

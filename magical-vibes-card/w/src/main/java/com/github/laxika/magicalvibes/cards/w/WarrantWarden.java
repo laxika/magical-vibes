@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "230")
 @CardRegistration(set = "RVR", collectorNumber = "240")
@@ -36,11 +35,9 @@ public class WarrantWarden extends Card {
                 "Target must be an attacking or blocking creature."
         );
         CardEffect warrant = new PutTargetOnTopOfLibraryEffect();
-        CardEffect warden = new CreateTokenEffect(
-                1, "Sphinx", 4, 4, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLUE),
-                List.of(CardSubtype.SPHINX),
-                Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of());
+        CardEffect warden =
+                CreateTokenEffect.creature("Sphinx", 4, 4, List.of(CardColor.WHITE, CardColor.BLUE), CardSubtype.SPHINX)
+                        .withKeywords(Keyword.FLYING, Keyword.VIGILANCE);
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

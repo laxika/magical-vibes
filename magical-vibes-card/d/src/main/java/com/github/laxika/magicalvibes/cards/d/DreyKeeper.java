@@ -21,9 +21,8 @@ import java.util.Set;
 public class DreyKeeper extends Card {
 
     public DreyKeeper() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Squirrel", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL).withAmount(2));
 
         PermanentHasSubtypePredicate squirrels = new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL);
         addActivatedAbility(new ActivatedAbility(

@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C20", collectorNumber = "8")
 public class JirinaKudro extends Card {
@@ -24,9 +23,10 @@ public class JirinaKudro extends Card {
     public JirinaKudro() {
         // When Jirina Kudro enters, create a 1/1 white Human Soldier creature token for each time
         // you've cast a commander from the command zone this game.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new CommanderCastsFromCommandZoneThisGame(), "Human Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER)
+                        .withAmount(new CommanderCastsFromCommandZoneThisGame()));
 
         // Other Humans you control get +2/+0.
         addStaticEffect(new StaticBoostEffect(2, 0, Subjects.creaturesYouControl(),

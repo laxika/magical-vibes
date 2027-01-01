@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLA", collectorNumber = "129")
 public class CrescentIslandTemple extends Card {
@@ -34,13 +33,11 @@ public class CrescentIslandTemple extends Card {
     }
 
     private static CreateTokenEffect monkToken() {
-        return new CreateTokenEffect(1, "Monk", 1, 1, CardColor.RED, List.of(CardSubtype.MONK),
-                Set.of(Keyword.PROWESS), Set.of());
+        return CreateTokenEffect.creature("Monk", 1, 1, CardColor.RED, CardSubtype.MONK).withKeywords(Keyword.PROWESS);
     }
 
     private static CreateTokenEffect monkToken(CardType primaryType, PermanentCount amount) {
-        return new CreateTokenEffect(primaryType, amount, "Monk", 1, 1, CardColor.RED, null,
-                List.of(CardSubtype.MONK), Set.of(Keyword.PROWESS), Set.of(), false, false, List.of(), List.of(),
-                false, false, false, 0, Set.of());
+        return CreateTokenEffect.noncreature(primaryType, "Monk", List.of(CardColor.RED), CardSubtype.MONK)
+                .withAmount(amount).withPowerToughness(1, 1).withKeywords(Keyword.PROWESS);
     }
 }

@@ -10,16 +10,15 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "214")
 public class GiltLeafAmbush extends Card {
 
     public GiltLeafAmbush() {
         // Create two 1/1 green Elf Warrior creature tokens.
-        addSpellEffect(new CreateTokenEffect(2, "Elf Warrior", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Elf Warrior", 1, 1, CardColor.GREEN, CardSubtype.ELF, CardSubtype.WARRIOR)
+                        .withAmount(2));
 
         // Clash with an opponent. If you win, those creatures gain deathtouch until end of turn.
         addSpellEffect(new ClashEffect(

@@ -29,9 +29,8 @@ public class VioletPall extends Card {
                 "Target must be a nonblack creature"))
                 .addSpellEffect(new DestroyTargetPermanentEffect());
 
-        addSpellEffect(new CreateTokenEffect(
-                "Faerie Rogue", 1, 1, CardColor.BLACK,
-                List.of(CardSubtype.FAERIE, CardSubtype.ROGUE),
-                Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Faerie Rogue", 1, 1, CardColor.BLACK, CardSubtype.FAERIE, CardSubtype.ROGUE)
+                        .withKeywords(Keyword.FLYING));
     }
 }

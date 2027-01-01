@@ -33,8 +33,8 @@ public class WaystonesGuidance extends Card {
                 new GrantTriggeredAbilityToCastSpellEffect(
                         new TriggeredAbility(Triggers.attacks(),
                         SequenceEffect.of(
-                                new CreateTokenEffect(1, "Warrior", 1, 1, CardColor.RED,
-                                        List.of(CardSubtype.WARRIOR), true),
+                                CreateTokenEffect.creature("Warrior", 1, 1, CardColor.RED, CardSubtype.WARRIOR)
+                                        .tappedAndAttacking(),
                                 new SacrificeCreatedPermanentsAtEndStepEffect()))));
     }
 }

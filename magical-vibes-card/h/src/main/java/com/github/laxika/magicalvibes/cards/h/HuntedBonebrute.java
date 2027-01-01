@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MKM", collectorNumber = "87")
 @CardRegistration(set = "MKM", collectorNumber = "400")
@@ -24,8 +22,9 @@ public class HuntedBonebrute extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(2, "Dog", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.DOG), Set.of(), Set.of()).forController(Subjects.targetPlayer()));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Dog", 1, 1, CardColor.WHITE, CardSubtype.DOG).withAmount(2)
+                        .forController(Subjects.targetPlayer()));
         addTrigger(Triggers.dies(ObjectRelation.THIS), new LoseLifeEffect(3, Subjects.eachOpponent()));
         addMorph("{1}{B}");
     }

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "392")
 @CardRegistration(set = "CMM", collectorNumber = "607")
@@ -41,9 +40,7 @@ public class IdolOfOblivion extends Card {
                 "{8}",
                 List.of(
                         new SacrificeSelfCost(),
-                        new CreateTokenEffect(
-                                "Eldrazi", 10, 10, null,
-                                List.of(CardSubtype.ELDRAZI), Set.of(), Set.of())),
+                        CreateTokenEffect.colorlessCreature("Eldrazi", 10, 10, CardSubtype.ELDRAZI)),
                 "{8}, {T}, Sacrifice this artifact: Create a 10/10 colorless Eldrazi creature token."));
     }
 }

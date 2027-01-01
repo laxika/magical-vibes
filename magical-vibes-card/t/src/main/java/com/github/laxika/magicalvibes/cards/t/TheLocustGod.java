@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOU", collectorNumber = "139")
 @CardRegistration(set = "AKR", collectorNumber = "243")
@@ -31,12 +30,9 @@ public class TheLocustGod extends Card {
         // Flying — loaded from Scryfall
 
         // Whenever you draw a card, create a 1/1 blue and red Insect creature token with flying and haste.
-        addTrigger(Triggers.youDrawCard(), new CreateTokenEffect(
-                1, "Insect", 1, 1, CardColor.BLUE,
-                Set.of(CardColor.BLUE, CardColor.RED),
-                List.of(CardSubtype.INSECT),
-                Set.of(Keyword.FLYING, Keyword.HASTE),
-                Set.of()));
+        addTrigger(Triggers.youDrawCard(),
+                CreateTokenEffect.creature("Insect", 1, 1, List.of(CardColor.BLUE, CardColor.RED), CardSubtype.INSECT)
+                        .withKeywords(Keyword.FLYING, Keyword.HASTE));
 
         // {2}{U}{R}: Draw a card, then discard a card.
         addActivatedAbility(new ActivatedAbility(

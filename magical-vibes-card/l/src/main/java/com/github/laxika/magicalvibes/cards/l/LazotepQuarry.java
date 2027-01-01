@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -23,8 +24,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "M3C", collectorNumber = "79")
 @CardRegistration(set = "M3C", collectorNumber = "131")
@@ -56,10 +55,9 @@ public class LazotepQuarry extends Card {
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardManaValueEqualsXPredicate())), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                                        new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), 4, 4,
-                                                Map.of(), false, false, false, false, false, false, CardColor.BLACK,
-                                                Set.of()))
-                                .withCreatureTypesInstead(List.of(CardSubtype.ZOMBIE))
+                                        CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                                                .except(CopyExceptions.withBasePowerToughness(4, 4)
+                                                .alsoOfCreatureTypes(CardSubtype.ZOMBIE).alsoOfColor(CardColor.BLACK)))
                 ),
                 "{X}{2}, {T}, Sacrifice a Desert: Exile target creature card with mana value X from your graveyard. "
                         + "Create a token that's a copy of it, except it's a 4/4 black Zombie. Activate only as a sorcery.",

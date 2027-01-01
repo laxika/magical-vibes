@@ -15,16 +15,15 @@ import com.github.laxika.magicalvibes.model.condition.CastFromZone;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "68")
 public class RetrieveTheEsper extends Card {
 
     public RetrieveTheEsper() {
-        addSpellEffect(new CreateTokenEffect(
-                "Robot Warrior", 3, 3, CardColor.BLUE,
-                List.of(CardSubtype.ROBOT, CardSubtype.WARRIOR), Set.of(), Set.of(CardType.ARTIFACT)));
+        addSpellEffect(
+                CreateTokenEffect.creature("Robot Warrior", 3, 3, CardColor.BLUE,
+                        CardSubtype.ROBOT, CardSubtype.WARRIOR)
+                        .withTypes(CardType.ARTIFACT));
         addSpellEffect(new ConditionalEffect(new CastFromZone(Zone.GRAVEYARD),
                 new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2))));
         addCastingOption(new FlashbackCast("{5}{U}"));

@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.CardType;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DSC", collectorNumber = "34")
 @CardRegistration(set = "DSC", collectorNumber = "61")
@@ -22,14 +20,9 @@ public class FormlessGenesis extends Card {
     public FormlessGenesis() {
         CardsInGraveyard landCardsInGraveyard = new CardsInGraveyard(
                 new CardTypePredicate(CardType.LAND), CountScope.CONTROLLER);
-        addSpellEffect(new CreateTokenEffect(
-                "Shapeshifter",
-                landCardsInGraveyard,
-                landCardsInGraveyard,
-                null,
-                List.of(CardSubtype.SHAPESHIFTER),
-                Set.of(Keyword.CHANGELING, Keyword.DEATHTOUCH),
-                Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.colorlessCreature("Shapeshifter", landCardsInGraveyard, CardSubtype.SHAPESHIFTER)
+                        .withKeywords(Keyword.CHANGELING, Keyword.DEATHTOUCH));
 
         addCastingOption(new Retrace());
     }

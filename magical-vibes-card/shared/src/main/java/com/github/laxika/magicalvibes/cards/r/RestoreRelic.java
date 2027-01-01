@@ -21,6 +21,6 @@ public class RestoreRelic extends Card {
                 new CardTypePredicate(CardType.ARTIFACT),
                 new CardTypePredicate(CardType.CREATURE))), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
         addSpellEffect(CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                new CreateTokenCopyOfTargetPermanentEffect()));
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget()));
     }
 }

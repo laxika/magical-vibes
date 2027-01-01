@@ -33,7 +33,7 @@ public class CreateTokenCardsInGraveyardEffectHandler implements NormalEffectHan
         String sourceSetCode = entry.getCard() == null ? null : entry.getCard().getSetCode();
         for (int i = 0; i < create.amount(); i++) {
             Card tokenCard = TokenCardFactory.create(
-                    create.tokenTemplate(),
+                    create.tokenTemplate().profile(),
                     create.tokenTemplate().tokenPower(),
                     create.tokenTemplate().tokenToughness(),
                     sourceSetCode);

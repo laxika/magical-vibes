@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
@@ -12,19 +11,19 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "YDFT", collectorNumber = "28")
 public class WishGoodLuck extends Card {
 
     public WishGoodLuck() {
         addSpellEffect(foodToken());
-        addSpellEffect(CreateTokenEffect.ofTappedTreasureToken(1));
+        addSpellEffect(CreateTokenEffect.ofTreasureToken(1).tapped());
         addSpellEffect(vehicleToken());
     }
 
     private static CreateTokenEffect foodToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",
@@ -34,31 +33,12 @@ public class WishGoodLuck extends Card {
     }
 
     private static CreateTokenEffect vehicleToken() {
-        return new CreateTokenEffect(
-                CardType.ARTIFACT,
-                1,
-                "Vehicle",
-                3,
-                2,
-                null,
-                null,
-                List.of(CardSubtype.VEHICLE),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(),
-                List.of(new ActivatedAbility(
+        return CreateTokenEffect.artifact("Vehicle", CardSubtype.VEHICLE).withPowerToughness(3, 2)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         false,
                         null,
                         List.of(new CrewCost(1), AnimatePermanentsEffect.crew()),
                         "Crew 1"
-                )),
-                false,
-                false,
-                false,
-                0,
-                Set.of()
-        );
+                )));
     }
 }

@@ -19,8 +19,8 @@ public class Gild extends Card {
     public Gild() {
         target(TargetFilters.creature())
                 .addSpellEffect(new ExileTargetPermanentEffect())
-                .addSpellEffect(CreateTokenEffect.ofArtifactToken(
-                        1, "Gold", List.of(CardSubtype.GOLD), List.of(new ActivatedAbility(
+                .addSpellEffect(CreateTokenEffect.artifact("Gold", CardSubtype.GOLD)
+                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                 false, null,
                                 List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
                                 "Sacrifice this token: Add one mana of any color."

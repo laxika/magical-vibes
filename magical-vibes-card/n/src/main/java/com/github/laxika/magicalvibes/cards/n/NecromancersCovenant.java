@@ -22,8 +22,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ARB", collectorNumber = "82")
 @CardRegistration(set = "C15", collectorNumber = "229")
@@ -39,8 +37,8 @@ public class NecromancersCovenant extends Card {
                 SequenceEffect.of(
                         new ExileCardsEffect(0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING,
                                 new CardTypePredicate(CardType.CREATURE)),
-                        new CreateTokenEffect(new AmountThisWay(StepKind.EXILE), "Zombie", 2, 2, CardColor.BLACK,
-                                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())));
+                        CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                                .withAmount(new AmountThisWay(StepKind.EXILE))));
 
         // Zombies you control have lifelink.
         addStaticEffect(new GrantKeywordEffect(Keyword.LIFELINK, Subjects.permanentsYouControl(),

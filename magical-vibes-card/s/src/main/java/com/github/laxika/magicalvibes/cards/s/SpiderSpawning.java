@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ISD", collectorNumber = "203")
 @CardRegistration(set = "INR", collectorNumber = "216")
@@ -28,11 +26,9 @@ public class SpiderSpawning extends Card {
 
     public SpiderSpawning() {
         // Create a 1/2 green Spider creature token with reach for each creature card in your graveyard.
-        addSpellEffect(new CreateTokenEffect(
-                new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER),
-                "Spider", 1, 2, CardColor.GREEN, List.of(CardSubtype.SPIDER),
-                Set.of(Keyword.REACH), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Spider", 1, 2, CardColor.GREEN, CardSubtype.SPIDER)
+                .withAmount(new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER))
+                .withKeywords(Keyword.REACH));
         addCastingOption(new FlashbackCast("{6}{B}"));
     }
 }

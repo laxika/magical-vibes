@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BFZ", collectorNumber = "44")
 @CardRegistration(set = "ZNC", collectorNumber = "20")
@@ -23,8 +22,8 @@ public class RetreatToEmeria extends Card {
                 new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                         new ChooseOneEffect.ChooseOneOption(
                                 "Create a 1/1 white Kor Ally creature token.",
-                                new CreateTokenEffect("Kor Ally", 1, 1, CardColor.WHITE,
-                                        List.of(CardSubtype.KOR, CardSubtype.ALLY), Set.of(), Set.of())),
+                                CreateTokenEffect.creature("Kor Ally", 1, 1, CardColor.WHITE,
+                                        CardSubtype.KOR, CardSubtype.ALLY)),
                         new ChooseOneEffect.ChooseOneOption(
                                 "Creatures you control get +1/+1 until end of turn.",
                                 BoostEffect.creaturesYouControl(1, 1))

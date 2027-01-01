@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedCreateTokenEff
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VIS", collectorNumber = "108")
 @CardRegistration(set = "MMQ", collectorNumber = "249")
@@ -25,8 +24,8 @@ public class GiantCaterpillar extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         new RegisterDelayedCreateTokenEffect(
-                                new CreateTokenEffect("Butterfly", 1, 1, CardColor.GREEN,
-                                        List.of(CardSubtype.INSECT), Set.of(Keyword.FLYING), Set.of()))
+                                CreateTokenEffect.creature("Butterfly", 1, 1, CardColor.GREEN, CardSubtype.INSECT)
+                                        .withKeywords(Keyword.FLYING))
                 ),
                 "{G}, Sacrifice this creature: Create a 1/1 green Insect creature token with flying "
                         + "named Butterfly at the beginning of the next end step."

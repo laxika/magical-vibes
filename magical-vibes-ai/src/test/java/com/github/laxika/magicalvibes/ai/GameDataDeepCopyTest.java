@@ -2121,8 +2121,7 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsTokensWaitingToEnter() {
         UUID playerId = UUID.randomUUID();
         Permanent token = new Permanent(new GrizzlyBears());
-        CreateTokenEffect blueprint = new CreateTokenEffect("Bear", 2, 2, CardColor.GREEN,
-                List.of(CardSubtype.BEAR), Set.of(), Set.of());
+        CreateTokenEffect blueprint = CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR);
         PendingTokenEntry waiting = PendingTokenEntry.of(new TokenCreationEvent(playerId, 1, Set.of(), blueprint, 2, 2,
                 "LEA", List.of(), true), List.of(new BattlefieldEntryRequest(playerId, token, Set.of(), List.of(), 0,
                 false, List.of())));

@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NCC", collectorNumber = "195")
 @CardRegistration(set = "C20", collectorNumber = "23")
@@ -29,8 +27,9 @@ public class CallTheCoppercoats extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"), 0, 99)
-                .addSpellEffect(new CreateTokenEffect("Human Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of())
-                        .withAmount(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.TARGET_PLAYERS)));
+                .addSpellEffect(
+                        CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                                CardSubtype.HUMAN, CardSubtype.SOLDIER)
+                                .withAmount(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.TARGET_PLAYERS)));
     }
 }

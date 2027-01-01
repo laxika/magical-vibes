@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GRN", collectorNumber = "188")
 @CardRegistration(set = "NCC", collectorNumber = "346")
@@ -17,9 +15,7 @@ import java.util.Set;
 public class MarchOfTheMultitudes extends Card {
 
     public MarchOfTheMultitudes() {
-        addSpellEffect(new CreateTokenEffect(
-                new XValue(), "Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.SOLDIER), Set.of(Keyword.LIFELINK), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                .withAmount(new XValue()).withKeywords(Keyword.LIFELINK));
     }
 }

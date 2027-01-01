@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentCanBecomeTappedPredi
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M14", collectorNumber = "16")
 public class DevoutInvocation extends Card {
@@ -26,7 +25,7 @@ public class DevoutInvocation extends Card {
                                 new PermanentCanBecomeTappedPredicate()))),
                 "any number of untapped creatures you control to tap"));
         addSpellEffect(new TapPermanentsEffect(Subjects.thisWay(StepKind.CHOOSE)));
-        addSpellEffect(new CreateTokenEffect(new AmountThisWay(StepKind.TAP), "Angel", 4, 4, CardColor.WHITE,
-                List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                .withAmount(new AmountThisWay(StepKind.TAP)).withKeywords(Keyword.FLYING));
     }
 }

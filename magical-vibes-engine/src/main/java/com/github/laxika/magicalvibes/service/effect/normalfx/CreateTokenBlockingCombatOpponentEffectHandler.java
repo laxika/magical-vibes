@@ -47,8 +47,8 @@ public class CreateTokenBlockingCombatOpponentEffectHandler implements NormalEff
         if (amount <= 0) {
             return;
         }
-        int power = amountEvaluationService.evaluate(gameData, blockingEffect.token().power(), context);
-        int toughness = amountEvaluationService.evaluate(gameData, blockingEffect.token().toughness(), context);
+        int power = amountEvaluationService.evaluate(gameData, blockingEffect.token().profile().power(), context);
+        int toughness = amountEvaluationService.evaluate(gameData, blockingEffect.token().profile().toughness(), context);
         List<UUID> createdIds = permanentControlSupport.applyCreateToken(
                 gameData, entry.getControllerId(), blockingEffect.token(), amount,
                 entry.getCard().getSetCode(), power, toughness);

@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -21,10 +19,9 @@ import com.github.laxika.magicalvibes.model.effect.BecomeMonarchEffect;
 public class ForthEorlingas extends Card {
 
     public ForthEorlingas() {
-        addSpellEffect(new CreateTokenEffect(
-                new XValue(), "Human Knight", 2, 2, CardColor.RED,
-                List.of(CardSubtype.HUMAN, CardSubtype.KNIGHT),
-                Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Human Knight", 2, 2, CardColor.RED, CardSubtype.HUMAN, CardSubtype.KNIGHT)
+                        .withAmount(new XValue()).withKeywords(Keyword.TRAMPLE, Keyword.HASTE));
         addSpellEffect(new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
                 Triggers.creaturesYouControlDealCombatDamageToPlayers(),
                 new BecomeMonarchEffect())));

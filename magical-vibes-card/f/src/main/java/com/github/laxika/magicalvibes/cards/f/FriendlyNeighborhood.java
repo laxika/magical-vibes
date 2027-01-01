@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "8")
 @CardRegistration(set = "SPM", collectorNumber = "246")
@@ -27,11 +26,10 @@ public class FriendlyNeighborhood extends Card {
 
     public FriendlyNeighborhood() {
         target(TargetFilters.land())
-                .addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                        3, "Human Citizen", 1, 1, CardColor.GREEN,
-                        Set.of(CardColor.GREEN, CardColor.WHITE),
-                        List.of(CardSubtype.HUMAN, CardSubtype.CITIZEN)
-                ))
+                .addTrigger(Triggers.enters(ObjectRelation.THIS),
+                        CreateTokenEffect.creature("Human Citizen", 1, 1, List.of(CardColor.GREEN, CardColor.WHITE),
+                                CardSubtype.HUMAN, CardSubtype.CITIZEN)
+                                .withAmount(3))
                 .addStaticEffect(new GrantActivatedAbilityEffect(
                         new ActivatedAbility(
                                 true,

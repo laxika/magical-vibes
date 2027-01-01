@@ -22,7 +22,7 @@ public record ExileTopCardAndCreateTokenEffect(CreateTokenEffect token) implemen
 
     @Override
     public CardType tokenType() {
-        return token.primaryType();
+        return token.profile().type();
     }
 
     @Override

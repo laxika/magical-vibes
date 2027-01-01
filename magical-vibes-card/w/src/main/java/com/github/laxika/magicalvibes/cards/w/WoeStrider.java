@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "123")
 @CardRegistration(set = "THB", collectorNumber = "317")
@@ -30,8 +29,8 @@ import java.util.Set;
 public class WoeStrider extends Card {
 
     public WoeStrider() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                1, "Goat", 0, 1, CardColor.WHITE, List.of(CardSubtype.GOAT), Set.of(), Set.of()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Goat", 0, 1, CardColor.WHITE, CardSubtype.GOAT));
 
         addActivatedAbility(new ActivatedAbility(
                 false, null,

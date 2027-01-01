@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MH2", collectorNumber = "172")
 public class ScurryOak extends Card {
@@ -17,8 +15,7 @@ public class ScurryOak extends Card {
     public ScurryOak() {
         addTrigger(Triggers.plusOneCountersPutOnThis(),
                 new MayEffect(
-                        new CreateTokenEffect("Squirrel", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL),
                         "Create a 1/1 green Squirrel creature token?"));
     }
 }

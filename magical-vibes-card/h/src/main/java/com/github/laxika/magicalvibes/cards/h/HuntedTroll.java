@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RAV", collectorNumber = "170")
 @CardRegistration(set = "C13", collectorNumber = "150")
@@ -26,8 +25,9 @@ public class HuntedTroll extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(4, "Faerie", 1, 1, CardColor.BLUE,
-                        List.of(CardSubtype.FAERIE), Set.of(Keyword.FLYING), Set.of()).forController(Subjects.targetPlayer()));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Faerie", 1, 1, CardColor.BLUE, CardSubtype.FAERIE).withAmount(4)
+                        .withKeywords(Keyword.FLYING).forController(Subjects.targetPlayer()));
         addActivatedAbility(new ActivatedAbility(false, "{G}",
                 List.of(new RegenerateEffect()), "{G}: Regenerate Hunted Troll."));
     }

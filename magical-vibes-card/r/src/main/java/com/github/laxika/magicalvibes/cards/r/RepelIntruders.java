@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "SHM", collectorNumber = "147")
@@ -23,10 +22,9 @@ public class RepelIntruders extends Card {
         // Create two 1/1 white Kithkin Soldier creature tokens if {W} was spent to cast this spell.
         addSpellEffect(new ConditionalEffect(
                 Conditions.spentToCast(ManaColor.WHITE),
-                new CreateTokenEffect(
-                        2, "Kithkin Soldier", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.KITHKIN, CardSubtype.SOLDIER),
-                        Set.of(), Set.of())));
+                CreateTokenEffect.creature("Kithkin Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.KITHKIN, CardSubtype.SOLDIER)
+                        .withAmount(2)));
 
         // Counter up to one target creature spell if {U} was spent to cast this spell.
         target(new StackEntryPredicateTargetFilter(

@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PLS", collectorNumber = "122")
 @CardRegistration(set = "DDE", collectorNumber = "60")
@@ -38,8 +37,8 @@ public class RithsCharm extends Card {
                         )),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create three 1/1 green Saproling creature tokens",
-                        new CreateTokenEffect(3, "Saproling", 1, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SAPROLING), Set.of(), Set.of())),
+                        CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING)
+                                .withAmount(3)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Prevent all damage a source of your choice would deal this turn",
                         new SequenceEffect(ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.toEveryone())))

@@ -14,7 +14,7 @@ public class Floodhound extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{3}",
-                List.of(CreateTokenEffect.ofClueToken(1)),
+                List.of(CreateTokenEffect.investigate(1)),
                 "{3}, {T}: Investigate."
         ));
     }

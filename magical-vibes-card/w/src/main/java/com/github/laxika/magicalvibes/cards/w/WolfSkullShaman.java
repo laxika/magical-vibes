@@ -19,8 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithSou
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOR", collectorNumber = "140")
 public class WolfSkullShaman extends Card {
@@ -38,7 +36,6 @@ public class WolfSkullShaman extends Card {
                                         "Reveal the top card of your library?"))),
                         "Look at the top card of your library?")),
                 new ConditionalEffect(new HappenedThisWay(StepKind.REVEAL),
-                        new CreateTokenEffect("Wolf", 2, 2, CardColor.GREEN,
-                                List.of(CardSubtype.WOLF), Set.of(), Set.of())));
+                        CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF)));
     }
 }

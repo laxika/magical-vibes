@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ORI", collectorNumber = "124")
 @CardRegistration(set = "M20", collectorNumber = "118")
@@ -21,15 +19,8 @@ public class UndeadServant extends Card {
     public UndeadServant() {
         // When this creature enters, create a 2/2 black Zombie creature token for each card named
         // Undead Servant in your graveyard.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new CardsInGraveyard(new CardNamedPredicate("Undead Servant"), CountScope.CONTROLLER),
-                "Zombie",
-                2,
-                2,
-                CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE),
-                Set.of(),
-                Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                        .withAmount(new CardsInGraveyard(new CardNamedPredicate("Undead Servant"), CountScope.CONTROLLER)));
     }
 }

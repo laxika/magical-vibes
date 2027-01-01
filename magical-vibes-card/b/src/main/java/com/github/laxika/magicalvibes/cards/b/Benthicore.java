@@ -16,18 +16,16 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "53")
 public class Benthicore extends Card {
 
     public Benthicore() {
         // When this creature enters, create two 1/1 blue Merfolk Wizard creature tokens.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Merfolk Wizard", 1, 1, CardColor.BLUE,
-                List.of(CardSubtype.MERFOLK, CardSubtype.WIZARD),
-                Set.of(), Set.of()
-        ));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Merfolk Wizard", 1, 1, CardColor.BLUE,
+                        CardSubtype.MERFOLK, CardSubtype.WIZARD)
+                        .withAmount(2));
 
         // Tap two untapped Merfolk you control: Untap this creature. It gains shroud until end of turn.
         addActivatedAbility(new ActivatedAbility(

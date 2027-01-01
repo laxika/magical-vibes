@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MOR", collectorNumber = "132")
 @CardRegistration(set = "MMA", collectorNumber = "158")
@@ -25,8 +24,9 @@ public class ReachOfBranches extends Card {
 
     public ReachOfBranches() {
         // Create a 2/5 green Treefolk Shaman creature token.
-        addSpellEffect(new CreateTokenEffect(1, "Treefolk Shaman", 2, 5, CardColor.GREEN,
-                List.of(CardSubtype.TREEFOLK, CardSubtype.SHAMAN), Set.of(), Set.of()));
+        addSpellEffect(
+                CreateTokenEffect.creature("Treefolk Shaman", 2, 5, CardColor.GREEN,
+                        CardSubtype.TREEFOLK, CardSubtype.SHAMAN));
 
         // Whenever a Forest you control enters, you may return this card from your graveyard to your hand.
         addTrigger(new TriggerCondition(Triggers.enters(

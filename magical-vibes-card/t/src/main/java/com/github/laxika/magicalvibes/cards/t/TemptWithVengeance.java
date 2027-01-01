@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.TemptingOfferEffect;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C13", collectorNumber = "125")
 @CardRegistration(set = "CMM", collectorNumber = "263")
@@ -18,8 +16,9 @@ import java.util.Set;
 public class TemptWithVengeance extends Card {
 
     public TemptWithVengeance() {
-        CreateTokenEffect elementals = new CreateTokenEffect(new XValue(), "Elemental", 1, 1, CardColor.RED,
-                List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.HASTE), Set.of());
+        CreateTokenEffect elementals =
+                CreateTokenEffect.creature("Elemental", 1, 1, CardColor.RED, CardSubtype.ELEMENTAL)
+                        .withAmount(new XValue()).withKeywords(Keyword.HASTE);
         addSpellEffect(elementals);
         addSpellEffect(TemptingOfferEffect.of(
                 "Create X 1/1 red Elemental creature tokens with haste? If you do, its controller creates X more.",

@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "7")
 @CardRegistration(set = "PIP", collectorNumber = "421")
@@ -27,9 +26,8 @@ import java.util.Set;
 public class MrHousePresidentAndCEO extends Card {
 
     public MrHousePresidentAndCEO() {
-        CreateTokenEffect robot = new CreateTokenEffect(
-                "Robot", 3, 3, null,
-                List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect robot = CreateTokenEffect.colorlessCreature("Robot", 3, 3, CardSubtype.ROBOT)
+                .withTypes(CardType.ARTIFACT);
 
         addTrigger(Triggers.youRollDie(),
                 TriggerOptions.DEFAULT.withEventCondition(Conditions.eventValueAtLeast(4)),

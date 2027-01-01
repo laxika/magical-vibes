@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STH", collectorNumber = "93")
 @CardRegistration(set = "TPR", collectorNumber = "146")
@@ -28,10 +26,8 @@ public class MoggInfestation extends Card {
                 "Target must be a player"
         )).addSpellEffect(DestroyTargetPermanentEffect.allTargetPlayerControls(
                 new PermanentIsCreaturePredicate()))
-                .addSpellEffect(new CreateTokenEffect(
-                        new Scaled(AmountThisWay.died(StepKind.DESTROY), 2),
-                        "Goblin", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.GOBLIN), Set.of(), Set.of())
+                .addSpellEffect(CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                        .withAmount(new Scaled(AmountThisWay.died(StepKind.DESTROY), 2))
                         .forController(Subjects.targetPlayerDeclaredElsewhere()));
     }
 }

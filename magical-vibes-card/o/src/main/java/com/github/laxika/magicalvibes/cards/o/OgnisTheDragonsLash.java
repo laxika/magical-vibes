@@ -12,6 +12,6 @@ public class OgnisTheDragonsLash extends Card {
 
     public OgnisTheDragonsLash() {
         addTrigger(Triggers.creatureYouControlAttacks().withFilter(new PermanentHasKeywordPredicate(Keyword.HASTE)),
-                CreateTokenEffect.ofTappedTreasureToken(1));
+                CreateTokenEffect.ofTreasureToken(1).tapped());
     }
 }

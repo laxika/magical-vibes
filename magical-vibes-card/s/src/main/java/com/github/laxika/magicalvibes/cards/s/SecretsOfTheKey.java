@@ -13,9 +13,9 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 public class SecretsOfTheKey extends Card {
 
     public SecretsOfTheKey() {
-        addSpellEffect(CreateTokenEffect.ofClueToken(1));
+        addSpellEffect(CreateTokenEffect.investigate(1));
         addSpellEffect(new ConditionalEffect(new CastFromZone(Zone.GRAVEYARD),
-                CreateTokenEffect.ofClueToken(1)));
+                CreateTokenEffect.investigate(1)));
         addCastingOption(new FlashbackCast("{3}{U}"));
     }
 }

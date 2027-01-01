@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "120")
 public class WickTheWhorledMind extends Card {
@@ -34,8 +33,7 @@ public class WickTheWhorledMind extends Card {
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new ConditionalReplacementEffect(
                         new ControlsPermanent(snail),
-                        new CreateTokenEffect("Snail", 1, 1, CardColor.BLACK,
-                                List.of(CardSubtype.SNAIL), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Snail", 1, 1, CardColor.BLACK, CardSubtype.SNAIL),
                         PutCountersEffect.onOneYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, snail,
                                 "a Snail you control")));
 

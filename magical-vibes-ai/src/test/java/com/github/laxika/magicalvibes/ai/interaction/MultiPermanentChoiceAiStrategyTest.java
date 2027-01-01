@@ -284,7 +284,7 @@ class MultiPermanentChoiceAiStrategyTest {
                 .withDifferent(ChoosePermanentsEffect.Different.NAME);
 
         answerChoice(choose, List.of(soldier, secondSoldier, elf), 3,
-                new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE)));
+                CreateTokenCopyOfTargetPermanentEffect.of(Subjects.thisWay(StepKind.CHOOSE)));
 
         assertChosen(List.of(soldier.getId(), elf.getId()));
     }

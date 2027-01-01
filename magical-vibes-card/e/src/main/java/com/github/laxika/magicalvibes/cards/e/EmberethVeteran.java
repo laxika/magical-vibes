@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.SourceToughness;
@@ -27,7 +26,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "127")
 public class EmberethVeteran extends Card {
@@ -52,31 +50,13 @@ public class EmberethVeteran extends Card {
     }
 
     private static CreateTokenEffect youngHeroRoleToken() {
-        return new CreateTokenEffect(
-                CardType.ENCHANTMENT,
-                1,
-                "Young Hero",
-                0,
-                0,
-                null,
-                null,
-                List.of(CardSubtype.AURA, CardSubtype.ROLE),
-                Set.of(),
-                Set.of(),
-                false,
-                false,
-                List.of(
+        return CreateTokenEffect.noncreature(CardType.ENCHANTMENT, "Young Hero", CardSubtype.AURA, CardSubtype.ROLE)
+                .withAbilities(List.of(
                         StaticAbility.of(new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.attacks(),
                                 TriggerOptions.DEFAULT.withInterveningIf(
                                         AmountComparison.atMost(new SourceToughness(), 3)),
                                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)),
-                        Subjects.attachedCreature()))),
-                List.of(),
-                false,
-                false,
-                false,
-                0,
-                Set.<Keyword>of());
+                        Subjects.attachedCreature()))));
     }
 }

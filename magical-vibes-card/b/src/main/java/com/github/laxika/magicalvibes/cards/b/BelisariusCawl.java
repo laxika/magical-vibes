@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "106")
 public class BelisariusCawl extends Card {
@@ -32,11 +31,9 @@ public class BelisariusCawl extends Card {
                 null,
                 List.of(
                         new TapMultiplePermanentsCost(2, new PermanentIsArtifactPredicate(), true),
-                        new CreateTokenEffect(
-                                "Astartes Warrior", 2, 2, CardColor.WHITE,
-                                List.of(CardSubtype.ASTARTES, CardSubtype.WARRIOR),
-                                Set.of(Keyword.VIGILANCE), Set.of()
-                        )
+                        CreateTokenEffect.creature("Astartes Warrior", 2, 2, CardColor.WHITE,
+                                CardSubtype.ASTARTES, CardSubtype.WARRIOR)
+                                .withKeywords(Keyword.VIGILANCE)
                 ),
                 "{T}, Tap two untapped artifacts you control: Create a 2/2 white Astartes Warrior creature token with vigilance."
         ));

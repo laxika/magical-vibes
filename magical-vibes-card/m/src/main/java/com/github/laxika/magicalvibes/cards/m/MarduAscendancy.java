@@ -20,7 +20,7 @@ public class MarduAscendancy extends Card {
     public MarduAscendancy() {
         addTrigger(Triggers.creatureYouControlAttacks()
                         .withFilter(new PermanentNotPredicate(new PermanentIsTokenPredicate())),
-                new CreateTokenEffect(1, "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), true));
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN).tappedAndAttacking());
 
         addActivatedAbility(new ActivatedAbility(
                 false,

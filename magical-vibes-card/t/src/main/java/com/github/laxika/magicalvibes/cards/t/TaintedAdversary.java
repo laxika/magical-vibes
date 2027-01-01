@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
@@ -17,21 +16,16 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MID", collectorNumber = "124")
 @CardRegistration(set = "DBL", collectorNumber = "124")
 public class TaintedAdversary extends Card {
 
     public TaintedAdversary() {
-        CreateTokenEffect decayedZombie = new CreateTokenEffect(
-                CardType.CREATURE,
-                new Scaled(new XValue(), 2),
-                "Zombie", 2, 2, CardColor.BLACK, null,
-                List.of(CardSubtype.ZOMBIE), Set.of(Keyword.DECAYED), Set.of(),
-                false, false,
-                List.of(StaticAbility.of(new CantBlockEffect())),
-                List.of(), false, false, false, 0, Set.of());
+        CreateTokenEffect decayedZombie =
+                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                        .withAmount(new Scaled(new XValue(), 2)).withKeywords(Keyword.DECAYED)
+                        .withAbilities(List.of(StaticAbility.of(new CantBlockEffect())));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new PayManaAnyNumberOfTimesPutCountersOnSelfEffect(
                         "{2}{B}", CounterType.PLUS_ONE_PLUS_ONE, decayedZombie));

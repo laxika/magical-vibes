@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LGN", collectorNumber = "120")
 @CardRegistration(set = "H09", collectorNumber = "22")
@@ -20,8 +18,8 @@ public class BroodSliver extends Card {
 
     public BroodSliver() {
         MayEffect createToken = new MayEffect(
-                new CreateTokenEffect(
-                        "Sliver", 1, 1, null, List.of(CardSubtype.SLIVER), Set.of(), Set.of()).forController(Subjects.controllerOf(Subjects.triggering())),
+                CreateTokenEffect.colorlessCreature("Sliver", 1, 1, CardSubtype.SLIVER)
+                        .forController(Subjects.controllerOf(Subjects.triggering())),
                 "Create a 1/1 colorless Sliver creature token?",
                 null,
                 MayChoicePlayer.TRIGGERING_PERMANENT_CONTROLLER);

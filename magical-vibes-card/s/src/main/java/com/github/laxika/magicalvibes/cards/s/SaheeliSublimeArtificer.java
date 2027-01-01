@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WAR", collectorNumber = "234")
 @CardRegistration(set = "SLD", collectorNumber = "534")
@@ -31,8 +30,7 @@ public class SaheeliSublimeArtificer extends Card {
 
     public SaheeliSublimeArtificer() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                new CreateTokenEffect(1, "Servo", 1, 1, null,
-                        List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO).withTypes(CardType.ARTIFACT));
 
         PermanentPredicateTargetFilter targetArtifactYouControl = new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(

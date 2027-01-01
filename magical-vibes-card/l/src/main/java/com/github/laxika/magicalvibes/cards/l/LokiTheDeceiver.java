@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "MSC", collectorNumber = "86")
 @CardRegistration(set = "MSC", collectorNumber = "407")
@@ -27,11 +25,9 @@ public class LokiTheDeceiver extends Card {
                         new PermanentHasSubtypePredicate(CardSubtype.VILLAIN),
                         new PermanentNotPredicate(new PermanentIsSourceCardPredicate()))),
                 "Target must be another Villain you control"))
-                .addTrigger(Triggers.attacks(), new CreateTokenCopyOfTargetPermanentEffect(
-                        List.of(CardSubtype.ILLUSION), Set.of(), null, null, Map.of(),
-                        false, false, true, true,
-                        false, false, null, Set.of(), false, List.of(), List.of(), false, true,
-                        new Fixed(1), false, Set.of(), true));
+                .addTrigger(Triggers.attacks(), CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                        .except(CopyExceptions.withSubtypes(CardSubtype.ILLUSION).alsoNotLegendary())
+                        .tappedAndAttacking().sacrificedAtNextEndStep());
 
         addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.VILLAIN)),

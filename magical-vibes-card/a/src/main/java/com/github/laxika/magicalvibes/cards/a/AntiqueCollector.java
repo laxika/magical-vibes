@@ -28,7 +28,7 @@ public class AntiqueCollector extends Card {
                         new ConditionalEffect(SourceCardInGraveyard.yours(), new MayEffect(
                                 SequenceEffect.of(
                                         new ShuffleSelfFromGraveyardIntoLibraryEffect(),
-                                        CreateTokenEffect.ofClueToken(1)),
+                                        CreateTokenEffect.investigate(1)),
                                 "Shuffle it into its owner's library?"))),
                 Subjects.creaturesYouControl()));
     }

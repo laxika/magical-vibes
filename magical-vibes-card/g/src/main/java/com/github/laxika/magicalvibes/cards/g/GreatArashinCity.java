@@ -36,8 +36,7 @@ public class GreatArashinCity extends Card {
                 "{1}{B}",
                 List.of(
                         ExileCardsFromGraveyardCost.one(CardType.CREATURE),
-                        new CreateTokenEffect("Spirit", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.SPIRIT), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Spirit", 1, 1, CardColor.WHITE, CardSubtype.SPIRIT)
                 ),
                 "{1}{B}, {T}, Exile a creature card from your graveyard: Create a 1/1 white Spirit creature token."
         ));

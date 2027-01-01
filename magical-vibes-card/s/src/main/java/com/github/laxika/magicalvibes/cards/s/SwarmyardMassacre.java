@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "BLC", collectorNumber = "20")
@@ -20,9 +19,8 @@ import java.util.Set;
 public class SwarmyardMassacre extends Card {
 
     public SwarmyardMassacre() {
-        addSpellEffect(new CreateTokenEffect(
-                2, "Squirrel", 1, 1, CardColor.GREEN,
-                List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL)
+                .withAmount(2));
 
         var swarmyardTypes = new PermanentHasAnySubtypePredicate(Set.of(
                 CardSubtype.INSECT,

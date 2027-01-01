@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M3C", collectorNumber = "6")
 @CardRegistration(set = "M3C", collectorNumber = "10")
@@ -59,8 +58,8 @@ public class CaythFamedMechanist extends Card {
     }
 
     private CardEffect fabricateTrigger() {
-        CardEffect servo = new CreateTokenEffect(1, "Servo", 1, 1, null,
-                List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT));
+        CardEffect servo = CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                .withTypes(CardType.ARTIFACT);
         return new ConditionalReplacementEffect(new SourceIsOnBattlefield(), servo,
                 new ChooseOneAtResolutionEffect(fabricate()));
     }
@@ -73,8 +72,8 @@ public class CaythFamedMechanist extends Card {
                 ),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 1/1 colorless Servo artifact creature token",
-                        new CreateTokenEffect(1, "Servo", 1, 1, null,
-                                List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT))
+                        CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                                .withTypes(CardType.ARTIFACT)
                 )
         ));
     }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
@@ -13,9 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "86")
 public class CoilingRebirth extends Card {
@@ -27,8 +25,8 @@ public class CoilingRebirth extends Card {
         addSpellEffect(new ConditionalEffect(new GiftPromised(), new DrawCardEffect(1, Subjects.giftOpponent())));
         addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(creatureCards));
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                        new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), 1, 1, Map.of())
-                                .withSubject(Subjects.except(Subjects.returned(), Subjects.controlledBy(Subjects.eachPlayer(),
-                                        new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))))));
+                        CreateTokenCopyOfTargetPermanentEffect.of(Subjects.except(Subjects.returned(), Subjects.controlledBy(Subjects.eachPlayer(),
+                                        new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))))
+                                .except(CopyExceptions.withBasePowerToughness(1, 1))));
     }
 }

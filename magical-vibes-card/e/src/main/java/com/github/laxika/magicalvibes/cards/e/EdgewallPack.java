@@ -11,21 +11,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "126")
 public class EdgewallPack extends Card {
 
     public EdgewallPack() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                1,
-                "Rat",
-                1,
-                1,
-                CardColor.BLACK,
-                List.of(CardSubtype.RAT),
-                Set.of(),
-                Set.of(),
-                List.of(StaticAbility.of(new CantBlockEffect()))));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT)
+                        .withAbilities(List.of(StaticAbility.of(new CantBlockEffect()))));
     }
 }

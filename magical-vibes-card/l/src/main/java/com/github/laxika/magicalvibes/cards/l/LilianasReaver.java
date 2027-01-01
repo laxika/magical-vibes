@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "M14", collectorNumber = "103")
@@ -25,7 +23,6 @@ public class LilianasReaver extends Card {
         // the discard reads.
         addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
                 new DiscardEffect(1, Subjects.targetPlayer()),
-                new CreateTokenEffect(1, "Zombie", 2, 2, CardColor.BLACK,
-                        List.of(CardSubtype.ZOMBIE), Set.of(), Set.of(), true)));
+                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE).tapped()));
     }
 }

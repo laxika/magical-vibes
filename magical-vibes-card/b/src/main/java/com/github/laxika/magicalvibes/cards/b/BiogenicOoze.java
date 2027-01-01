@@ -14,15 +14,13 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "122")
 @CardRegistration(set = "TMC", collectorNumber = "49")
 public class BiogenicOoze extends Card {
 
     public BiogenicOoze() {
-        CreateTokenEffect oozeToken = new CreateTokenEffect(
-                "Ooze", 2, 2, CardColor.GREEN, List.of(CardSubtype.OOZE), Set.of(), Set.of());
+        CreateTokenEffect oozeToken = CreateTokenEffect.creature("Ooze", 2, 2, CardColor.GREEN, CardSubtype.OOZE);
 
         // When this creature enters, create a 2/2 green Ooze creature token.
         addTrigger(Triggers.enters(ObjectRelation.THIS), oozeToken);

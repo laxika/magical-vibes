@@ -6,15 +6,12 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TDC", collectorNumber = "127")
 public class ReleaseTheDogs extends Card {
 
     public ReleaseTheDogs() {
         // Create four 1/1 white Dog creature tokens.
-        addSpellEffect(new CreateTokenEffect(4, "Dog", 1, 1,
-                CardColor.WHITE, List.of(CardSubtype.DOG), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Dog", 1, 1, CardColor.WHITE, CardSubtype.DOG).withAmount(4));
     }
 }

@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "5")
 public class AerithRescueMission extends Card {
@@ -22,7 +21,7 @@ public class AerithRescueMission extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Take the Elevator",
-                        new CreateTokenEffect(3, "Hero", 1, 1, null, List.of(CardSubtype.HERO), Set.of(), Set.of())),
+                        CreateTokenEffect.colorlessCreature("Hero", 1, 1, CardSubtype.HERO).withAmount(3)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Take 59 Flights of Stairs",
                         List.of(new TapPermanentsEffect(Subjects.target()),

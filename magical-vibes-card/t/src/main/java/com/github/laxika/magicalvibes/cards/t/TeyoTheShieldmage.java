@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerKeywordEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WAR", collectorNumber = "32")
 @CardRegistration(set = "SLD", collectorNumber = "504")
@@ -21,10 +20,8 @@ public class TeyoTheShieldmage extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenEffect(
-                        "Wall", 0, 3, CardColor.WHITE, List.of(CardSubtype.WALL),
-                        Set.of(Keyword.DEFENDER), Set.of()
-                )),
+                List.of(CreateTokenEffect.creature("Wall", 0, 3, CardColor.WHITE, CardSubtype.WALL)
+                        .withKeywords(Keyword.DEFENDER)),
                 "−2: Create a 0/3 white Wall creature token with defender."
         ));
     }

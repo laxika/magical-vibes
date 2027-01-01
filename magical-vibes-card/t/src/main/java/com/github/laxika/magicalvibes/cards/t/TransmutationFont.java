@@ -29,7 +29,7 @@ public class TransmutationFont extends Card {
                 null,
                 List.of(new ChooseOneEffect(List.of(
                         new ChooseOneEffect.ChooseOneOption("Create a Blood token", CreateTokenEffect.ofBloodToken(1)),
-                        new ChooseOneEffect.ChooseOneOption("Create a Clue token", CreateTokenEffect.ofClueToken(1).withInvestigate(false)),
+                        new ChooseOneEffect.ChooseOneOption("Create a Clue token", CreateTokenEffect.ofClueToken(1)),
                         new ChooseOneEffect.ChooseOneOption("Create a Food token", foodToken())
                 ))),
                 "{T}: Create your choice of a Blood token, a Clue token, or a Food token."
@@ -49,7 +49,8 @@ public class TransmutationFont extends Card {
     }
 
     private static CreateTokenEffect foodToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

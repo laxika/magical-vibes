@@ -16,7 +16,7 @@ public class EtherealInvestigator extends Card {
 
     public EtherealInvestigator() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                CreateTokenEffect.ofClueToken(new Sum(new PlayersInGame(), new Fixed(-1))));
+                CreateTokenEffect.investigate(new Sum(new PlayersInGame(), new Fixed(-1))));
         addTrigger(Triggers.youDrawSecondCardEachTurn(),
                 CreateTokenEffect.whiteSpirit(1));
     }

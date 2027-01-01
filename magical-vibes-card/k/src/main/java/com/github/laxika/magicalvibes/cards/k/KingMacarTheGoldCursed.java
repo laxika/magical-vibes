@@ -24,8 +24,9 @@ public class KingMacarTheGoldCursed extends Card {
         target(TargetFilters.creature()).addTrigger(Triggers.becomesUntapped(),
                 new MayEffect(SequenceEffect.of(
                         new ExileTargetPermanentEffect(),
-                        new ConditionalEffect(HappenedThisWay.exiled(), CreateTokenEffect.ofArtifactToken(1, "Gold",
-                                List.of(CardSubtype.GOLD), List.of(new ActivatedAbility(
+                        new ConditionalEffect(HappenedThisWay.exiled(),
+                                CreateTokenEffect.artifact("Gold", CardSubtype.GOLD)
+                                        .withActivatedAbilities(List.of(new ActivatedAbility(
                                         false, null,
                                         List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
                                         "Sacrifice this token: Add one mana of any color."))))),

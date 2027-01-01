@@ -17,16 +17,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ZNR", collectorNumber = "6")
 public class AttendedHealer extends Card {
 
     public AttendedHealer() {
         addTrigger(Triggers.youGainLife().firstTimeEachTurn(),
-                new CreateTokenEffect(
-1, "Cat", 1, 1, CardColor.WHITE,
-List.of(CardSubtype.CAT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Cat", 1, 1, CardColor.WHITE, CardSubtype.CAT));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

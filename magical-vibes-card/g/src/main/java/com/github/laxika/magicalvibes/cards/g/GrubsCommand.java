@@ -49,7 +49,7 @@ public class GrubsCommand extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a token that's a copy of target Goblin you control",
-                        new CreateTokenCopyOfTargetPermanentEffect(),
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget(),
                         goblinYouControl),
                 new ChooseOneEffect.ChooseOneOption(
                         "Creatures target player controls get +1/+1 and gain haste until end of turn",

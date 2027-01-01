@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STH", collectorNumber = "61")
 @CardRegistration(set = "TPR", collectorNumber = "108")
@@ -19,8 +17,7 @@ public class LabRats extends Card {
 
     public LabRats() {
         addStaticEffect(new BuybackEffect("{4}"));
-        addSpellEffect(new CreateTokenEffect("Rat", 1, 1, CardColor.BLACK,
-                List.of(CardSubtype.RAT), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT));
         addSpellEffect(new ConditionalEffect(new BuybackPaid(), ReturnToHandEffect.selfSpell()));
     }
 }

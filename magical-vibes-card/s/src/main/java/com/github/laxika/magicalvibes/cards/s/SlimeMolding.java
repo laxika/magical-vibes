@@ -7,17 +7,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RTR", collectorNumber = "135")
 @CardRegistration(set = "MM3", collectorNumber = "137")
 public class SlimeMolding extends Card {
 
     public SlimeMolding() {
-        addSpellEffect(new CreateTokenEffect(
-                "Ooze", new XValue(), new XValue(), CardColor.GREEN, List.of(CardSubtype.OOZE),
-                Set.of(), Set.of()
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Ooze", new XValue(), CardColor.GREEN, CardSubtype.OOZE));
     }
 }

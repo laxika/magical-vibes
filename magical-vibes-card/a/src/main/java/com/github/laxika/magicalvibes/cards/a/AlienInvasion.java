@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "200")
 public class AlienInvasion extends Card {
@@ -30,15 +29,7 @@ public class AlienInvasion extends Card {
     }
 
     private static CreateTokenEffect alienToken() {
-        return new CreateTokenEffect(
-                1,
-                "Alien",
-                1,
-                1,
-                CardColor.RED,
-                List.of(CardSubtype.ALIEN),
-                Set.of(Keyword.HASTE),
-                Set.of(),
-                List.of(StaticAbility.of(new MustAttackEffect())));
+        return CreateTokenEffect.creature("Alien", 1, 1, CardColor.RED, CardSubtype.ALIEN).withKeywords(Keyword.HASTE)
+                .withAbilities(List.of(StaticAbility.of(new MustAttackEffect())));
     }
 }

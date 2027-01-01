@@ -31,6 +31,6 @@ public class FlamerushRider extends Card {
                 )),
                 "Must target another attacking creature."
         )).addTrigger(Triggers.attacks(),
-                CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoiceExiledAtEndOfCombat());
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().tappedAndAttacking().exiledAtEndOfCombat());
     }
 }

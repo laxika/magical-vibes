@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOI", collectorNumber = "13")
 @CardRegistration(set = "SIR", collectorNumber = "24")
@@ -24,8 +22,8 @@ public class DescendUponTheSinful extends Card {
         addSpellEffect(ExileTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
         addSpellEffect(new ConditionalEffect(
                 Conditions.delirium(),
-                new CreateTokenEffect("Angel", 4, 4, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of())
+                CreateTokenEffect.creature("Angel", 4, 4, CardColor.WHITE, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING)
         ));
     }
 }

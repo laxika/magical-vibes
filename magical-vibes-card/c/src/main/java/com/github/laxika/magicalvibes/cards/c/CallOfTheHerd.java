@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ODY", collectorNumber = "231")
 @CardRegistration(set = "TSB", collectorNumber = "74")
@@ -18,14 +16,7 @@ import java.util.Set;
 public class CallOfTheHerd extends Card {
 
     public CallOfTheHerd() {
-        addSpellEffect(new CreateTokenEffect(
-                "Elephant",
-                3,
-                3,
-                CardColor.GREEN,
-                List.of(CardSubtype.ELEPHANT),
-                Set.of(),
-                Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Elephant", 3, 3, CardColor.GREEN, CardSubtype.ELEPHANT));
         addCastingOption(new FlashbackCast("{3}{G}"));
     }
 }

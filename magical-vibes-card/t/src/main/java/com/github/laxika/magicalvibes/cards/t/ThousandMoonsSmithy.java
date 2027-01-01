@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LCI", collectorNumber = "39")
 @CardRegistration(set = "LCI", collectorNumber = "357")
@@ -42,16 +41,10 @@ public class ThousandMoonsSmithy extends Card {
 
     static CreateTokenEffect gnomeToken() {
         PermanentCount artifactsOrCreatures = new PermanentCount(artifactsOrCreatures(), CountScope.CONTROLLER);
-        return new CreateTokenEffect(
-                1,
-                "Gnome Soldier",
-                0,
-                0,
-                CardColor.WHITE,
-                List.of(CardSubtype.GNOME, CardSubtype.SOLDIER),
-                Set.of(),
-                Set.of(CardType.ARTIFACT),
-                List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(artifactsOrCreatures, artifactsOrCreatures))));
+        return CreateTokenEffect.creature("Gnome Soldier", 0, 0, CardColor.WHITE,
+                CardSubtype.GNOME, CardSubtype.SOLDIER)
+                .withTypes(CardType.ARTIFACT)
+                .withAbilities(List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(artifactsOrCreatures, artifactsOrCreatures))));
     }
 
     private static PermanentAnyOfPredicate artifactsOrCreatures() {

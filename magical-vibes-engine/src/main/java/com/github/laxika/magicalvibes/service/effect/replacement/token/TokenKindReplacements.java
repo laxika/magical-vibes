@@ -83,7 +83,7 @@ public class TokenKindReplacements implements ReplacementCandidateSource<TokenCr
                 result = result.withTokenCount(0);
             } else {
                 result = result.withToken(replaced, replaced.tokenPower(), replaced.tokenToughness(),
-                        replaced.primaryType() == CardType.CREATURE);
+                        replaced.profile().type() == CardType.CREATURE);
             }
         }
         for (TokenCreationEvent.TokenGroup group : event.addedTokens()) {
@@ -115,7 +115,7 @@ public class TokenKindReplacements implements ReplacementCandidateSource<TokenCr
                 creatorOf(gameData, event))) {
             ReplaceTokenSubtypeCreationEffect kind = active.effect();
             Instance instance = new Instance(KEY_PREFIX + active.key(),
-                    GameText.builder().append(active.source()).text(": create " + kind.replacementToken().tokenName()
+                    GameText.builder().append(active.source()).text(": create " + kind.replacementToken().profile().name()
                             + " tokens instead of " + describe(kind.replaces()) + " tokens").build(),
                     (blueprint, creature) -> kind.replaces().matches(blueprint, creature),
                     blueprint -> TokenCreationReplacementSupport.subtypeReplacementToken(kind, blueprint));
@@ -131,7 +131,7 @@ public class TokenKindReplacements implements ReplacementCandidateSource<TokenCr
      * event's tokens by their blueprint.
      */
     private static boolean baseIsCreature(TokenCreationEvent event) {
-        return event.copyBatch() != null ? event.creatureToken() : event.token().primaryType() == CardType.CREATURE;
+        return event.copyBatch() != null ? event.creatureToken() : event.token().profile().type() == CardType.CREATURE;
     }
 
     private static boolean createsMatchingToken(TokenCreationEvent event, Instance instance) {

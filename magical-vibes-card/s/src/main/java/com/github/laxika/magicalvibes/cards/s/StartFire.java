@@ -11,15 +11,14 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 
 import java.util.List;
-import java.util.Set;
 
 /** Start // Fire, a split spell with one mode for each half. */
 @CardRegistration(set = "MB1", collectorNumber = "101")
 public class StartFire extends Card {
 
     public StartFire() {
-        CreateTokenEffect warriors = new CreateTokenEffect(2, "Warrior", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.WARRIOR), Set.of(Keyword.VIGILANCE), Set.of());
+        CreateTokenEffect warriors = CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR)
+                .withAmount(2).withKeywords(Keyword.VIGILANCE);
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

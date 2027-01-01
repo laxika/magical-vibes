@@ -29,7 +29,7 @@ public record CreateTokensAttackingEachOpponentEffect(CreateTokenEffect token, b
 
     @Override
     public CardType tokenType() {
-        return token.primaryType();
+        return token.profile().type();
     }
 
     @Override

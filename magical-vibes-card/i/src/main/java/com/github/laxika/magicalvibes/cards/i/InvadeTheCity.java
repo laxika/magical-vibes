@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WAR", collectorNumber = "201")
 public class InvadeTheCity extends Card {
@@ -52,10 +51,8 @@ public class InvadeTheCity extends Card {
                                         GrantSubtypeEffect.adds(CardSubtype.ZOMBIE), Subjects.thisWay(StepKind.CHOOSE)))));
         addSpellEffect(new ConditionalEffect(new NotCondition(controlsArmy),
                         SequenceEffect.of(
-                                new CreateTokenEffect(
-                                        CardType.CREATURE, 1, "Zombie Army", 0, 0, CardColor.BLACK, null,
-                                        List.of(CardSubtype.ZOMBIE, CardSubtype.ARMY), Set.of(), Set.of(),
-                                        false, false, List.of(), List.of(), false, false, false, 0, Set.of()),
+                                CreateTokenEffect.creature("Zombie Army", 0, 0, CardColor.BLACK,
+                                        CardSubtype.ZOMBIE, CardSubtype.ARMY),
                                 ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), army),
                                         "an Army you control"),
                                 new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE),

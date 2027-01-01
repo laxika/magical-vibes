@@ -13,19 +13,15 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOS", collectorNumber = "7")
 @CardRegistration(set = "SOS", collectorNumber = "308")
 public class AntiquitiesOnTheLoose extends Card {
 
     public AntiquitiesOnTheLoose() {
-        addSpellEffect(new CreateTokenEffect(
-                2, "Spirit", 2, 2,
-                CardColor.WHITE,
-                Set.of(CardColor.RED, CardColor.WHITE),
-                List.of(CardSubtype.SPIRIT)
-        ));
+        addSpellEffect(
+                CreateTokenEffect.creature("Spirit", 2, 2, List.of(CardColor.WHITE, CardColor.RED), CardSubtype.SPIRIT)
+                        .withAmount(2));
         addSpellEffect(new ConditionalEffect(new CastNotFromHand(), 
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentHasSubtypePredicate(CardSubtype.SPIRIT))
         ));

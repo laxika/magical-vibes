@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -55,9 +53,8 @@ public class CreateTokenOfChosenColorAndSubtypeEffectHandler implements NormalEf
         AmountContext context = AmountContext.forStackEntry(entry, source);
         int power = amountEvaluationService.evaluate(gameData, tokenEffect.power(), context);
         int toughness = amountEvaluationService.evaluate(gameData, tokenEffect.toughness(), context);
-        CreateTokenEffect token = new CreateTokenEffect(
-                subtype.getDisplayName(), power, toughness, chosenColor,
-                List.of(subtype), Set.of(), Set.of());
+        CreateTokenEffect token =
+                CreateTokenEffect.creature(subtype.getDisplayName(), power, toughness, chosenColor, subtype);
         permanentControlSupport.applyCreateToken(gameData, entry.getControllerId(), token, 1,
                 entry.getCard().getSetCode());
     }

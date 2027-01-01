@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
@@ -26,9 +25,8 @@ import java.util.Set;
 public class NahiriTheLithomancer extends Card {
 
     public NahiriTheLithomancer() {
-        CreateTokenEffect korSoldier = new CreateTokenEffect(
-                "Kor Soldier", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.KOR, CardSubtype.SOLDIER), Set.of(), Set.of());
+        CreateTokenEffect korSoldier =
+                CreateTokenEffect.creature("Kor Soldier", 1, 1, CardColor.WHITE, CardSubtype.KOR, CardSubtype.SOLDIER);
         addActivatedAbility(new ActivatedAbility(
                 +2,
                 List.of(korSoldier, AttachSourceEquipmentToTargetCreatureEffect.upToOneEachToCreatedPermanents(
@@ -44,13 +42,10 @@ public class NahiriTheLithomancer extends Card {
                 "−2: You may put an Equipment card from your hand or graveyard onto the battlefield."
         ));
 
-        CreateTokenEffect stoneforgedBlade = new CreateTokenEffect(
-                CardType.ARTIFACT, 1, "Stoneforged Blade", 0, 0,
-                null, null, List.of(CardSubtype.EQUIPMENT), Set.of(Keyword.INDESTRUCTIBLE), Set.of(),
-                false, false,
-                List.of(StaticAbility.of(new StaticBoostEffect(5, 5, Set.of(Keyword.DOUBLE_STRIKE), Subjects.attachedCreature()))),
-                List.of(new EquipActivatedAbility("{0}")),
-                false, false, false, 0, Set.of());
+        CreateTokenEffect stoneforgedBlade = CreateTokenEffect.artifact("Stoneforged Blade", CardSubtype.EQUIPMENT)
+                .withKeywords(Keyword.INDESTRUCTIBLE)
+                .withAbilities(List.of(StaticAbility.of(new StaticBoostEffect(5, 5, Set.of(Keyword.DOUBLE_STRIKE), Subjects.attachedCreature()))))
+                .withActivatedAbilities(List.of(new EquipActivatedAbility("{0}")));
         addActivatedAbility(new ActivatedAbility(
                 -10,
                 List.of(stoneforgedBlade),

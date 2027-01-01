@@ -35,7 +35,7 @@ public class SatyaAetherfluxGenius extends Card {
         ));
 
         var createTokenCopyOfTargetPermanentUnlessPayEnergyEqualToManaValue = new CreateTokenCopyOfTargetPermanentUnlessPayEnergyEqualToManaValueEffect(
-                        new CreateTokenCopyOfTargetPermanentEffect(false, false, false, true));
+                        CreateTokenCopyOfTargetPermanentEffect.ofTarget().tappedAndAttacking());
         target(new ControlledPermanentPredicateTargetFilter(
                 targetFilter,
                 "Target must be another nontoken creature you control"

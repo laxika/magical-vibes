@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "225")
 public class DeposeDeploy extends Card {
@@ -27,9 +26,8 @@ public class DeposeDeploy extends Card {
     public DeposeDeploy() {
         TargetFilter creature = TargetFilters.creature();
         CardEffect depose = new TapPermanentsEffect(Subjects.target());
-        CardEffect createThopters = new CreateTokenEffect(
-                2, "Thopter", 1, 1, null,
-                List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT));
+        CardEffect createThopters = CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER)
+                .withAmount(2).withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING);
         CardEffect gainLife = new GainLifeEffect(new PermanentCount(
                 new PermanentIsCreaturePredicate(), CountScope.CONTROLLER));
 

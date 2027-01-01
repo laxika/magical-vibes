@@ -38,11 +38,8 @@ public class MutantChainReaction extends Card {
                 destroyable,
                 "Target must be an artifact, enchantment, or creature with flying"), 0, 1)
                 .addSpellEffect(new DestroyTargetPermanentEffect(destroyable));
-        addSpellEffect(CreateTokenEffect.ofArtifactToken(
-                1,
-                "Mutagen",
-                List.of(CardSubtype.MUTAGEN),
-                List.of(new ActivatedAbility(
+        addSpellEffect(CreateTokenEffect.artifact("Mutagen", CardSubtype.MUTAGEN)
+                .withActivatedAbilities(List.of(new ActivatedAbility(
                         true,
                         "{1}",
                         List.of(new SacrificeSelfCost(),

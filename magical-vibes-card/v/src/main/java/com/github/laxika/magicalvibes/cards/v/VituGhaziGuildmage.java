@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PopulateEffect;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RTR", collectorNumber = "207")
 @CardRegistration(set = "C19", collectorNumber = "206")
@@ -20,8 +19,7 @@ public class VituGhaziGuildmage extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{4}{G}{W}",
-                List.of(new CreateTokenEffect("Centaur", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.CENTAUR), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Centaur", 3, 3, CardColor.GREEN, CardSubtype.CENTAUR)),
                 "{4}{G}{W}: Create a 3/3 green Centaur creature token."
         ));
 

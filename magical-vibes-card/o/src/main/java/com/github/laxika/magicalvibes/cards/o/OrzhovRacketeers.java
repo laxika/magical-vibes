@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "RNA", collectorNumber = "80")
@@ -20,9 +19,9 @@ public class OrzhovRacketeers extends Card {
     public OrzhovRacketeers() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 new DiscardEffect(1, Subjects.targetPlayer(), false));
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                2, "Spirit", 1, 1, CardColor.WHITE,
-                Set.of(CardColor.WHITE, CardColor.BLACK),
-                List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spirit", 1, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                        CardSubtype.SPIRIT)
+                        .withAmount(2).withKeywords(Keyword.FLYING));
     }
 }

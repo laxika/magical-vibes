@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "369")
 @CardRegistration(set = "SLD", collectorNumber = "2088")
@@ -31,8 +29,7 @@ import java.util.Set;
 public class GenerousGift extends Card {
 
     public GenerousGift() {
-        target(TargetFilters.permanent()).addSpellEffect(new DestroyTargetPermanentEffect(false, new CreateTokenEffect(
-                        "Elephant", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.ELEPHANT), Set.of(), Set.of())));
+        target(TargetFilters.permanent()).addSpellEffect(new DestroyTargetPermanentEffect(false,
+                CreateTokenEffect.creature("Elephant", 3, 3, CardColor.GREEN, CardSubtype.ELEPHANT)));
     }
 }

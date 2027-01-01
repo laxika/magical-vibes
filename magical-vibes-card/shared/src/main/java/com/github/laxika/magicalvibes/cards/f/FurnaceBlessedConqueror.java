@@ -16,7 +16,7 @@ public class FurnaceBlessedConqueror extends Card {
     public FurnaceBlessedConqueror() {
         addTrigger(Triggers.attacks(),
                 new NoteAmountEffect(new CountersOnSource(CounterType.PLUS_ONE_PLUS_ONE)),
-                CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoice().ofSource(),
+                CreateTokenCopyOfTargetPermanentEffect.sourceCopy().tappedAndAttacking(),
                 new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE,
                         AmountThisWay.noted()),
                 new SacrificeCreatedPermanentsAtEndStepEffect());

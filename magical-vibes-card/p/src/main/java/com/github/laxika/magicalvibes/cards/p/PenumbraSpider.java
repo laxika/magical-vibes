@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TSP", collectorNumber = "210")
 @CardRegistration(set = "MMA", collectorNumber = "157")
@@ -22,14 +20,8 @@ import java.util.Set;
 public class PenumbraSpider extends Card {
 
     public PenumbraSpider() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                "Spider",
-                2,
-                4,
-                CardColor.BLACK,
-                List.of(CardSubtype.SPIDER),
-                Set.of(Keyword.REACH),
-                Set.of()
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Spider", 2, 4, CardColor.BLACK, CardSubtype.SPIDER)
+                        .withKeywords(Keyword.REACH));
     }
 }

@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "40")
 @CardRegistration(set = "SOC", collectorNumber = "88")
@@ -37,13 +36,8 @@ public class LatticeLibrary extends Card {
 
     private static CardEffect createFractalWithStudyCounters() {
         return SequenceEffect.of(
-                new CreateTokenEffect(
-                        "Fractal",
-                        0,
-                        0,
-                        CardColor.GREEN,
-                        Set.of(CardColor.GREEN, CardColor.BLUE),
-                        List.of(CardSubtype.FRACTAL)),
+                CreateTokenEffect.creature("Fractal", 0, 0, List.of(CardColor.GREEN, CardColor.BLUE),
+                        CardSubtype.FRACTAL),
                 new NoteAmountEffect(new CountersOnSource(CounterType.STUDY)),
                 new PutCountersEffect(Subjects.createdThisResolution(),
                         CounterType.PLUS_ONE_PLUS_ONE, AmountThisWay.noted()));

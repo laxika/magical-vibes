@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -18,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CMM", collectorNumber = "719")
 public class BattleAtTheHelvault extends Card {
@@ -39,10 +37,7 @@ public class BattleAtTheHelvault extends Card {
                 .addTrigger(Triggers.chapter(2),
                         new ExileTargetPermanentUntilSourceLeavesEffect(false, targetPredicate));
 
-        addTrigger(Triggers.chapter(3), new CreateTokenEffect(
-                CardType.CREATURE, 1, "Avacyn", 8, 8, CardColor.WHITE, null,
-                List.of(CardSubtype.ANGEL),
-                Set.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.INDESTRUCTIBLE), Set.of(),
-                false, false, List.of(), List.of(), false, false, true, 0, Set.of()));
+        addTrigger(Triggers.chapter(3), CreateTokenEffect.creature("Avacyn", 8, 8, CardColor.WHITE, CardSubtype.ANGEL)
+                .legendary().withKeywords(Keyword.FLYING, Keyword.VIGILANCE, Keyword.INDESTRUCTIBLE));
     }
 }

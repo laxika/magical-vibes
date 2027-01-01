@@ -6,14 +6,11 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
-import java.util.List;
-import java.util.Set;
 
 public class AtTheDoor extends Card {
 
     public AtTheDoor() {
-        addSpellEffect(new CreateTokenEffect(
-                new XValue(), "Dwarf", 2, 2, CardColor.RED,
-                List.of(CardSubtype.DWARF), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Dwarf", 2, 2, CardColor.RED, CardSubtype.DWARF)
+                .withAmount(new XValue()));
     }
 }

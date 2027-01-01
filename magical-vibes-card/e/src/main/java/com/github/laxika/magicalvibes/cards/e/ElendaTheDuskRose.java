@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RIX", collectorNumber = "157")
 @CardRegistration(set = "SLD", collectorNumber = "1411")
@@ -27,15 +25,8 @@ public class ElendaTheDuskRose extends Card {
 
         // When Elenda dies, create X 1/1 white Vampire creature tokens with lifelink, where X is
         // Elenda's power. SourcePower uses Elenda's last-known power after it leaves the battlefield.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect(
-                new SourcePower(),
-                "Vampire",
-                1,
-                1,
-                CardColor.WHITE,
-                List.of(CardSubtype.VAMPIRE),
-                Set.of(Keyword.LIFELINK),
-                Set.of()
-        ));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                CreateTokenEffect.creature("Vampire", 1, 1, CardColor.WHITE, CardSubtype.VAMPIRE)
+                        .withAmount(new SourcePower()).withKeywords(Keyword.LIFELINK));
     }
 }

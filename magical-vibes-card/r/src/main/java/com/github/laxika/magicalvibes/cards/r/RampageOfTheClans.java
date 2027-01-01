@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.StepKind;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "RNA", collectorNumber = "134")
 public class RampageOfTheClans extends Card {
@@ -24,8 +23,8 @@ public class RampageOfTheClans extends Card {
                 new PermanentAnyOfPredicate(List.of(
                         new PermanentIsArtifactPredicate(),
                         new PermanentIsEnchantmentPredicate()))));
-        addSpellEffect(new CreateTokenEffect(
-                new AmountThisWay(StepKind.DESTROY).controlledByYou(), "Centaur", 3, 3, CardColor.GREEN,
-                List.of(CardSubtype.CENTAUR), Set.of(), Set.of()).forController(Subjects.eachPlayer()));
+        addSpellEffect(CreateTokenEffect.creature("Centaur", 3, 3, CardColor.GREEN, CardSubtype.CENTAUR)
+                .withAmount(new AmountThisWay(StepKind.DESTROY).controlledByYou())
+                .forController(Subjects.eachPlayer()));
     }
 }

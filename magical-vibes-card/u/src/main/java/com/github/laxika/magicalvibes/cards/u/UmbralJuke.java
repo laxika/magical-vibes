@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "STX", collectorNumber = "89")
 public class UmbralJuke extends Card {
@@ -30,9 +29,9 @@ public class UmbralJuke extends Card {
                                 Subjects.targetPlayer())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 2/1 white and black Inkling creature token with flying",
-                        new CreateTokenEffect(1, "Inkling", 2, 1,
-                                CardColor.WHITE, Set.of(CardColor.WHITE, CardColor.BLACK),
-                                List.of(CardSubtype.INKLING), Set.of(Keyword.FLYING), Set.of()))
+                        CreateTokenEffect.creature("Inkling", 2, 1, List.of(CardColor.WHITE, CardColor.BLACK),
+                                CardSubtype.INKLING)
+                                .withKeywords(Keyword.FLYING))
         )));
     }
 }

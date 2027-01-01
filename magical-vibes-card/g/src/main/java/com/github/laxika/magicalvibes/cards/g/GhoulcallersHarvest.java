@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MID", collectorNumber = "225")
 @CardRegistration(set = "DBL", collectorNumber = "225")
@@ -29,19 +28,13 @@ public class GhoulcallersHarvest extends Card {
     public GhoulcallersHarvest() {
         CardsInGraveyard creatureCards = new CardsInGraveyard(
                 new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER);
-        addSpellEffect(new CreateTokenEffect(
-                CardType.CREATURE,
-                new HalvedRoundedUp(creatureCards),
-                "Zombie", 2, 2,
-                CardColor.BLACK, null,
-                List.of(CardSubtype.ZOMBIE), Set.of(Keyword.DECAYED), Set.of(),
-                false, false,
-                List.of(
+        addSpellEffect(CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                .withAmount(new HalvedRoundedUp(creatureCards)).withKeywords(Keyword.DECAYED)
+                .withAbilities(List.of(
                         StaticAbility.of(new CantBlockEffect()),
                         new TriggeredAbility(Triggers.attacks(),
                                 RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endOfCombat(),
-                                        SacrificeSelfEffect.ofTriggeringPermanent()))),
-                List.of(), false, false, false, 0, Set.of()));
+                                        SacrificeSelfEffect.ofTriggeringPermanent())))));
         addCastingOption(new FlashbackCast("{3}{B}{G}"));
     }
 }

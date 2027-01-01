@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WAR", collectorNumber = "137")
 @CardRegistration(set = "SLD", collectorNumber = "1027")
@@ -24,7 +22,7 @@ public class KrenkoTinStreetKingpin extends Card {
     public KrenkoTinStreetKingpin() {
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
-                new CreateTokenEffect(new SourcePower(), "Goblin", 1, 1, CardColor.RED,
-                        List.of(CardSubtype.GOBLIN), Set.of(), Set.of())));
+                CreateTokenEffect.creature("Goblin", 1, 1, CardColor.RED, CardSubtype.GOBLIN)
+                        .withAmount(new SourcePower())));
     }
 }

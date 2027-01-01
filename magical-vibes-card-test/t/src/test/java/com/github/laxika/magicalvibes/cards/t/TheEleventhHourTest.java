@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.a.AdiposeOffspring;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -168,5 +170,21 @@ class TheEleventhHourTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({Ornithopter.class})
+    @DisplayName("Chapter III's copy of an artifact creature is still an artifact")
+    void prisonerZeroKeepsTheCopiedCardTypes() {
+        Permanent thopter = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
+        addSagaWithLore(2);
+        advanceToNextChapter();
+
+        harness.handlePermanentChosen(player1, thopter.getId());
+        harness.passBothPriorities();
+
+        Permanent copy = findPermanent(player1, "Prisoner Zero");
+        assertThat(gqs.isArtifact(gd, copy)).isTrue();
+        assertThat(copy.getCard().getSubtypes()).containsExactly(CardSubtype.ALIEN);
     }
 }

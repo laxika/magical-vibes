@@ -18,16 +18,15 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KHM", collectorNumber = "207")
 public class TheBloodskyMassacre extends Card {
 
     public TheBloodskyMassacre() {
-        addTrigger(Triggers.chapter(1), new CreateTokenEffect(
-                1, "Demon Berserker", 2, 3, CardColor.RED,
-                List.of(CardSubtype.DEMON, CardSubtype.BERSERKER), Set.of(Keyword.MENACE), Set.of()));
+        addTrigger(Triggers.chapter(1),
+                CreateTokenEffect.creature("Demon Berserker", 2, 3, CardColor.RED,
+                        CardSubtype.DEMON, CardSubtype.BERSERKER)
+                        .withKeywords(Keyword.MENACE));
         addTrigger(Triggers.chapter(2), new RegisterGlobalTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.creatureAttacks()
                                 .withFilter(new PermanentHasSubtypePredicate(CardSubtype.BERSERKER)),

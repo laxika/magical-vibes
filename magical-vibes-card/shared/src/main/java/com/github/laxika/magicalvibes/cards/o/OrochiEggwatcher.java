@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.TransformToBackFaceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "CHK", collectorNumber = "233")
 public class OrochiEggwatcher extends Card {
@@ -28,8 +27,7 @@ public class OrochiEggwatcher extends Card {
                 true,
                 "{2}{G}",
                 List.of(
-                        new CreateTokenEffect("Snake", 1, 1, CardColor.GREEN, List.of(CardSubtype.SNAKE),
-                                Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Snake", 1, 1, CardColor.GREEN, CardSubtype.SNAKE),
                         new ConditionalEffect(
                                 Conditions.controlsAtLeast(10, new PermanentIsCreaturePredicate()),
                                 new TransformToBackFaceEffect(true)

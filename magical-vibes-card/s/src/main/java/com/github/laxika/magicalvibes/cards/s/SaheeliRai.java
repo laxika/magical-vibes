@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
@@ -18,8 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "186")
 @CardRegistration(set = "KLR", collectorNumber = "207")
@@ -34,8 +33,8 @@ public class SaheeliRai extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new CreateTokenCopyOfTargetPermanentEffect(
-                        List.of(), Set.of(CardType.ARTIFACT), null, null, Map.of(), true, true, false, false)),
+                List.of(CreateTokenCopyOfTargetPermanentEffect.ofTarget()
+                        .except(CopyExceptions.stillA(CardType.ARTIFACT)).gainingHaste().exiledAtNextEndStep()),
                 "−2: Create a token that's a copy of target artifact or creature you control, except it's an artifact in addition to its other types. That token gains haste. Exile it at the beginning of the next end step.",
                 new ControlledPermanentPredicateTargetFilter(
                         new PermanentAnyOfPredicate(List.of(

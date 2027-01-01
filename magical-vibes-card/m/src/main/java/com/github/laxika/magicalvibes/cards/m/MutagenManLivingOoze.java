@@ -40,8 +40,8 @@ public class MutagenManLivingOoze extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         );
 
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofArtifactToken(
-                new XValue(), "Mutagen", List.of(CardSubtype.MUTAGEN), List.of(mutagenAbility)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.artifact("Mutagen", CardSubtype.MUTAGEN)
+                .withAmount(new XValue()).withActivatedAbilities(List.of(mutagenAbility)));
         addStaticEffect(new ReduceActivatedAbilityCostEffect(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsArtifactPredicate(),

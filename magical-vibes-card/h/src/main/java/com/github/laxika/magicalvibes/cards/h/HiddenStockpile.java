@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AER", collectorNumber = "129")
 @CardRegistration(set = "2XM", collectorNumber = "201")
@@ -22,9 +21,8 @@ import java.util.Set;
 public class HiddenStockpile extends Card {
 
     public HiddenStockpile() {
-        CreateTokenEffect servoToken = new CreateTokenEffect(
-                1, "Servo", 1, 1, null,
-                List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect servoToken = CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                .withTypes(CardType.ARTIFACT);
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new PermanentLeftBattlefieldUnderYourControlThisTurn()),

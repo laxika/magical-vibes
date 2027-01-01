@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "GTC", collectorNumber = "74")
 @CardRegistration(set = "CMM", collectorNumber = "177")
@@ -28,8 +26,7 @@ public class OgreSlumlord extends Card {
     public OgreSlumlord() {
         // Whenever another nontoken creature dies, you may create a 1/1 black Rat creature token.
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.ANOTHER),
-                new MayEffect(new CreateTokenEffect("Rat", 1, 1, CardColor.BLACK,
-                        List.of(CardSubtype.RAT), Set.of(), Set.of()),
+                new MayEffect(CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT),
                         "Create a 1/1 black Rat creature token?"));
 
         // Rats you control have deathtouch.

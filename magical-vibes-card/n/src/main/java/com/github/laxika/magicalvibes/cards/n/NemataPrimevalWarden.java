@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "209")
 public class NemataPrimevalWarden extends Card {
@@ -51,14 +50,6 @@ public class NemataPrimevalWarden extends Card {
     }
 
     private static CreateTokenEffect saprolingToken() {
-        return new CreateTokenEffect(
-                "Saproling",
-                1,
-                1,
-                CardColor.GREEN,
-                List.of(CardSubtype.SAPROLING),
-                Set.of(),
-                Set.of()
-        );
+        return CreateTokenEffect.creature("Saproling", 1, 1, CardColor.GREEN, CardSubtype.SAPROLING);
     }
 }

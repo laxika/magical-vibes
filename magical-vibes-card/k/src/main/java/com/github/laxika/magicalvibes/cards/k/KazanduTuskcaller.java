@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ROE", collectorNumber = "191")
 @CardRegistration(set = "C13", collectorNumber = "152")
@@ -48,8 +47,8 @@ public class KazanduTuskcaller extends Card {
         return new ActivatedAbility(
                 true,
                 null,
-                List.of(new CreateTokenEffect(amount, "Elephant", 3, 3,
-                        CardColor.GREEN, List.of(CardSubtype.ELEPHANT), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Elephant", 3, 3, CardColor.GREEN, CardSubtype.ELEPHANT)
+                        .withAmount(amount)),
                 amount == 1
                         ? "{T}: Create a 3/3 green Elephant creature token."
                         : "{T}: Create two 3/3 green Elephant creature tokens."

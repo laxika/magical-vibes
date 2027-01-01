@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ORI", collectorNumber = "157")
 @CardRegistration(set = "DDU", collectorNumber = "47")
@@ -26,9 +25,8 @@ public class PiaAndKiranNalaar extends Card {
     public PiaAndKiranNalaar() {
         // When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Thopter", 1, 1, null,
-                        List.of(CardSubtype.THOPTER), Set.of(Keyword.FLYING),
-                        Set.of(CardType.ARTIFACT)));
+                CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withAmount(2)
+                        .withTypes(CardType.ARTIFACT).withKeywords(Keyword.FLYING));
 
         // {2}{R}, Sacrifice an artifact: Pia and Kiran Nalaar deals 2 damage to any target.
         addActivatedAbility(new ActivatedAbility(

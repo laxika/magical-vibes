@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EMN", collectorNumber = "93")
 @CardRegistration(set = "SIR", collectorNumber = "119")
@@ -61,9 +60,8 @@ public class LilianaTheLastHope extends Card {
                 -7,
                 List.of(new CreateEmblemEffect(
                         new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
-                                new CreateTokenEffect(
-                                        new Sum(new Fixed(2), zombies), "Zombie", 2, 2,
-                                        CardColor.BLACK, List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())),
+                                CreateTokenEffect.creature("Zombie", 2, 2, CardColor.BLACK, CardSubtype.ZOMBIE)
+                                        .withAmount(new Sum(new Fixed(2), zombies))),
                         EMBLEM_TEXT)),
                 "−7: You get an emblem with \"" + EMBLEM_TEXT + "\"."));
     }

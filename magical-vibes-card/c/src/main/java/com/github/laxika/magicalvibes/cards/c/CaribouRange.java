@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "5ED", collectorNumber = "14")
 @CardRegistration(set = "ICE", collectorNumber = "11")
@@ -29,8 +28,8 @@ public class CaribouRange extends Card {
         target(TargetFilters.landYouControl())
                 .addStaticEffect(new GrantActivatedAbilityEffect(
                         new ActivatedAbility(true, "{W}{W}",
-                                List.of(new CreateTokenEffect("Caribou", 0, 1, CardColor.WHITE,
-                                        List.of(CardSubtype.CARIBOU), Set.of(), Set.of())),
+                                List.of(CreateTokenEffect.creature("Caribou", 0, 1, CardColor.WHITE,
+                                        CardSubtype.CARIBOU)),
                                 "{W}{W}, {T}: Create a 0/1 white Caribou creature token."),
                         Subjects.attached()
                 ));

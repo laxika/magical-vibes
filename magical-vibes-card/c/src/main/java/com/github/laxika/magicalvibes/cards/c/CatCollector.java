@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FDN", collectorNumber = "4")
 public class CatCollector extends Card {
@@ -25,13 +24,12 @@ public class CatCollector extends Card {
         // even if it happened before this creature entered, and only on your own turn
         addTrigger(Triggers.youGainLife().firstTimeEachTurn(),
                 TriggerOptions.DEFAULT.withEventCondition(new ControllerTurn()),
-                new CreateTokenEffect(
-                        "Cat", 1, 1, CardColor.WHITE,
-                        List.of(CardSubtype.CAT), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Cat", 1, 1, CardColor.WHITE, CardSubtype.CAT));
     }
 
     private static CreateTokenEffect foodToken() {
-        return CreateTokenEffect.ofArtifactToken(1, "Food", List.of(CardSubtype.FOOD), List.of(
+        return CreateTokenEffect.artifact("Food", CardSubtype.FOOD)
+                .withActivatedAbilities(List.of(
                 new ActivatedAbility(
                         true,
                         "{2}",

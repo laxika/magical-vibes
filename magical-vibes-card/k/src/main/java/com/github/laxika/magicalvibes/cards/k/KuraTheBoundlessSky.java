@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "200")
 public class KuraTheBoundlessSky extends Card {
@@ -33,8 +32,7 @@ public class KuraTheBoundlessSky extends Card {
                                 LibrarySearchDestination.HAND)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create an X/X green Spirit creature token, where X is the number of lands you control",
-                        new CreateTokenEffect("Spirit", landsYouControl, landsYouControl, CardColor.GREEN,
-                                List.of(CardSubtype.SPIRIT), Set.of(), Set.of()))
+                        CreateTokenEffect.creature("Spirit", landsYouControl, CardColor.GREEN, CardSubtype.SPIRIT))
         )));
     }
 }

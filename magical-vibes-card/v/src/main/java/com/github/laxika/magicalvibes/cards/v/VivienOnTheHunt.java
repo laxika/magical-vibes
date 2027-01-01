@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SNC", collectorNumber = "162")
 public class VivienOnTheHunt extends Card {
@@ -59,9 +58,8 @@ public class VivienOnTheHunt extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -1,
-                List.of(new CreateTokenEffect(
-                        "Rhino", 4, 4, CardColor.GREEN,
-                        List.of(CardSubtype.RHINO, CardSubtype.WARRIOR), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Rhino", 4, 4, CardColor.GREEN,
+                        CardSubtype.RHINO, CardSubtype.WARRIOR)),
                 "−1: Create a 4/4 green Rhino Warrior creature token."
         ));
     }

@@ -17,6 +17,6 @@ public class AngelicSleuth extends Card {
         addTrigger(Triggers.leavesBattlefield(
                         new PermanentHasCountersPredicate(CounterType.ANY),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
-                CreateTokenEffect.ofClueToken(1));
+                CreateTokenEffect.investigate(1));
     }
 }

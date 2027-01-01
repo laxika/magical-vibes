@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AKH", collectorNumber = "199")
 @CardRegistration(set = "AKR", collectorNumber = "238")
@@ -33,7 +31,7 @@ public class HapatraVizierOfPoisons extends Card {
         // token with deathtouch. Once-per-creature cadence (one Snake regardless of how many counters
         // were placed at once), controller-restricted (an opponent's counters do not trigger it).
         addTrigger(Triggers.youPutMinusOneCountersOnCreature(),
-                new CreateTokenEffect("Snake", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.SNAKE), Set.of(Keyword.DEATHTOUCH), Set.of()));
+                CreateTokenEffect.creature("Snake", 1, 1, CardColor.GREEN, CardSubtype.SNAKE)
+                        .withKeywords(Keyword.DEATHTOUCH));
     }
 }

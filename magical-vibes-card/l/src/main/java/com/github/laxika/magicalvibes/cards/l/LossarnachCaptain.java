@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "16")
 @CardRegistration(set = "LTC", collectorNumber = "100")
@@ -37,14 +36,8 @@ public class LossarnachCaptain extends Card {
                                 new TapPermanentsEffect(Subjects.target())))));
 
         // At the beginning of your upkeep, create a 1/1 white Human Soldier creature token.
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect(
-                1,
-                "Human Soldier",
-                1,
-                1,
-                CardColor.WHITE,
-                List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER),
-                Set.of(),
-                Set.of()));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Human Soldier", 1, 1, CardColor.WHITE,
+                        CardSubtype.HUMAN, CardSubtype.SOLDIER));
     }
 }

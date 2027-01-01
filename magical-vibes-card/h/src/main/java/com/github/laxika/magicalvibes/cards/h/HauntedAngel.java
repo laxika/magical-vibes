@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "APC", collectorNumber = "12")
 public class HauntedAngel extends Card {
@@ -21,8 +19,7 @@ public class HauntedAngel extends Card {
     public HauntedAngel() {
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
                 ExileCardsEffect.cards(Subjects.sourceCard()),
-                new CreateTokenEffect(
-                        "Angel", 3, 3, CardColor.BLACK, List.of(CardSubtype.ANGEL),
-                        Set.of(Keyword.FLYING), Set.of()).forController(Subjects.eachOpponent())));
+                CreateTokenEffect.creature("Angel", 3, 3, CardColor.BLACK, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING).forController(Subjects.eachOpponent())));
     }
 }

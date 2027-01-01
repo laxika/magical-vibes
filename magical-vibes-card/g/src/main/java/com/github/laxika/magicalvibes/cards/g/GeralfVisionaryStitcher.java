@@ -42,8 +42,7 @@ public class GeralfVisionaryStitcher extends Card {
                                 false,
                                 false,
                                 true),
-                        new CreateTokenEffect("Zombie", new XValue(), new XValue(), CardColor.BLUE,
-                                List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())
+                        CreateTokenEffect.creature("Zombie", new XValue(), CardColor.BLUE, CardSubtype.ZOMBIE)
                 ),
                 "{U}, {T}, Sacrifice another nontoken creature: Create an X/X blue Zombie creature token, "
                         + "where X is the sacrificed creature's toughness."

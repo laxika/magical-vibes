@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "5ED", collectorNumber = "148")
 @CardRegistration(set = "FEM", collectorNumber = "35")
@@ -26,8 +24,7 @@ public class BreedingPit extends Card {
                 UnlessPaysEffect.unlessYouPay("{B}{B}", new SacrificeSelfEffect()));
 
         // At the beginning of your end step, create a 0/1 black Thrull creature token.
-        addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect(
-                "Thrull", 0, 1, CardColor.BLACK,
-                List.of(CardSubtype.THRULL), Set.of(), Set.of()));
+        addTrigger(Triggers.endStep(ActivePlayer.YOU),
+                CreateTokenEffect.creature("Thrull", 0, 1, CardColor.BLACK, CardSubtype.THRULL));
     }
 }

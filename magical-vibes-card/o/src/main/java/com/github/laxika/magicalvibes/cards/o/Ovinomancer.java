@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VIS", collectorNumber = "39")
 @CardRegistration(set = "MGB", collectorNumber = "2")
@@ -46,9 +45,8 @@ public class Ovinomancer extends Card {
                 null,
                 List.of(
                         new ReturnSelfToHandCost(),
-                        new DestroyTargetPermanentEffect(true, new CreateTokenEffect(
-                                "Sheep", 0, 1, CardColor.GREEN,
-                                List.of(CardSubtype.SHEEP), Set.of(), Set.of()))
+                        new DestroyTargetPermanentEffect(true,
+                                CreateTokenEffect.creature("Sheep", 0, 1, CardColor.GREEN, CardSubtype.SHEEP))
                 ),
                 "{T}, Return this creature to its owner's hand: Destroy target creature. It can't be "
                         + "regenerated. That creature's controller creates a 0/1 green Sheep creature token.",

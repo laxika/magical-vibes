@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "AFR", collectorNumber = "4")
 public class TheBookOfExaltedDeeds extends Card {
@@ -31,8 +30,8 @@ public class TheBookOfExaltedDeeds extends Card {
     public TheBookOfExaltedDeeds() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeGainedThisTurnAtLeast(3)),
-                new CreateTokenEffect("Angel", 3, 3, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of()));
+                CreateTokenEffect.creature("Angel", 3, 3, CardColor.WHITE, CardSubtype.ANGEL)
+                        .withKeywords(Keyword.FLYING));
 
         var angel = new PermanentHasSubtypePredicate(CardSubtype.ANGEL);
         addActivatedAbility(new ActivatedAbility(

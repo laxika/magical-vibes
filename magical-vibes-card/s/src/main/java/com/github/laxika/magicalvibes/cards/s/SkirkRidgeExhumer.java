@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FUT", collectorNumber = "77")
 public class SkirkRidgeExhumer extends Card {
@@ -29,16 +28,8 @@ public class SkirkRidgeExhumer extends Card {
     }
 
     private static CreateTokenEffect festeringGoblinToken() {
-        return new CreateTokenEffect(
-                1,
-                "Festering Goblin",
-                1,
-                1,
-                CardColor.BLACK,
-                List.of(CardSubtype.ZOMBIE, CardSubtype.GOBLIN),
-                Set.of(),
-                Set.of(),
-                List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), BoostEffect.target(-1, -1)))
-        );
+        return CreateTokenEffect.creature("Festering Goblin", 1, 1, CardColor.BLACK,
+                CardSubtype.ZOMBIE, CardSubtype.GOBLIN)
+                .withAbilities(List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), BoostEffect.target(-1, -1))));
     }
 }

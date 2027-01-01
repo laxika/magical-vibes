@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "OGW", collectorNumber = "138")
 @CardRegistration(set = "DDR", collectorNumber = "1")
@@ -29,8 +28,7 @@ public class NissaVoiceOfZendikar extends Card {
     public NissaVoiceOfZendikar() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokenEffect(
-                        "Plant", 0, 1, CardColor.GREEN, List.of(CardSubtype.PLANT), Set.of(), Set.of())),
+                List.of(CreateTokenEffect.creature("Plant", 0, 1, CardColor.GREEN, CardSubtype.PLANT)),
                 "+1: Create a 0/1 green Plant creature token."
         ));
 

@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "71")
 @CardRegistration(set = "TMT", collectorNumber = "266")
@@ -33,8 +32,7 @@ public class RatKingVerminister extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new PermanentLeftBattlefieldUnderYourControlThisTurn()),
                 SequenceEffect.of(
-                        new CreateTokenEffect(1, "Rat", 1, 1, CardColor.BLACK,
-                                List.of(CardSubtype.RAT), Set.of(), Set.of()),
+                        CreateTokenEffect.creature("Rat", 1, 1, CardColor.BLACK, CardSubtype.RAT),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)));
 
         CardSubject target = Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),

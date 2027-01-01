@@ -10,15 +10,13 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "KLD", collectorNumber = "72")
 public class AmbitiousAetherborn extends Card {
 
     public AmbitiousAetherborn() {
-        CreateTokenEffect servo = new CreateTokenEffect(1, "Servo", 1, 1, null,
-                List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT));
+        CreateTokenEffect servo = CreateTokenEffect.colorlessCreature("Servo", 1, 1, CardSubtype.SERVO)
+                .withTypes(CardType.ARTIFACT);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect(
                 new com.github.laxika.magicalvibes.model.condition.SourceCardOnBattlefield(), servo,

@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "130")
 @CardRegistration(set = "PIP", collectorNumber = "658")
@@ -29,17 +28,10 @@ public class CharismaBobblehead extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}",
-                List.of(new CreateTokenEffect(
-                        new PermanentCount(
+                List.of(CreateTokenEffect.creature("Soldier", 1, 1, CardColor.WHITE, CardSubtype.SOLDIER)
+                        .withAmount(new PermanentCount(
                                 new PermanentHasSubtypePredicate(CardSubtype.BOBBLEHEAD),
-                                CountScope.CONTROLLER),
-                        "Soldier",
-                        1,
-                        1,
-                        CardColor.WHITE,
-                        List.of(CardSubtype.SOLDIER),
-                        Set.of(),
-                        Set.of())),
+                                CountScope.CONTROLLER))),
                 "{4}, {T}: Create X 1/1 white Soldier creature tokens, where X is the number of "
                         + "Bobbleheads you control. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

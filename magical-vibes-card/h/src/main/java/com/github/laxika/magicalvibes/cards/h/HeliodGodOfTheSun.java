@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromAttachedPer
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THS", collectorNumber = "17")
 @CardRegistration(set = "SLD", collectorNumber = "68")
@@ -31,9 +30,8 @@ public class HeliodGodOfTheSun extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.otherCreaturesYouControl()));
         addActivatedAbility(new ActivatedAbility(
                 false, "{2}{W}{W}",
-                List.of(new CreateTokenEffect(
-                        1, "Cleric", 2, 1, CardColor.WHITE,
-                        List.of(CardSubtype.CLERIC), Set.of(), Set.of(CardType.ENCHANTMENT))),
+                List.of(CreateTokenEffect.creature("Cleric", 2, 1, CardColor.WHITE, CardSubtype.CLERIC)
+                        .withTypes(CardType.ENCHANTMENT)),
                 "{2}{W}{W}: Create a 2/1 white Cleric enchantment creature token."));
     }
 }

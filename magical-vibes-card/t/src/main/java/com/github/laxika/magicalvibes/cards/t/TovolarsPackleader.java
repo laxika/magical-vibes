@@ -58,7 +58,6 @@ public class TovolarsPackleader extends Card {
     }
 
     private CreateTokenEffect wolfTokens() {
-        return new CreateTokenEffect(
-                2, "Wolf", 2, 2, CardColor.GREEN, List.of(CardSubtype.WOLF), Set.of(), Set.of());
+        return CreateTokenEffect.creature("Wolf", 2, 2, CardColor.GREEN, CardSubtype.WOLF).withAmount(2);
     }
 }

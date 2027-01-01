@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExertSelfCost;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOU", collectorNumber = "25")
 @CardRegistration(set = "AKR", collectorNumber = "37")
@@ -24,11 +23,8 @@ public class StewardOfSolidarity extends Card {
                 true, "",
                 List.of(
                         new ExertSelfCost(),
-                        new CreateTokenEffect(
-                                "Warrior", 1, 1, CardColor.WHITE,
-                                List.of(CardSubtype.WARRIOR),
-                                Set.of(Keyword.VIGILANCE), Set.of()
-                        )
+                        CreateTokenEffect.creature("Warrior", 1, 1, CardColor.WHITE, CardSubtype.WARRIOR)
+                                .withKeywords(Keyword.VIGILANCE)
                 ),
                 "{T}, Exert this creature: Create a 1/1 white Warrior creature token with vigilance."
         ));

@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "52")
 public class IntoTheFloodMaw extends Card {
@@ -29,7 +27,6 @@ public class IntoTheFloodMaw extends Card {
     }
 
     private static CreateTokenEffect fishToken() {
-        return new CreateTokenEffect(1, "Fish", 1, 1, CardColor.BLUE, List.of(CardSubtype.FISH),
-                Set.of(), Set.of(), true);
+        return CreateTokenEffect.creature("Fish", 1, 1, CardColor.BLUE, CardSubtype.FISH).tapped();
     }
 }

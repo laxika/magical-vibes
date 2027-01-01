@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ORI", collectorNumber = "165")
 @CardRegistration(set = "2XM", collectorNumber = "147")
@@ -26,10 +25,9 @@ import java.util.Set;
 public class ThopterEngineer extends Card {
 
     public ThopterEngineer() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                1,
-                "Thopter", 1, 1, null, List.of(CardSubtype.THOPTER),
-                Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                CreateTokenEffect.colorlessCreature("Thopter", 1, 1, CardSubtype.THOPTER).withTypes(CardType.ARTIFACT)
+                        .withKeywords(Keyword.FLYING));
 
         // Haste for artifact creatures you control, including Thopter Engineer itself when it is an
         // artifact (e.g. from Liquimetal Coating).

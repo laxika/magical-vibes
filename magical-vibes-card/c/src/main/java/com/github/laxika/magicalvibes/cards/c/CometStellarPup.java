@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MB2", collectorNumber = "79")
 public class CometStellarPup extends Card {
@@ -29,8 +28,8 @@ public class CometStellarPup extends Card {
     public CometStellarPup() {
         CardEffect squirrels = SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.LOYALTY, 2),
-                new CreateTokenEffect(2, "Squirrel", 1, 1, CardColor.GREEN,
-                        Set.of(CardColor.GREEN), List.of(CardSubtype.SQUIRREL), Set.of(), Set.of(Keyword.HASTE)));
+                CreateTokenEffect.creature("Squirrel", 1, 1, CardColor.GREEN, CardSubtype.SQUIRREL).withAmount(2)
+                        .gainingUntilEndOfTurn(Keyword.HASTE));
 
         CardEffect returnCard = SequenceEffect.of(
                 RemoveCountersEffect.fromSelf(CounterType.LOYALTY, 1),

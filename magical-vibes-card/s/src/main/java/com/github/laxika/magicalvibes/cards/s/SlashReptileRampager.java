@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TMT", collectorNumber = "108")
 @CardRegistration(set = "TMT", collectorNumber = "208")
@@ -20,7 +18,6 @@ public class SlashReptileRampager extends Card {
     public SlashReptileRampager() {
         addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
                 DealDamageEffect.to(Subjects.eachOpponent(), 2));
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                "Mutant", 2, 2, CardColor.RED, List.of(CardSubtype.MUTANT), Set.of(), Set.of()));
+        addTrigger(Triggers.attacks(), CreateTokenEffect.creature("Mutant", 2, 2, CardColor.RED, CardSubtype.MUTANT));
     }
 }

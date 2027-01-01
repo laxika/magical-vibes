@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "THS", collectorNumber = "65")
@@ -33,10 +32,8 @@ public class SwanSong extends Card {
                         StackEntryType.SORCERY_SPELL
                 )),
                 "Target must be an enchantment, instant, or sorcery spell."
-        )).addSpellEffect(new CreateTokenEffect(
-                        "Bird", 2, 2, CardColor.BLUE,
-                        List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of())
-                        .forController(Subjects.controllerOf(Subjects.targetSpell())))
+        )).addSpellEffect(CreateTokenEffect.creature("Bird", 2, 2, CardColor.BLUE, CardSubtype.BIRD)
+                .withKeywords(Keyword.FLYING).forController(Subjects.controllerOf(Subjects.targetSpell())))
                 .addSpellEffect(new CounterSpellEffect());
     }
 }

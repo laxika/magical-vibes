@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SCG", collectorNumber = "121")
 @CardRegistration(set = "IMA", collectorNumber = "168")
@@ -19,8 +17,7 @@ import java.util.Set;
 public class HuntingPack extends Card {
 
     public HuntingPack() {
-        addSpellEffect(new CreateTokenEffect(
-                "Beast", 4, 4, CardColor.GREEN, List.of(CardSubtype.BEAST), Set.of(), Set.of()));
+        addSpellEffect(CreateTokenEffect.creature("Beast", 4, 4, CardColor.GREEN, CardSubtype.BEAST));
         addTrigger(Triggers.youCastThisSpell(), CopyTriggeringSpellEffect.storm());
     }
 }

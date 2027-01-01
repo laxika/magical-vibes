@@ -19,7 +19,7 @@ public class MordorOnTheMarch extends Card {
     public MordorOnTheMarch() {
         addSpellEffect(ExileCardsEffect.fromOwnGraveyard(1, new CardTypePredicate(CardType.CREATURE)));
         addSpellEffect(CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
-                new CreateTokenCopyOfTargetPermanentEffect(true, true).withHasteUntilEndOfTurn()));
+                CreateTokenCopyOfTargetPermanentEffect.ofTarget().gainingHasteUntilEndOfTurn().exiledAtNextEndStep()));
         addTrigger(Triggers.youCastThisSpell(), CopyTriggeringSpellEffect.storm());
     }
 }

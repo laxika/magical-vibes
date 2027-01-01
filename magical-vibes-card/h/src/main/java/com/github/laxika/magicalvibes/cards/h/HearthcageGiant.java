@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LRW", collectorNumber = "174")
 public class HearthcageGiant extends Card {
@@ -24,8 +23,9 @@ public class HearthcageGiant extends Card {
     public HearthcageGiant() {
         // When this creature enters, create two 3/1 red Elemental Shaman creature tokens.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenEffect(2, "Elemental Shaman", 3, 1, CardColor.RED,
-                        List.of(CardSubtype.ELEMENTAL, CardSubtype.SHAMAN), Set.of(), Set.of()));
+                CreateTokenEffect.creature("Elemental Shaman", 3, 1, CardColor.RED,
+                        CardSubtype.ELEMENTAL, CardSubtype.SHAMAN)
+                        .withAmount(2));
 
         // Sacrifice an Elemental: Target Giant creature gets +3/+1 until end of turn.
         // Any Elemental permanent works, including noncreature ones; Hearthcage Giant itself is not an Elemental.

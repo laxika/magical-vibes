@@ -34,6 +34,6 @@ public class HereComesANewHero extends Card {
         ), 0, 1);
 
         playerTarget.addSpellEffect(new DrawCardEffect(new XValue(), Subjects.targetPlayer()));
-        creatureTarget.addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect());
+        creatureTarget.addSpellEffect(CreateTokenCopyOfTargetPermanentEffect.ofTarget());
     }
 }

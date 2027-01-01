@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.CardHasFlashbackPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "INR", collectorNumber = "170")
 @CardRegistration(set = "INR", collectorNumber = "401")
@@ -38,12 +37,9 @@ public class SeizeTheStorm extends Card {
                 )), CountScope.CONTROLLER),
                 new CardsInExile(new CardHasFlashbackPredicate(), CountScope.CONTROLLER)
         );
-        addSpellEffect(new CreateTokenEffect(
-                1, "Elemental", 0, 0,
-                CardColor.RED, List.of(CardSubtype.ELEMENTAL),
-                Set.of(Keyword.TRAMPLE), Set.of(),
-                List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(powerToughness, powerToughness)))
-        ));
+        addSpellEffect(CreateTokenEffect.creature("Elemental", 0, 0, CardColor.RED, CardSubtype.ELEMENTAL)
+                .withKeywords(Keyword.TRAMPLE)
+                .withAbilities(List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(powerToughness, powerToughness)))));
         addCastingOption(new FlashbackCast("{6}{R}"));
     }
 }

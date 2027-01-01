@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NCC", collectorNumber = "57")
 @CardRegistration(set = "NCC", collectorNumber = "157")
@@ -22,8 +21,9 @@ public class CrashTheParty extends Card {
         PermanentCount tappedCreatures = new PermanentCount(new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentIsTappedPredicate())), CountScope.CONTROLLER);
-        addSpellEffect(new CreateTokenEffect(
-                tappedCreatures, "Rhino Warrior", 4, 4, CardColor.GREEN,
-                List.of(CardSubtype.RHINO, CardSubtype.WARRIOR), Set.of(), Set.of()).withTapped(true));
+        addSpellEffect(
+                CreateTokenEffect.creature("Rhino Warrior", 4, 4, CardColor.GREEN,
+                        CardSubtype.RHINO, CardSubtype.WARRIOR)
+                        .withAmount(tappedCreatures).tapped());
     }
 }

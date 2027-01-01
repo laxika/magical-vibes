@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "M19", collectorNumber = "244")
 @CardRegistration(set = "MOC", collectorNumber = "377")
@@ -24,9 +22,8 @@ public class SigiledSwordOfValeron extends Card {
         addStaticEffect(new StaticBoostEffect(2, 0, Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.attachedCreature()));
         addStaticEffect(new GrantSubtypeEffect(CardSubtype.KNIGHT, Subjects.attachedCreature()));
-        addTrigger(Triggers.attacks(), new CreateTokenEffect(
-                1, "Knight", 2, 2, CardColor.WHITE, List.of(CardSubtype.KNIGHT),
-                Set.of(Keyword.VIGILANCE), true, false).withAttackingUntapped());
+        addTrigger(Triggers.attacks(), CreateTokenEffect.creature("Knight", 2, 2, CardColor.WHITE, CardSubtype.KNIGHT)
+                .withKeywords(Keyword.VIGILANCE).attacking());
         addActivatedAbility(new EquipActivatedAbility("{3}"));
     }
 }

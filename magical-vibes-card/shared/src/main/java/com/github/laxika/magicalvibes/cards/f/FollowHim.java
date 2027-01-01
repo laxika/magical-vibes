@@ -7,6 +7,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 public class FollowHim extends Card {
 
     public FollowHim() {
-        addSpellEffect(CreateTokenEffect.ofClueToken(new XValue()));
+        addSpellEffect(CreateTokenEffect.investigate(new XValue()));
     }
 }

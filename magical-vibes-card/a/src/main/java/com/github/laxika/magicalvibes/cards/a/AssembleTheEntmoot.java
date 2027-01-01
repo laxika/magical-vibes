@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "LTC", collectorNumber = "36")
 @CardRegistration(set = "LTC", collectorNumber = "119")
@@ -28,11 +27,9 @@ public class AssembleTheEntmoot extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.REACH, Subjects.creaturesYouControl()));
 
         LifeGainedThisTurn lifeGained = new LifeGainedThisTurn(CountScope.CONTROLLER);
-        CreateTokenEffect treefolk = new CreateTokenEffect(
-                "Treefolk", lifeGained, lifeGained, CardColor.GREEN,
-                List.of(CardSubtype.TREEFOLK), Set.of(), Set.of())
-                .withAmount(3)
-                .withTapped(true);
+        CreateTokenEffect treefolk =
+                CreateTokenEffect.creature("Treefolk", lifeGained, CardColor.GREEN, CardSubtype.TREEFOLK).withAmount(3)
+                        .tapped();
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,
