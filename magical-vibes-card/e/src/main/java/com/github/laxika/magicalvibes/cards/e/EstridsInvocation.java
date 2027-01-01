@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -16,22 +17,17 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "1325")
 @CardRegistration(set = "C18", collectorNumber = "8")
 public class EstridsInvocation extends Card {
 
     public EstridsInvocation() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentAllOfPredicate(List.of(
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentAllOfPredicate(List.of(
                         new PermanentIsEnchantmentPredicate(),
                         new PermanentControlledBySourceControllerPredicate()
-                )),
-                "enchantment you control",
-                Set.of(),
-                List.of(
-                        new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU), 
+                )), "enchantment you control")
+                .except(CopyExceptions.withAbilities(new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU), 
                         new MayEffect(
                                 new FlickerEffect(
                                         Subjects.source(),
@@ -47,7 +43,6 @@ public class EstridsInvocation extends Card {
                                 ),
                                 "Exile this enchantment?"
                         )
-                ))
-        ));
+                ))));
     }
 }

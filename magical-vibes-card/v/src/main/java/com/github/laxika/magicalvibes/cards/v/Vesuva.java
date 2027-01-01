@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 public class Vesuva extends Card {
 
     public Vesuva() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsLandPredicate(), "land", true
-        ));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsLandPredicate(), "land").tapped());
     }
 }

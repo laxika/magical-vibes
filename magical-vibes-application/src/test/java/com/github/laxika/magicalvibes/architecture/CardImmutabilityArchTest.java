@@ -52,7 +52,7 @@ class CardImmutabilityArchTest {
             "StackResolutionService",  // marks a fresh runtime copy of a resolving copied permanent spell as a token
             "AiDecisionEngine",        // mutates the evaluation runtime copy it just created
             "PermanentCopierService",  // assembles fresh clone-copy cards
-            "CloneService",            // "except it has ..." on the fresh clone-copy card
+            "CopyExceptionApplier",    // "except it has ..." on the fresh clone-copy card
             "CopySupport",             // assembles fresh spell-copy cards
             "CopyControllerCastSpellEffectHandler", // decorates the fresh spell-copy card
             "CopySpellEffectHandler",  // decorates the fresh spell-copy card
@@ -64,7 +64,6 @@ class CardImmutabilityArchTest {
             "BecomeCopyOfCreatureCardInOpponentGraveyardEffectHandler", // name/legendary/hexproof/"this ability" on the fresh clone-copy card (Lazav, Dimir Mastermind)
             "BecomeCopyOfTargetCreatureCardInGraveyardEffectHandler", // name/legendary/activated ability on the fresh clone-copy card
             "BecomeCopyOfTargetLandEffectHandler", // re-grants "except it has this ability" on the fresh clone-copy card (Thespian's Stage)
-            "EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffectHandler", // removes legendary from fresh clone-copy cards
             "BecomeCreatureTypeWithBasePowerToughnessEffectHandler", // replaces subtypes on a fresh runtime copy
             "BecomeAuraReanimateFromGraveyardEffectHandler", // Aura subtype + enchant filter on the fresh runtime copy (Necrotic Plague)
             "BecomeAuraManifestTopCardEffectHandler", // Aura subtype + enchant filter on the fresh runtime copy (Lightform)
@@ -77,7 +76,6 @@ class CardImmutabilityArchTest {
             "GraveyardReturnSupport",
             "MeldWithNamedCreatureEffectHandler", // stamps the set code on the fresh meld-result card it just instantiated
             "TurnFaceUpCopyService", // restores copy exceptions on the fresh runtime copy installed by PermanentCopierService
-            "LudevicCopySupport", // decorates the fresh clone-copy card installed by PermanentCopierService
             "RegisterDelayedBeginningOfCombatTriggerEffectHandler", // assembles a fresh runtime copy for the delayed trigger
             "RegisterDelayedEndStepTriggerEffectHandler", // assembles targeting on a fresh runtime copy for the delayed trigger
             "ExileSourceCardFromOpeningHandAndCreateTimeWalkTokenCardsEffectHandler", // assembles and freezes fresh Time Walk token cards

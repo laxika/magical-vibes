@@ -633,7 +633,9 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         if (!e.returnAttacking() && (e.subject() instanceof PermanentSubject.Source || soleReturn)
                 && cloneService.prepareCloneReplacementEffect(
                         gameData, returnControllerId, card, null, 0)) {
-            gameData.cloneOperation.entersTapped = e.returnTapped() || e.tapOnImmediateReturn();
+            if (e.returnTapped() || e.tapOnImmediateReturn()) {
+                returned.tap();
+            }
             gameData.cloneOperation.preparedPermanent = returned;
             return () -> {};
         }

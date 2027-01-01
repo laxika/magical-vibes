@@ -6,11 +6,11 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.ControllerIsNotStartingPlayer;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
-import java.util.Set;
 
 @CardRegistration(set = "YONE", collectorNumber = "6")
 public class SurgicalMetamorph extends Card {
@@ -22,7 +22,7 @@ public class SurgicalMetamorph extends Card {
 
         // You may have Surgical Metamorph enter as a copy of any permanent on the battlefield,
         // except it's an artifact in addition to its other types.
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentTruePredicate(), "permanent", null, null, Set.of(CardType.ARTIFACT)));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentTruePredicate(), "permanent")
+                .except(CopyExceptions.stillA(CardType.ARTIFACT)));
     }
 }

@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 
-import java.util.Set;
 
 @CardRegistration(set = "SUM", collectorNumber = "53")
 @CardRegistration(set = "3ED", collectorNumber = "53")
@@ -17,8 +17,7 @@ import java.util.Set;
 public class CopyArtifact extends Card {
 
     public CopyArtifact() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsArtifactPredicate(), "artifact", Set.of(CardType.ENCHANTMENT), false
-        ));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsArtifactPredicate(), "artifact")
+                .except(CopyExceptions.stillA(CardType.ENCHANTMENT)));
     }
 }

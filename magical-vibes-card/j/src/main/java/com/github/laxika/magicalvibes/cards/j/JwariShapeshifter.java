@@ -14,11 +14,9 @@ import java.util.List;
 public class JwariShapeshifter extends Card {
 
     public JwariShapeshifter() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentAllOfPredicate(List.of(
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentHasSubtypePredicate(CardSubtype.ALLY)
-                )), "Ally creature"
-        ));
+                )), "Ally creature"));
     }
 }

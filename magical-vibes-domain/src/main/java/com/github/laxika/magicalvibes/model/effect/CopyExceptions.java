@@ -43,6 +43,8 @@ import java.util.function.ToIntFunction;
  *                          measured} as the effect resolves ("except their power is half that creature's power");
  *                          {@code null} to copy it
  * @param toughness         the copy's toughness instead of the copied one; {@code null} to copy it
+ * @param keepsPowerToughness "its power and toughness are equal to this creature's": the copy keeps those it had
+ *                          (CR 707.9c)
  * @param colors            the copy's colors instead of the copied ones ("it's a white Zombie"), none of them for "it's
  *                          colorless"; {@code null} to copy them
  * @param addedColors       colors the copy has in addition to the copied ones ("it's black in addition to its other
@@ -67,6 +69,7 @@ public record CopyExceptions(
         Set<CardSupertype> removedSupertypes,
         DynamicAmount power,
         DynamicAmount toughness,
+        boolean keepsPowerToughness,
         List<CardColor> colors,
         Set<CardColor> addedColors,
         boolean keepsColor,
@@ -80,7 +83,7 @@ public record CopyExceptions(
 
     /** No exceptions: the copy has exactly the copied values. */
     public static final CopyExceptions NONE = new CopyExceptions(null, Set.of(), Set.of(), List.of(), List.of(),
-            Set.of(), Set.of(), null, null, null, Set.of(), false, Set.of(), List.of(), Set.of(), Set.of(), false, null);
+            Set.of(), Set.of(), null, null, false, null, Set.of(), false, Set.of(), List.of(), Set.of(), Set.of(), false, null);
 
     public CopyExceptions {
         cardTypes = Set.copyOf(cardTypes);
@@ -97,6 +100,9 @@ public record CopyExceptions(
         withoutKeywords = Set.copyOf(withoutKeywords);
         if ((power == null) != (toughness == null)) {
             throw new IllegalArgumentException("A copy is given both its power and its toughness");
+        }
+        if (power != null && keepsPowerToughness) {
+            throw new IllegalArgumentException("A copy keeps its power and toughness or is given them");
         }
         if (!creatureTypes.isEmpty() && !cardTypes.isEmpty() && !cardTypes.contains(CardType.CREATURE)) {
             throw new IllegalArgumentException("Only a creature copy is given creature types");
@@ -134,6 +140,11 @@ public record CopyExceptions(
     /** "Except it's [power]/[toughness]." */
     public static CopyExceptions withBasePowerToughness(int power, int toughness) {
         return NONE.alsoWithBasePowerToughness(power, toughness);
+    }
+
+    /** "Except its power and toughness are equal to this creature's": the copy keeps those it had (CR 707.9c). */
+    public static CopyExceptions keepingPowerToughness() {
+        return NONE.alsoKeepingPowerToughness();
     }
 
     /** "Except it's [color]." */
@@ -197,9 +208,14 @@ public record CopyExceptions(
         return with(changed -> changed.addedSubtypes = List.copyOf(and(addedSubtypes, subtypes)));
     }
 
+    /** These exceptions, and "it's [supertypes] in addition to its other types". */
+    public CopyExceptions alsoWithSupertypes(CardSupertype... supertypes) {
+        return with(changed -> changed.addedSupertypes = and(addedSupertypes, supertypes));
+    }
+
     /** These exceptions, and "it's legendary in addition to its other types". */
     public CopyExceptions alsoLegendary() {
-        return with(changed -> changed.addedSupertypes = and(addedSupertypes, CardSupertype.LEGENDARY));
+        return alsoWithSupertypes(CardSupertype.LEGENDARY);
     }
 
     /** These exceptions, and "it isn't legendary". */
@@ -218,6 +234,11 @@ public record CopyExceptions(
             changed.power = power;
             changed.toughness = toughness;
         });
+    }
+
+    /** These exceptions, and "its power and toughness are equal to this creature's". */
+    public CopyExceptions alsoKeepingPowerToughness() {
+        return with(changed -> changed.keepsPowerToughness = true);
     }
 
     /** These exceptions, and "it's [color]". */
@@ -286,15 +307,18 @@ public record CopyExceptions(
         return fixed(toughness);
     }
 
-    /**
-     * Refuses exceptions only a token copy supports for a permanent that becomes or enters as a copy, whose own card
-     * keeps its identity: they would be ignored.
-     */
-    void requireNoneForTokensOnly() {
-        if (colors != null || noManaCost || startingLoyalty != null || !withoutEffects.isEmpty()
-                || !withoutKeywords.isEmpty() || cardTypes.isEmpty() && !creatureTypes.isEmpty()
-                || power != null && !(power instanceof Fixed && toughness instanceof Fixed)) {
-            throw new IllegalArgumentException("Only a token copy supports these exceptions: " + this);
+    /** Refuses a power and toughness read as the effect resolves, for a copy nothing {@link #measured measures}. */
+    void requireFixedPowerToughness() {
+        if (power != null && !(power instanceof Fixed && toughness instanceof Fixed)) {
+            throw new IllegalArgumentException("Only a token copy is given a power and toughness read as it is made: "
+                    + this);
+        }
+    }
+
+    /** Refuses exceptions that keep a characteristic the copier had, for a token, which had none. */
+    void requireNothingKept() {
+        if (keepsColor || keepsPowerToughness) {
+            throw new IllegalArgumentException("A token copy has no characteristics to keep: " + this);
         }
     }
 
@@ -332,6 +356,7 @@ public record CopyExceptions(
         private Set<CardSupertype> removedSupertypes;
         private DynamicAmount power;
         private DynamicAmount toughness;
+        private boolean keepsPowerToughness;
         private List<CardColor> colors;
         private Set<CardColor> addedColors;
         private boolean keepsColor;
@@ -352,6 +377,7 @@ public record CopyExceptions(
             removedSupertypes = from.removedSupertypes;
             power = from.power;
             toughness = from.toughness;
+            keepsPowerToughness = from.keepsPowerToughness;
             colors = from.colors;
             addedColors = from.addedColors;
             keepsColor = from.keepsColor;
@@ -365,8 +391,8 @@ public record CopyExceptions(
 
         private CopyExceptions exceptions() {
             return new CopyExceptions(name, cardTypes, addedCardTypes, creatureTypes, addedSubtypes, addedSupertypes,
-                    removedSupertypes, power, toughness, colors, addedColors, keepsColor, addedKeywords, addedAbilities,
-                    withoutEffects, withoutKeywords, noManaCost, startingLoyalty);
+                    removedSupertypes, power, toughness, keepsPowerToughness, colors, addedColors, keepsColor,
+                    addedKeywords, addedAbilities, withoutEffects, withoutKeywords, noManaCost, startingLoyalty);
         }
     }
 }

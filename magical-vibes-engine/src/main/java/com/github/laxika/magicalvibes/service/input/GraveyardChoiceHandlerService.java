@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.effect.CopyCreatureCardInGraveyardOnEnterEffect;
 import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentsExiledCardsSupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -453,7 +453,8 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (gameData.cloneOperation.exileTwoAndAddOtherPowerCounters) {
+        CopyCreatureCardInGraveyardOnEnterEffect graveyardCopy = gameData.cloneOperation.graveyardCopyEffect;
+        if (graveyardCopy != null && graveyardCopy.exileTwoAndAddOtherPowerCounters()) {
             if (gameData.cloneOperation.selectedGraveyardCopyCardIds.isEmpty()) {
                 if (cardIds.size() != 2) {
                     throw new IllegalStateException("Choose exactly two creature cards");
@@ -501,39 +502,34 @@ public class GraveyardChoiceHandlerService {
                     exileService.exileCard(gameData, ownerId, selectedCard);
                 }
             });
-            gameData.cloneOperation.exileTwoAndAddOtherPowerCounters = false;
-            gameData.cloneOperation.graveyardCopyChoicePending = false;
-            gameData.cloneOperation.exileCopiedGraveyardCardAfterEntry = false;
             // The other card is already in exile, so a characteristic-defining power (CR 604.3) is
             // evaluated there rather than read from the printed value.
             Integer otherPower = gameQueryService.getEffectiveCardPower(gameData, otherCard);
-            gameData.cloneOperation.additionalPlusOnePlusOneCounters = new Fixed(
-                    Math.max(0, otherPower == null ? 0 : otherPower));
-            gameData.cloneOperation.selectedGraveyardCopyCardIds = List.of();
-            cloneService.completeCloneEntryFromGraveyardChoice(gameData, copiedCard);
+            gameData.cloneOperation.otherExiledCardPower = otherPower == null ? 0 : otherPower;
+            cloneService.completeCloneEntryFromCard(gameData, copiedCard);
             inputCompletionService.finish(gameData);
             return;
         }
 
-        if (gameData.cloneOperation.copyCardFilter != null) {
+        if (gameData.cloneOperation.copyEffect != null && gameData.cloneOperation.copyEffect.cardFilter() != null) {
             gameData.interaction.clearAwaitingInput();
             cloneService.completeCloneEntryFromGraveyard(gameData, cardIds.getFirst());
             inputCompletionService.finish(gameData);
             return;
         }
 
-        if (gameData.cloneOperation.graveyardCopyChoicePending) {
+        if (graveyardCopy != null && !graveyardCopy.choosesFromExile()) {
             Card selectedCard = gameQueryService.findCardInGraveyardById(gameData, cardIds.getFirst());
             UUID graveyardOwnerId = selectedCard == null
                     ? null : gameQueryService.findGraveyardOwnerById(gameData, selectedCard.getId());
             if (selectedCard == null || graveyardOwnerId == null
                     || !cloneService.isCopyCandidate(gameData, gameData.cloneOperation.controllerId,
-                    selectedCard.getId(), gameData.cloneOperation.graveyardCopyEffect)) {
+                    selectedCard.getId(), graveyardCopy)) {
                 throw new IllegalStateException("Chosen creature card is no longer in a graveyard");
             }
 
             gameData.interaction.clearAwaitingInput();
-            cloneService.completeCloneEntryFromGraveyardChoice(gameData, selectedCard);
+            cloneService.completeCloneEntryFromCard(gameData, selectedCard);
             inputCompletionService.finish(gameData);
             return;
         }

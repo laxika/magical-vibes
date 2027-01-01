@@ -5,14 +5,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceIsToken;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 
 @CardRegistration(set = "DGM", collectorNumber = "92")
@@ -26,13 +25,9 @@ public class ProgenitorMimic extends Card {
         // You may have this creature enter as a copy of any creature on the battlefield, except it
         // has "At the beginning of your upkeep, if this creature isn't a token, create a token
         // that's a copy of this creature."
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsCreaturePredicate(), "creature",
-                Set.of(),
-                List.of(
-                        new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature")
+                .except(CopyExceptions.withAbilities(new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                                 TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new SourceIsToken())),
-                                CreateTokenCopyOfTargetPermanentEffect.sourceCopy()))
-        ));
+                                CreateTokenCopyOfTargetPermanentEffect.sourceCopy()))));
     }
 }

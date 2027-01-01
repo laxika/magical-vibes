@@ -1,15 +1,11 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
-import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CloneOperationState;
-import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -25,20 +21,12 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyCreatureCardInGraveyardOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -50,9 +38,7 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -61,12 +47,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
-import com.github.laxika.magicalvibes.model.condition.SourceMatchesPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAttacksPlayerWithMostLifePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
-import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
 @Slf4j
 @Component
@@ -128,7 +108,7 @@ public class CloneService {
         gameData.cloneOperation.entryRequest = request;
         gameData.cloneOperation.copyablePermanentIds = copyable;
         if (!prepareCloneReplacementEffect(gameData, request.controllerId(), permanent.getCard(), targetOf(request),
-                request.xValue(), filterX(request, request.xValue()), permanent.getOriginalCard(), false)) {
+                request.xValue(), filterX(request, request.xValue()))) {
             gameData.cloneOperation.entryRequest = null;
             gameData.cloneOperation.copyablePermanentIds = null;
             permanent.setCopyEntryResolved(true);
@@ -222,36 +202,17 @@ public class CloneService {
 
     public boolean prepareCloneReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId,
                                                  int xValue) {
-        return prepareCloneReplacementEffect(gameData, controllerId, card, targetId, xValue, card, false);
-    }
-
-    public boolean prepareCloneReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId,
-                                                 int xValue, Card physicalCard, boolean transformed) {
-        return prepareCloneReplacementEffect(
-                gameData, controllerId, card, targetId, xValue, xValue, physicalCard, transformed);
-    }
-
-    public boolean prepareCloneReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId,
-                                                 int xValue, int filterXValue,
-                                                 Card physicalCard, boolean transformed) {
-        CopyCreatureCardInGraveyardOnEnterEffect cardCopyEffect = findGraveyardCopyEffect(card);
-        if (cardCopyEffect != null
-                && prepareCardCopyReplacementEffect(
-                        gameData, controllerId, card, targetId, physicalCard, transformed, cardCopyEffect, xValue)) {
-            return true;
-        }
-
-        boolean prepared = prepareCloneReplacementEffect(
-                gameData, controllerId, card, targetId, xValue, filterXValue);
-        if (prepared) {
-            gameData.cloneOperation.physicalCard = physicalCard;
-            gameData.cloneOperation.transformed = transformed;
-        }
-        return prepared;
+        return prepareCloneReplacementEffect(gameData, controllerId, card, targetId, xValue, xValue);
     }
 
     private boolean prepareCloneReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId,
                                                   int xValue, int filterXValue) {
+        CopyCreatureCardInGraveyardOnEnterEffect cardCopyEffect = findGraveyardCopyEffect(card);
+        if (cardCopyEffect != null
+                && prepareCardCopyReplacementEffect(gameData, controllerId, card, targetId, cardCopyEffect, xValue)) {
+            return true;
+        }
+
         CopyPermanentOnEnterEffect copyEffect = findCopyEffect(gameData, controllerId, card);
         if (copyEffect == null || entersWithoutPrintedAbilities(gameData, controllerId, card)) return false;
 
@@ -279,45 +240,13 @@ public class CloneService {
 
         if (validIds.isEmpty()) return false;
 
-        gameData.cloneOperation.card = card;
-        gameData.cloneOperation.physicalCard = card;
-        gameData.cloneOperation.transformed = false;
-        gameData.cloneOperation.controllerId = controllerId;
-        gameData.cloneOperation.etbTargetId = targetId;
-        gameData.cloneOperation.powerOverride = copyEffect.powerOverride();
-        gameData.cloneOperation.toughnessOverride = copyEffect.toughnessOverride();
-        gameData.cloneOperation.copyPowerToughnessFromSource = copyEffect.copyPowerToughnessFromSource();
-        gameData.cloneOperation.additionalTypesOverride = copyEffect.additionalTypesOverride();
-        gameData.cloneOperation.cardTypesOverride = copyEffect.cardTypesOverride();
-        gameData.cloneOperation.additionalActivatedAbilities = copyEffect.additionalActivatedAbilities();
-        gameData.cloneOperation.nameOverride = copyEffect.nameOverride();
-        gameData.cloneOperation.additionalSupertypesOverride = copyEffect.additionalSupertypesOverride();
-        gameData.cloneOperation.removedSupertypesOverride = copyEffect.removedSupertypesOverride();
-        gameData.cloneOperation.addTypeAppropriateCounters = copyEffect.addTypeAppropriateCounters();
-        gameData.cloneOperation.embalmColorOverride = copyEffect.embalmColorOverride();
-        gameData.cloneOperation.embalmAddedSubtype = copyEffect.embalmAddedSubtype();
-        gameData.cloneOperation.embalmRemoveManaCost = copyEffect.embalmRemoveManaCost();
-        gameData.cloneOperation.additionalPlusOnePlusOneCounters = copyEffect.additionalPlusOnePlusOneCounters();
-        gameData.cloneOperation.additionalSupertypesOverride = copyEffect.additionalSupertypesOverride();
-        gameData.cloneOperation.additionalKeywordsOverride = copyEffect.additionalKeywordsOverride();
-        gameData.cloneOperation.additionalColorsOverride = Set.of();
-        gameData.cloneOperation.additionalCreatureOnlyCharacteristics = copyEffect.additionalCreatureOnlyCharacteristics();
-        gameData.cloneOperation.additionalSubtypesOverride = copyEffect.additionalSubtypesOverride();
-        gameData.cloneOperation.additionalAbilities = copyEffect.additionalAbilities();
-        gameData.cloneOperation.reflexiveEffects = copyEffect.reflexiveEffects();
-        gameData.cloneOperation.shieldCounterIfControllerControlsCopiedPermanent =
-                copyEffect.shieldCounterIfControllerControlsCopiedPermanent();
-        gameData.cloneOperation.copyColor = copyEffect.copyColor();
-        gameData.cloneOperation.copyUntilEndOfTurn = copyEffect.copyUntilEndOfTurn();
-        gameData.cloneOperation.addVanishingIfCopiedPermanentLacksIt =
-                copyEffect.addVanishingIfCopiedPermanentLacksIt();
-        gameData.cloneOperation.entersTapped = copyEffect.entersTapped();
-        gameData.cloneOperation.copyUntilEndOfTurn = copyEffect.copyUntilEndOfTurn();
-        gameData.cloneOperation.xValue = xValue;
-        gameData.cloneOperation.copyCardFilter = copyEffect.cardFilter();
-        gameData.cloneOperation.graveyardCopyChoicePending = false;
-        gameData.cloneOperation.graveyardCopyEffect = null;
-        gameData.cloneOperation.exileCopiedGraveyardCardAfterEntry = false;
+        CloneOperationState operation = gameData.cloneOperation;
+        operation.card = card;
+        operation.controllerId = controllerId;
+        operation.etbTargetId = targetId;
+        operation.xValue = xValue;
+        operation.copyEffect = copyEffect;
+        operation.graveyardCopyEffect = null;
 
         String sourceDescription = copyEffect.cardFilter() == null ? "on the battlefield" : "in a graveyard";
         gameData.pendingMayAbilities.add(new PendingMayAbility(
@@ -339,7 +268,6 @@ public class CloneService {
      * Mimeoplasm's exile of two), its exceptions part of the copy's copiable values (CR 707.9b).
      */
     private boolean prepareCardCopyReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId,
-                                                     Card physicalCard, boolean transformed,
                                                      CopyCreatureCardInGraveyardOnEnterEffect copyEffect,
                                                      int xValue) {
         int requiredCards = copyEffect.exileTwoAndAddOtherPowerCounters() ? 2 : 1;
@@ -348,44 +276,13 @@ public class CloneService {
             return false;
         }
 
-        CopyExceptions exceptions = copyEffect.exceptions();
         CloneOperationState operation = gameData.cloneOperation;
         operation.card = card;
-        operation.physicalCard = physicalCard;
-        operation.transformed = transformed;
         operation.controllerId = controllerId;
         operation.etbTargetId = copyEffect.choosesFromExile() ? targetId : null;
-        operation.powerOverride = exceptions.fixedPower();
-        operation.toughnessOverride = exceptions.fixedToughness();
-        operation.copyPowerToughnessFromSource = false;
-        operation.additionalTypesOverride = exceptions.addedCardTypes();
-        operation.cardTypesOverride = Set.of();
-        operation.additionalActivatedAbilities = List.of();
-        operation.nameOverride = exceptions.name();
-        operation.additionalSupertypesOverride = exceptions.addedSupertypes();
-        operation.removedSupertypesOverride = Set.of();
-        operation.addTypeAppropriateCounters = false;
-        operation.embalmColorOverride = null;
-        operation.embalmAddedSubtype = null;
-        operation.embalmRemoveManaCost = false;
-        operation.additionalPlusOnePlusOneCounters = null;
-        operation.additionalKeywordsOverride = exceptions.addedKeywords();
-        operation.additionalColorsOverride = exceptions.addedColors();
-        operation.additionalCreatureOnlyCharacteristics = false;
-        operation.additionalSubtypesOverride = new LinkedHashSet<>(exceptions.addedSubtypes());
-        operation.additionalAbilities = exceptions.addedAbilities();
-        operation.grantHasteUntilEndOfTurn = copyEffect.grantHaste();
-        operation.shieldCounterIfControllerControlsCopiedPermanent = false;
-        operation.copyColor = true;
-        operation.copyUntilEndOfTurn = false;
-        operation.addVanishingIfCopiedPermanentLacksIt = false;
-        operation.entersTapped = false;
         operation.xValue = xValue;
-        operation.copyCardFilter = null;
-        operation.graveyardCopyChoicePending = !copyEffect.choosesFromExile();
+        operation.copyEffect = null;
         operation.graveyardCopyEffect = copyEffect;
-        operation.exileCopiedGraveyardCardAfterEntry = copyEffect.exileCopiedGraveyardCardAfterEntry();
-        operation.exileTwoAndAddOtherPowerCounters = copyEffect.exileTwoAndAddOtherPowerCounters();
         operation.selectedGraveyardCopyCardIds = List.of();
 
         String offer = copyEffect.exileTwoAndAddOtherPowerCounters()
@@ -442,232 +339,79 @@ public class CloneService {
     }
 
     public void completeCloneEntry(GameData gameData, UUID targetId) {
-        completeCloneEntry(gameData, targetId, null, false);
+        completeCloneEntry(gameData, targetId, null);
     }
 
     public void completeCloneEntryFromGraveyard(GameData gameData, UUID cardId) {
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, cardId);
         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-        if (graveyardCard == null || graveyardOwnerId == null
-                || gameData.cloneOperation.copyCardFilter == null
-                || !predicateEvaluationService.matchesCardPredicate(
-                graveyardCard, gameData.cloneOperation.copyCardFilter, null, gameData, graveyardOwnerId)) {
-            completeCloneEntry(gameData, null, null, false);
-            return;
-        }
-        completeCloneEntry(gameData, null, graveyardCard, false);
+        boolean copyable = graveyardCard != null && graveyardOwnerId != null
+                && predicateEvaluationService.matchesCardPredicate(graveyardCard,
+                gameData.cloneOperation.copyEffect.cardFilter(), null, gameData, graveyardOwnerId);
+        completeCloneEntry(gameData, null, copyable ? graveyardCard : null);
     }
 
     public void completeCloneEntryFromCard(GameData gameData, Card targetCard) {
-        completeCloneEntry(gameData, null, targetCard, false);
+        completeCloneEntry(gameData, null, targetCard);
     }
 
-    public void completeCloneEntryFromGraveyardChoice(GameData gameData, Card targetCard) {
-        completeCloneEntry(gameData, null, targetCard,
-                gameData.cloneOperation.exileCopiedGraveyardCardAfterEntry);
-    }
-
-    private void completeCloneEntry(GameData gameData, UUID targetId, Card targetCard,
-                                    boolean exileCopiedGraveyardCard) {
-        Card card = gameData.cloneOperation.card;
-        Card physicalCard = gameData.cloneOperation.physicalCard;
-        Permanent preparedPermanent = gameData.cloneOperation.preparedPermanent;
-        PermanentChoiceContext.AuraEntryBatchChoice battlefieldEntryBatch = gameData.cloneOperation.battlefieldEntryBatch;
-        BattlefieldEntryRequest entryRequest = gameData.cloneOperation.entryRequest;
-        Set<UUID> copyablePermanentIds = gameData.cloneOperation.copyablePermanentIds;
-        boolean transformed = gameData.cloneOperation.transformed;
-        UUID controllerId = gameData.cloneOperation.controllerId;
-        UUID etbTargetId = gameData.cloneOperation.etbTargetId;
-        Integer powerOverride = gameData.cloneOperation.powerOverride;
-        Integer toughnessOverride = gameData.cloneOperation.toughnessOverride;
-        boolean copyPowerToughnessFromSource = gameData.cloneOperation.copyPowerToughnessFromSource;
-        Set<CardType> additionalTypesOverride = gameData.cloneOperation.additionalTypesOverride;
-        Set<CardType> cardTypesOverride = gameData.cloneOperation.cardTypesOverride;
-        List<ActivatedAbility> additionalActivatedAbilities = gameData.cloneOperation.additionalActivatedAbilities;
-        String nameOverride = gameData.cloneOperation.nameOverride;
-        Set<CardSupertype> additionalSupertypesOverride = gameData.cloneOperation.additionalSupertypesOverride;
-        Set<CardSupertype> removedSupertypesOverride = gameData.cloneOperation.removedSupertypesOverride;
-        boolean addTypeAppropriateCounters = gameData.cloneOperation.addTypeAppropriateCounters;
-        CardColor embalmColorOverride = gameData.cloneOperation.embalmColorOverride;
-        CardSubtype embalmAddedSubtype = gameData.cloneOperation.embalmAddedSubtype;
-        boolean embalmRemoveManaCost = gameData.cloneOperation.embalmRemoveManaCost;
-        DynamicAmount additionalPlusOnePlusOneCounters = gameData.cloneOperation.additionalPlusOnePlusOneCounters;
-        Set<Keyword> additionalKeywordsOverride = gameData.cloneOperation.additionalKeywordsOverride;
-        Set<CardColor> additionalColorsOverride = gameData.cloneOperation.additionalColorsOverride;
-        boolean additionalCreatureOnlyCharacteristics = gameData.cloneOperation.additionalCreatureOnlyCharacteristics;
-        Set<CardSubtype> additionalSubtypesOverride = gameData.cloneOperation.additionalSubtypesOverride;
-        List<Ability> additionalAbilities = gameData.cloneOperation.additionalAbilities;
-        boolean grantHasteUntilEndOfTurn = gameData.cloneOperation.grantHasteUntilEndOfTurn;
-        List<CardEffect> reflexiveEffects = gameData.cloneOperation.reflexiveEffects;
-        boolean shieldCounterIfControllerControlsCopiedPermanent =
-                gameData.cloneOperation.shieldCounterIfControllerControlsCopiedPermanent;
-        boolean copyColor = gameData.cloneOperation.copyColor;
-        boolean copyUntilEndOfTurn = gameData.cloneOperation.copyUntilEndOfTurn;
-        boolean addVanishingIfCopiedPermanentLacksIt =
-                gameData.cloneOperation.addVanishingIfCopiedPermanentLacksIt;
-        boolean entersTapped = gameData.cloneOperation.entersTapped;
-        int xValue = gameData.cloneOperation.xValue;
-        List<CloneOperationState.OwedReflexiveAbility> owedAbilities =
-                new ArrayList<>(gameData.cloneOperation.owedReflexiveAbilities);
-        if (exileCopiedGraveyardCard && targetCard != null) {
+    private void completeCloneEntry(GameData gameData, UUID targetId, Card targetCard) {
+        CloneOperationState operation = gameData.cloneOperation;
+        Card card = operation.card;
+        Permanent preparedPermanent = operation.preparedPermanent;
+        PermanentChoiceContext.AuraEntryBatchChoice battlefieldEntryBatch = operation.battlefieldEntryBatch;
+        BattlefieldEntryRequest entryRequest = operation.entryRequest;
+        Set<UUID> copyablePermanentIds = operation.copyablePermanentIds;
+        UUID controllerId = operation.controllerId;
+        UUID etbTargetId = operation.etbTargetId;
+        int xValue = operation.xValue;
+        CopyPermanentOnEnterEffect copyEffect = operation.copyEffect;
+        CopyCreatureCardInGraveyardOnEnterEffect cardCopyEffect = operation.graveyardCopyEffect;
+        int otherExiledCardPower = operation.otherExiledCardPower;
+        List<CloneOperationState.OwedReflexiveAbility> owedAbilities = new ArrayList<>(operation.owedReflexiveAbilities);
+        if (targetCard != null && cardCopyEffect != null && cardCopyEffect.exileCopiedGraveyardCardAfterEntry()) {
             owedAbilities.add(new CloneOperationState.OwedReflexiveAbility(card.getName(), null, List.of(), targetCard));
         }
-        gameData.cloneOperation.owedReflexiveAbilities = List.of();
+        operation.clear();
 
-        gameData.cloneOperation.card = null;
-        gameData.cloneOperation.physicalCard = null;
-        gameData.cloneOperation.preparedPermanent = null;
-        gameData.cloneOperation.battlefieldEntryBatch = null;
-        gameData.cloneOperation.entryRequest = null;
-        gameData.cloneOperation.copyablePermanentIds = null;
-        gameData.cloneOperation.transformed = false;
-        gameData.cloneOperation.controllerId = null;
-        gameData.cloneOperation.etbTargetId = null;
-        gameData.cloneOperation.powerOverride = null;
-        gameData.cloneOperation.toughnessOverride = null;
-        gameData.cloneOperation.copyPowerToughnessFromSource = false;
-        gameData.cloneOperation.additionalTypesOverride = Set.of();
-        gameData.cloneOperation.cardTypesOverride = Set.of();
-        gameData.cloneOperation.additionalActivatedAbilities = List.of();
-        gameData.cloneOperation.nameOverride = null;
-        gameData.cloneOperation.additionalSupertypesOverride = Set.of();
-        gameData.cloneOperation.removedSupertypesOverride = Set.of();
-        gameData.cloneOperation.addTypeAppropriateCounters = false;
-        gameData.cloneOperation.embalmColorOverride = null;
-        gameData.cloneOperation.embalmAddedSubtype = null;
-        gameData.cloneOperation.embalmRemoveManaCost = false;
-        gameData.cloneOperation.additionalPlusOnePlusOneCounters = null;
-        gameData.cloneOperation.additionalSupertypesOverride = Set.of();
-        gameData.cloneOperation.additionalKeywordsOverride = Set.of();
-        gameData.cloneOperation.additionalColorsOverride = Set.of();
-        gameData.cloneOperation.additionalCreatureOnlyCharacteristics = false;
-        gameData.cloneOperation.additionalSubtypesOverride = Set.of();
-        gameData.cloneOperation.additionalAbilities = List.of();
-        gameData.cloneOperation.grantHasteUntilEndOfTurn = false;
-        gameData.cloneOperation.reflexiveEffects = List.of();
-        gameData.cloneOperation.shieldCounterIfControllerControlsCopiedPermanent = false;
-        gameData.cloneOperation.copyColor = true;
-        gameData.cloneOperation.copyUntilEndOfTurn = false;
-        gameData.cloneOperation.addVanishingIfCopiedPermanentLacksIt = false;
-        gameData.cloneOperation.entersTapped = false;
-        gameData.cloneOperation.copyUntilEndOfTurn = false;
-        gameData.cloneOperation.xValue = 0;
-        gameData.cloneOperation.copyCardFilter = null;
-        gameData.cloneOperation.graveyardCopyChoicePending = false;
-        gameData.cloneOperation.graveyardCopyEffect = null;
-        gameData.cloneOperation.exileCopiedGraveyardCardAfterEntry = false;
-        gameData.cloneOperation.exileTwoAndAddOtherPowerCounters = false;
-        gameData.cloneOperation.selectedGraveyardCopyCardIds = List.of();
-
-        Permanent perm = preparedPermanent != null ? preparedPermanent
-                : new Permanent(physicalCard != null ? physicalCard : card);
-        if (transformed) {
-            perm.setCard(card);
-            perm.setTransformed(true);
-        }
+        Permanent perm = preparedPermanent != null ? preparedPermanent : new Permanent(card);
 
         Permanent targetPerm = targetId == null ? null : gameQueryService.findPermanentById(gameData, targetId);
         Card copiedCard = targetCard != null ? targetCard : targetPerm == null ? null
                 : permanentCopierService.copiableCard(targetPerm);
         if (copiedCard != null) {
-            boolean copiedPermanentHasVanishing = targetPerm != null
-                    && gameQueryService.hasKeyword(gameData, targetPerm, Keyword.VANISHING);
-            Card preCopyCard = perm.getUnflippedCard();
-            Integer effectivePowerOverride = copyPowerToughnessFromSource ? card.getPower() : powerOverride;
-            Integer effectiveToughnessOverride = copyPowerToughnessFromSource ? card.getToughness() : toughnessOverride;
-            permanentCopierService.applyCloneCopy(
-                    perm, copiedCard, effectivePowerOverride, effectiveToughnessOverride,
-                    additionalTypesOverride, List.of(), copyColor);
-            permanentCopierService.applyCardTypesOverride(perm, cardTypesOverride);
-            boolean addVanishing = addVanishingIfCopiedPermanentLacksIt && !copiedPermanentHasVanishing;
-            for (Card copy : PermanentCopierService.halves(perm)) {
-                if (cardTypesOverride != null && !cardTypesOverride.isEmpty()
-                        && !cardTypesOverride.contains(CardType.CREATURE)) {
-                    // Creature subtypes don't correspond to any of the copy's types (CR 205.3d), so the
-                    // copiable values keep none; it doesn't regain them when it is later crewed.
-                    copy.setSubtypes(copy.getSubtypes().stream()
-                            .filter(subtype -> !subtype.isCreatureType())
-                            .toList());
+            if (copyEffect != null) {
+                applyCopy(gameData, copyEffect, card, controllerId, perm, targetPerm, copiedCard, xValue);
+            } else {
+                permanentCopierService.applyCloneCopy(perm, copiedCard, cardCopyEffect.exceptions());
+                if (otherExiledCardPower > 0) {
+                    perm.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, otherExiledCardPower);
                 }
-                applyAdditionalCopyCharacteristics(copy, additionalSupertypesOverride,
-                        !additionalCreatureOnlyCharacteristics || copy.hasType(CardType.CREATURE)
-                                ? additionalKeywordsOverride : Set.of());
-                applyAdditionalColors(copy, additionalColorsOverride);
-                // "except it has..." — add additional abilities to the copy (e.g. Evil Twin)
-                additionalActivatedAbilities.forEach(copy::addActivatedAbility);
-                if (nameOverride != null) {
-                    copy.setName(nameOverride);
+                if (cardCopyEffect.grantHaste()) {
+                    gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, perm).renderPublic(), null,
+                            controllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(),
+                            Duration.UNTIL_END_OF_TURN);
                 }
-                applyAdditionalSupertypes(copy, additionalSupertypesOverride);
-                applyRemovedSupertypes(copy, removedSupertypesOverride);
-                // "except it's an [subtype] in addition to its other types and it has ..." (Phantasmal Image)
-                applyAdditionalSubtypes(copy, additionalSubtypesOverride);
-                additionalAbilities.forEach(copy::addAbility);
-                // Vizier of Many Faces embalm exception: a token that re-clones stays a token (so it
-                // still ceases to exist on death), and the white / no-mana-cost / added-Zombie
-                // transformation is re-applied on top of the freshly copied card — but only for an
-                // embalm token; a hard-cast Clone keeps the copied creature's own color, cost, and types.
-                if (card.isToken()) {
-                    copy.setToken(true);
-                    applyEmbalmExceptionToCopy(copy, embalmColorOverride, embalmAddedSubtype, embalmRemoveManaCost);
-                }
-                if (addVanishing) {
-                    applyAdditionalCopyCharacteristics(copy, Set.of(), Set.of(Keyword.VANISHING));
-                    copy.addStaticEffect(new EnterWithCountersEffect(CounterType.TIME, new Fixed(3)));
-                    // Vanishing's upkeep ability: "if this permanent has a time counter on it" (CR 702.63a).
-                    copy.addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                            TriggerOptions.DEFAULT.withInterveningIf(
-                                    Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
-                            RemoveCountersEffect.fromSelf(CounterType.TIME, 1));
-                }
-            }
-            // Altered Ego: "except it enters with X additional +1/+1 counters" — only when copying.
-            // Instructed here (not via EnterWithCountersEffect) because the copy overwrites the card's
-            // effects before the placement gathers its entry counters.
-            if (!additionalCreatureOnlyCharacteristics || perm.getCard().hasType(CardType.CREATURE)) {
-                applyAdditionalPlusOnePlusOneCounters(gameData, controllerId, perm,
-                        additionalPlusOnePlusOneCounters, xValue);
-            }
-            if (addTypeAppropriateCounters) {
-                applyTypeAppropriateCounters(gameData, controllerId, perm);
-            }
-            if (shieldCounterIfControllerControlsCopiedPermanent
-                    && targetPerm != null
-                    && controllerId.equals(gameQueryService.findPermanentController(gameData, targetPerm.getId()))) {
-                applyAdditionalShieldCounter(perm);
-            }
-            if (entersTapped) {
-                perm.tap();
-            }
-            if (copyUntilEndOfTurn) {
-                PermanentCopierService.beginCopy(gameData, card.getName(), perm.getId(), controllerId, perm,
-                        preCopyCard, Duration.UNTIL_END_OF_TURN);
             }
         }
 
-        if (grantHasteUntilEndOfTurn && copiedCard != null) {
-            gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, perm).renderPublic(), null, controllerId,
-                    new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.UNTIL_END_OF_TURN);
-        }
-
-        gameData.cloneOperation.entryRequest = entryRequest;
-        gameData.cloneOperation.copyablePermanentIds = copyablePermanentIds;
-        if (targetPerm != null && !reflexiveEffects.isEmpty()) {
+        operation.entryRequest = entryRequest;
+        operation.copyablePermanentIds = copyablePermanentIds;
+        if (targetPerm != null && copyEffect != null && !copyEffect.reflexiveEffects().isEmpty()) {
             owedAbilities.add(new CloneOperationState.OwedReflexiveAbility(card.getName(), targetPerm.getId(),
-                    reflexiveEffects, null));
+                    copyEffect.reflexiveEffects(), null));
         }
         // The copied text's own "enter as a copy" ability, on a battlefield or in a graveyard, applies to this entry too
         // (CR 707.5, 616.1f); the one just used was overwritten by the copy.
         if (copiedCard != null && prepareCloneReplacementEffect(gameData, controllerId,
-                perm.getCard(), etbTargetId, xValue, filterX(entryRequest, xValue), perm.getOriginalCard(),
-                transformed)) {
-            gameData.cloneOperation.preparedPermanent = perm;
-            gameData.cloneOperation.battlefieldEntryBatch = battlefieldEntryBatch;
-            gameData.cloneOperation.owedReflexiveAbilities = List.copyOf(owedAbilities);
+                perm.getCard(), etbTargetId, xValue, filterX(entryRequest, xValue))) {
+            operation.preparedPermanent = perm;
+            operation.battlefieldEntryBatch = battlefieldEntryBatch;
+            operation.owedReflexiveAbilities = List.copyOf(owedAbilities);
             return;
         }
-        gameData.cloneOperation.entryRequest = null;
-        gameData.cloneOperation.copyablePermanentIds = null;
+        operation.entryRequest = null;
+        operation.copyablePermanentIds = null;
         perm.setCopyEntryResolved(true);
 
         if (battlefieldEntryBatch != null) {
@@ -679,7 +423,9 @@ public class CloneService {
 
         // X in a copied mana cost is 0; a copy effect whose own exception uses X (Altered Ego) passes
         // the spell's X on to the copied enters abilities (CR 107.3m).
-        int copiedEntryX = copiedCard != null && additionalPlusOnePlusOneCounters == null ? 0 : xValue;
+        boolean exceptionUsesX = copyEffect != null && copyEffect.counters().stream()
+                .anyMatch(counters -> counters.amount() instanceof XValue);
+        int copiedEntryX = copiedCard != null && !exceptionUsesX ? 0 : xValue;
         BattlefieldEntryRequest resumedEntry = entryRequest == null ? null
                 : entryRequest.withPermanent(perm, entryRequest.simultaneouslyEntered()).withXValue(copiedEntryX);
 
@@ -793,122 +539,60 @@ public class CloneService {
     }
 
     /**
-     * Instructs the entering copy to enter with {@code amount} additional +1/+1 counters ("except it enters with X
-     * additional +1/+1 counters", Altered Ego). {@code BattlefieldPlacementService} puts them with its other entry
-     * counters as one event (CR 122.6), so each counter replacement applies to them once.
+     * Has {@code perm}, entering from {@code card}, enter as a copy of {@code copiedCard} ({@code copiedPermanent}'s, or
+     * a card in a graveyard when that is {@code null}) as {@code copyEffect} says: with its exceptions (CR 707.9), tapped
+     * and with its counters. {@code BattlefieldPlacementService} puts those with its other entry counters as one event
+     * (CR 122.6), so each counter replacement applies to them once.
      */
-    private void applyAdditionalPlusOnePlusOneCounters(GameData gameData, UUID controllerId, Permanent perm,
-                                                       DynamicAmount amount, int xValue) {
-        if (amount == null) return;
-        int count = amountEvaluationService.evaluate(gameData, amount,
-                new AmountContext(controllerId, perm, null, xValue, 0));
-        if (count > 0) {
-            perm.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, count);
-        }
-    }
-
-    private void applyAdditionalShieldCounter(Permanent perm) {
-        perm.enterWithCounters(CounterType.SHIELD, 1);
-    }
-
-    private void applyAdditionalCopyCharacteristics(Card copy, Set<CardSupertype> additionalSupertypes,
-                                                    Set<Keyword> additionalKeywords) {
-        if (additionalSupertypes != null && !additionalSupertypes.isEmpty()) {
-            EnumSet<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
-            supertypes.addAll(copy.getSupertypes());
-            supertypes.addAll(additionalSupertypes);
-            copy.setSupertypes(supertypes);
-        }
-        if (additionalKeywords != null && !additionalKeywords.isEmpty()) {
-            if (additionalKeywords.contains(Keyword.DETHRONE) && copy.getKeywords().contains(Keyword.DETHRONE)) {
-                // A second dethrone (CR 702.105b): "whenever this creature attacks the player with the most life or
-                // tied for most life" is the trigger event, while the copy still has dethrone.
-                copy.addTrigger(Triggers.attacks(),
-                        TriggerOptions.DEFAULT.withEventCondition(new SourceMatchesPermanentPredicate(
-                                new PermanentAllOfPredicate(List.of(
-                                        new PermanentAttacksPlayerWithMostLifePredicate(),
-                                        new PermanentHasKeywordPredicate(Keyword.DETHRONE))))),
-                        PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
-            }
-            EnumSet<Keyword> keywords = EnumSet.noneOf(Keyword.class);
-            keywords.addAll(copy.getKeywords());
-            keywords.addAll(additionalKeywords);
-            copy.setKeywords(keywords);
-        }
-    }
-
-    private void applyAdditionalColors(Card copy, Set<CardColor> additionalColors) {
-        if (additionalColors == null || additionalColors.isEmpty()) return;
-        EnumSet<CardColor> colors = EnumSet.noneOf(CardColor.class);
-        colors.addAll(copy.getColors());
-        if (copy.getColor() != null) {
-            colors.add(copy.getColor());
-        }
-        colors.addAll(additionalColors);
-        copy.setColors(List.copyOf(colors));
-        copy.setColor(colors.size() == 1 ? colors.iterator().next() : null);
-    }
-
-    private void applyAdditionalSubtypes(Card copy, Set<CardSubtype> additionalSubtypes) {
-        if (additionalSubtypes == null || additionalSubtypes.isEmpty()) return;
-        List<CardSubtype> subtypes = new ArrayList<>(copy.getSubtypes());
-        // A copy of a noncreature (Glasspool Mimic copying an animated land) can't gain creature
-        // types (CR 205.3d).
-        boolean canHaveCreatureTypes = copy.hasType(CardType.CREATURE) || copy.hasType(CardType.KINDRED);
-        for (CardSubtype subtype : additionalSubtypes) {
-            if (!canHaveCreatureTypes && subtype.isCreatureType()) {
-                continue;
-            }
-            if (!subtypes.contains(subtype)) {
-                subtypes.add(subtype);
+    private void applyCopy(GameData gameData, CopyPermanentOnEnterEffect copyEffect, Card card, UUID controllerId,
+                           Permanent perm, Permanent copiedPermanent, Card copiedCard, int xValue) {
+        Card preCopyCard = perm.getUnflippedCard();
+        Card own = perm.getCard();
+        permanentCopierService.applyCloneCopy(perm, copiedCard, copyEffect.exceptions());
+        for (CopyPermanentOnEnterEffect.ConditionalExceptions conditional : copyEffect.conditionalExceptions()) {
+            if (holds(gameData, conditional.when(), card, controllerId, perm, copiedPermanent)) {
+                permanentCopierService.applyExceptions(perm, own, conditional.exceptions());
             }
         }
-        copy.setSubtypes(subtypes);
-    }
-
-    private void applyRemovedSupertypes(Card copy, Set<CardSupertype> removedSupertypes) {
-        if (removedSupertypes == null || removedSupertypes.isEmpty()) return;
-        Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
-        supertypes.addAll(copy.getSupertypes());
-        supertypes.removeAll(removedSupertypes);
-        copy.setSupertypes(supertypes);
-    }
-
-    private void applyTypeAppropriateCounters(GameData gameData, UUID controllerId, Permanent perm) {
-        // Creature-ness is evaluated on the entering copy, so a copy of a permanent that is a creature only
-        // on some turns (Gideon Blackblade during its controller's turn) gets the creature counter too.
-        if (gameQueryService.entersAsCreature(gameData, controllerId, perm)) {
-            applyAdditionalPlusOnePlusOneCounters(gameData, controllerId, perm,
-                    new Fixed(1), 0);
+        for (CopyPermanentOnEnterEffect.EntryCounters counters : copyEffect.counters()) {
+            if (holds(gameData, counters.when(), card, controllerId, perm, copiedPermanent)) {
+                int count = amountEvaluationService.evaluate(gameData, counters.amount(),
+                        new AmountContext(controllerId, perm, null, xValue, 0));
+                if (counters.type() == CounterType.LOYALTY && perm.getCard().getLoyalty() != null) {
+                    // Its starting loyalty is instructed in place of the printed one.
+                    count += perm.getCard().getLoyalty();
+                }
+                if (count > 0) {
+                    perm.enterWithCounters(counters.type(), count);
+                }
+            }
         }
-        if (perm.getCard().hasType(CardType.PLANESWALKER)) {
-            // Its starting loyalty is its printed loyalty plus one, instructed in place of the printed one.
-            int printedLoyalty = perm.getCard().getLoyalty() != null ? perm.getCard().getLoyalty() : 0;
-            perm.enterWithCounters(CounterType.LOYALTY, printedLoyalty + 1);
+        if (copyEffect.entersTapped()) {
+            perm.tap();
+        }
+        if (copyEffect.lastsOneTurn()) {
+            PermanentCopierService.beginCopy(gameData, card.getName(), perm.getId(), controllerId, perm,
+                    preCopyCard, Duration.UNTIL_END_OF_TURN);
         }
     }
 
-    private void applyAdditionalSupertypes(Card copy, Set<CardSupertype> additionalSupertypes) {
-        if (additionalSupertypes == null || additionalSupertypes.isEmpty()) return;
-        Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
-        supertypes.addAll(copy.getSupertypes());
-        supertypes.addAll(additionalSupertypes);
-        copy.setSupertypes(supertypes);
-    }
-
-    private void applyEmbalmExceptionToCopy(Card copy, CardColor embalmColorOverride,
-                                            CardSubtype embalmAddedSubtype, boolean embalmRemoveManaCost) {
-        if (embalmColorOverride != null) {
-            copy.setColor(embalmColorOverride);
-            copy.setColors(List.of(embalmColorOverride));
-        }
-        if (embalmRemoveManaCost) {
-            copy.setManaCost("");
-        }
-        if (embalmAddedSubtype != null && !copy.getSubtypes().contains(embalmAddedSubtype)) {
-            List<CardSubtype> subtypes = new ArrayList<>(copy.getSubtypes());
-            subtypes.add(embalmAddedSubtype);
-            copy.setSubtypes(subtypes);
-        }
+    /**
+     * Whether an exception that applies only {@code when} something is so applies to {@code perm}, which has the copied
+     * values and the effect's other exceptions by now (CR 707.9f). What the copy is counts with the effects that will
+     * apply to it, so a copy of a permanent that is a creature only on some turns (Gideon Blackblade during its
+     * controller's turn) is one.
+     */
+    private boolean holds(GameData gameData, CopyPermanentOnEnterEffect.When when, Card card, UUID controllerId,
+                          Permanent perm, Permanent copiedPermanent) {
+        return switch (when) {
+            case ALWAYS -> true;
+            case COPY_IS_CREATURE -> gameQueryService.entersAsCreature(gameData, controllerId, perm);
+            case COPY_IS_PLANESWALKER -> perm.getCard().hasType(CardType.PLANESWALKER);
+            case YOU_CONTROL_THE_COPIED -> copiedPermanent != null
+                    && controllerId.equals(gameQueryService.findPermanentController(gameData, copiedPermanent.getId()));
+            case COPIED_LACKS_VANISHING -> copiedPermanent == null
+                    || !gameQueryService.hasKeyword(gameData, copiedPermanent, Keyword.VANISHING);
+            case EMBALMED -> card.isToken();
+        };
     }
 }

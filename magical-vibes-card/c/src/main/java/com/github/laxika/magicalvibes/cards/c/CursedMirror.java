@@ -5,10 +5,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "2308")
 @CardRegistration(set = "WHO", collectorNumber = "226")
@@ -24,7 +24,7 @@ public class CursedMirror extends Card {
 
     public CursedMirror() {
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.RED));
-        addStaticEffect(CopyPermanentOnEnterEffect.temporaryCopy(
-                new PermanentIsCreaturePredicate(), "creature", Set.of(Keyword.HASTE)));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature")
+                .except(CopyExceptions.withKeywords(Keyword.HASTE)).untilEndOfTurn());
     }
 }

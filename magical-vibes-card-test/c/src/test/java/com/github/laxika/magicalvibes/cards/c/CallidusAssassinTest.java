@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.e.EssenceFlux;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
@@ -177,5 +178,24 @@ class CallidusAssassinTest extends BaseCardTest {
     private void chooseCopy(UUID targetId) {
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, targetId);
+    }
+
+    @Test
+    @CardUsed({EssenceFlux.class})
+    @DisplayName("Returning from exile as a copy, it enters tapped")
+    void entersTappedWhenReturningAsACopy() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent assassin = harness.addToBattlefieldAndReturn(player1, new CallidusAssassin());
+        harness.setHand(player1, List.of(new EssenceFlux()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castInstant(player1, 0, assassin.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bear.getId());
+
+        Permanent returned = findPermanent(player1, "Grizzly Bears");
+        assertThat(returned.getId()).isNotEqualTo(assassin.getId());
+        assertThat(returned.isTapped()).isTrue();
     }
 }

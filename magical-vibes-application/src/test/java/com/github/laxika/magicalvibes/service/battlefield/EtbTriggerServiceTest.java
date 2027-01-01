@@ -275,7 +275,7 @@ class EtbTriggerServiceTest {
         creature.setName("Conditional Clone");
         creature.setType(CardType.CREATURE);
         creature.addStaticEffect(new ConditionalReplacementEffect(
-                new Raid(), new CopyPermanentOnEnterEffect(new PermanentIsCreaturePredicate(), "creature")));
+                new Raid(), CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature")));
         gameData.playerBattlefields.get(controllerId).add(new Permanent(creature));
 
         service.processCreatureETBEffects(gameData, controllerId, creature, null, false);

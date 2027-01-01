@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.c.CopyArtifact;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.ChampionOfLambholt;
 import com.github.laxika.magicalvibes.cards.d.DarksteelColossus;
@@ -161,5 +163,21 @@ class EldraziConfluenceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ModeEncodings.repeated(3, modeIndices)).targetIds(targetIds).build());
+    }
+
+    @Test
+    @CardUsed({CopyArtifact.class})
+    @DisplayName("A permanent that may enter as a copy returns tapped when its controller declines the copy")
+    void returnsTappedWithoutCopying() {
+        harness.addToBattlefield(player2, new Spellbook());
+        Permanent copyArtifact = harness.addToBattlefieldAndReturn(player1, new CopyArtifact());
+
+        cast(new int[]{1, 2, 2}, List.of(copyArtifact.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        Permanent returned = findPermanent(player1, "Copy Artifact");
+        assertThat(returned.getId()).isNotEqualTo(copyArtifact.getId());
+        assertThat(returned.isTapped()).isTrue();
     }
 }

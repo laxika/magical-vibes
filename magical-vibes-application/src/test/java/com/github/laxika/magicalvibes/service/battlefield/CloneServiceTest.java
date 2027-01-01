@@ -52,7 +52,7 @@ class CloneServiceTest {
         gameData.orderedPlayerIds.add(casterId);
         clone.setName("Clone");
         clone.setType(CardType.CREATURE);
-        clone.addStaticEffect(new CopyPermanentOnEnterEffect(new PermanentIsCreaturePredicate(), "creature"));
+        clone.addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature"));
         Card bear = new Card();
         bear.setName("Bear");
         bear.setType(CardType.CREATURE);

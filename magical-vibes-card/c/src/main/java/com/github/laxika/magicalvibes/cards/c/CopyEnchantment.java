@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredica
 public class CopyEnchantment extends Card {
 
     public CopyEnchantment() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsEnchantmentPredicate(), "enchantment"
-        ));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsEnchantmentPredicate(), "enchantment"));
     }
 }

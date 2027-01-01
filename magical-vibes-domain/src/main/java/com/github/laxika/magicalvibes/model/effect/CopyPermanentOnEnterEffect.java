@@ -1,320 +1,151 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.Ability;
-import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
+import java.util.Objects;
 
 /**
- * "You may have this creature enter as a copy of any {@code typeLabel}" (Clone, Sculpting Steel).
+ * "You may have this creature enter as a copy of any [type label] on the battlefield [, except ...]" (Clone): a
+ * replacement effect (CR 614.1c) on a card entering the battlefield. Everything here applies only when its controller
+ * chooses something to copy; a permanent that copies nothing enters as itself.
  *
- * <p>The last three embalm fields carry the Vizier-of-Many-Faces embalm exception ("except if this
- * creature was embalmed, the token has no mana cost, it's white, and it's a Zombie in addition to
- * its other types"). They are applied to the final copy — after the chosen permanent's copiable
- * values overwrite the entering object — but only when the entering permanent is an embalm token,
- * so a hard-cast Clone keeps the copied creature's own color/cost/types. All three are inert
- * ({@code null}/{@code false}) for a plain copy.
- *
- * <p>{@code additionalPlusOnePlusOneCounters} covers "except it enters with X additional +1/+1
- * counters" (Altered Ego). Counters are applied only when the controller chooses to copy; declining
- * leaves a 0/0 with no counters from this effect.
- *
- * <p>{@code shieldCounterIfControllerControlsCopiedPermanent} covers a shield counter that is
- * conditional on the copied permanent being controlled by the entering permanent's controller.
- *
- * <p>{@code additionalSubtypesOverride} and {@code additionalAbilities} cover "except it's an
- * [subtype] in addition to its other types and it has '[triggered ability]'" (Phantasmal Image).
- * Both are applied to the final copy only when the controller chooses to copy.
- *
- * <p>{@code copyPowerToughnessFromSource} covers copy exceptions whose power and toughness come
- * from the entering card's cast-mode characteristics rather than the chosen permanent.
- *
- * <p>{@code entersTapped} covers copy replacements that also make the entering permanent enter
- * tapped, such as Vesuva. The tapped state is applied only when the controller chooses to copy;
- * it is not a characteristic of the resulting copy.
- *
- * <p>{@code nameOverride} and {@code additionalSupertypesOverride} cover copy exceptions that
- * retain the entering card's name or add a supertype to the final copy (Sakashima the Impostor).
- *
- * <p>{@code cardTypesOverride} replaces the copied card types rather than adding to them, for
- * copy exceptions such as Imposter Mech's "it loses all other card types".
- *
- * <p>{@code cardFilter} changes the source from a battlefield permanent to a matching card in any
- * graveyard. The entering object still uses the same copy-exception and battlefield-entry pipeline.
+ * @param filter                the permanents it may copy, or {@code null} when it copies a card in a graveyard
+ * @param cardFilter            the cards in any graveyard it may copy, or {@code null} when it copies a permanent
+ * @param typeLabel             what it copies, as the prompts name it ("creature you control")
+ * @param exceptions            the exceptions that always apply, part of the copy's copiable values (CR 707.9b)
+ * @param conditionalExceptions the exceptions that apply only when something is so as it enters (CR 707.9f)
+ * @param entersTapped          "enter tapped as a copy"
+ * @param counters              the counters the copy enters with beside those its copied abilities give it
+ * @param lastsOneTurn          whether it is a copy only until end of turn (Cursed Mirror)
+ * @param reflexiveEffects      "when you do, ..." about the copied permanent, as the target of these effects, which the
+ *                              ability doesn't target (Wall of Stolen Identity)
  */
-public record CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel, Integer powerOverride,
-                                         Integer toughnessOverride,
-                                         Set<CardType> additionalTypesOverride,
-                                         List<ActivatedAbility> additionalActivatedAbilities,
-                                         @NotRulesText CardColor embalmColorOverride,
-                                         @NotRulesText CardSubtype embalmAddedSubtype,
-                                         boolean embalmRemoveManaCost,
-                                         DynamicAmount additionalPlusOnePlusOneCounters,
-                                         Set<CardSubtype> additionalSubtypesOverride,
-                                         List<Ability> additionalAbilities,
-                                         boolean copyPowerToughnessFromSource,
-                                         boolean entersTapped,
-                                         String nameOverride,
-                                         Set<CardSupertype> additionalSupertypesOverride,
-                                         Set<Keyword> additionalKeywordsOverride,
-                                         boolean additionalCreatureOnlyCharacteristics,
-                                         boolean copyColor,
-                                         Set<CardSupertype> removedSupertypesOverride,
-                                         boolean addTypeAppropriateCounters,
-                                         boolean shieldCounterIfControllerControlsCopiedPermanent,
-                                         CardPredicate cardFilter,
-                                         boolean copyUntilEndOfTurn,
-                                         boolean addVanishingIfCopiedPermanentLacksIt,
-                                         Set<CardType> cardTypesOverride,
-                                         List<CardEffect> reflexiveEffects) implements ReplacementEffect {
+public record CopyPermanentOnEnterEffect(
+        PermanentPredicate filter,
+        CardPredicate cardFilter,
+        String typeLabel,
+        CopyExceptions exceptions,
+        List<ConditionalExceptions> conditionalExceptions,
+        boolean entersTapped,
+        List<EntryCounters> counters,
+        boolean lastsOneTurn,
+        List<CardEffect> reflexiveEffects
+) implements ReplacementEffect {
 
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel, Integer powerOverride,
-                                      Integer toughnessOverride, Set<CardType> additionalTypesOverride,
-                                      List<ActivatedAbility> additionalActivatedAbilities,
-                                      CardColor embalmColorOverride, CardSubtype embalmAddedSubtype,
-                                      boolean embalmRemoveManaCost, DynamicAmount additionalPlusOnePlusOneCounters,
-                                      Set<CardSubtype> additionalSubtypesOverride,
-                                      List<Ability> additionalAbilities,
-                                      boolean copyPowerToughnessFromSource, boolean entersTapped,
-                                      String nameOverride, Set<CardSupertype> additionalSupertypesOverride,
-                                      Set<Keyword> additionalKeywordsOverride,
-                                      boolean additionalCreatureOnlyCharacteristics, boolean copyColor,
-                                      Set<CardSupertype> removedSupertypesOverride,
-                                      boolean addTypeAppropriateCounters,
-                                      boolean shieldCounterIfControllerControlsCopiedPermanent,
-                                      CardPredicate cardFilter, boolean copyUntilEndOfTurn,
-                                      boolean addVanishingIfCopiedPermanentLacksIt,
-                                      Set<CardType> cardTypesOverride) {
-        this(filter, typeLabel, powerOverride, toughnessOverride, additionalTypesOverride,
-                additionalActivatedAbilities, embalmColorOverride, embalmAddedSubtype, embalmRemoveManaCost,
-                additionalPlusOnePlusOneCounters, additionalSubtypesOverride, additionalAbilities,
-                copyPowerToughnessFromSource, entersTapped, nameOverride, additionalSupertypesOverride,
-                additionalKeywordsOverride, additionalCreatureOnlyCharacteristics, copyColor,
-                removedSupertypesOverride, addTypeAppropriateCounters,
-                shieldCounterIfControllerControlsCopiedPermanent, cardFilter, copyUntilEndOfTurn,
-                addVanishingIfCopiedPermanentLacksIt, cardTypesOverride, List.of());
+    /** What has to be so, as the copy enters, for one of its exceptions to apply. */
+    public enum When {
+        ALWAYS,
+        /** "If it's a creature": the copy itself, not what it copies (CR 707.9f). */
+        COPY_IS_CREATURE,
+        /** "If it's a planeswalker": the copy itself, not what it copies (CR 707.9f). */
+        COPY_IS_PLANESWALKER,
+        /** "If you control that creature." */
+        YOU_CONTROL_THE_COPIED,
+        /** "If that creature doesn't have vanishing." */
+        COPIED_LACKS_VANISHING,
+        /** "If this creature was embalmed." */
+        EMBALMED
     }
 
-    /** A non-targeting "when you do" ability referring to the permanent chosen for the copy. */
-    public CopyPermanentOnEnterEffect withReflexiveEffects(List<CardEffect> effects) {
-        return new CopyPermanentOnEnterEffect(filter, typeLabel, powerOverride, toughnessOverride,
-                additionalTypesOverride, additionalActivatedAbilities, embalmColorOverride, embalmAddedSubtype,
-                embalmRemoveManaCost, additionalPlusOnePlusOneCounters, additionalSubtypesOverride,
-                additionalAbilities, copyPowerToughnessFromSource, entersTapped, nameOverride,
-                additionalSupertypesOverride, additionalKeywordsOverride, additionalCreatureOnlyCharacteristics,
-                copyColor, removedSupertypesOverride, addTypeAppropriateCounters,
-                shieldCounterIfControllerControlsCopiedPermanent, cardFilter, copyUntilEndOfTurn,
-                addVanishingIfCopiedPermanentLacksIt, cardTypesOverride, List.copyOf(effects));
-    }
+    /** "Except [exceptions] if [when]". */
+    public record ConditionalExceptions(When when, CopyExceptions exceptions) {
 
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel, Integer powerOverride,
-                                       Integer toughnessOverride, Set<CardType> additionalTypesOverride,
-                                       List<ActivatedAbility> additionalActivatedAbilities,
-                                       CardColor embalmColorOverride, CardSubtype embalmAddedSubtype,
-                                       boolean embalmRemoveManaCost, DynamicAmount additionalPlusOnePlusOneCounters,
-                                       Set<CardSubtype> additionalSubtypesOverride,
-                                       List<Ability> additionalAbilities,
-                                       boolean copyPowerToughnessFromSource, boolean entersTapped,
-                                       String nameOverride, Set<CardSupertype> additionalSupertypesOverride,
-                                       Set<Keyword> additionalKeywordsOverride,
-                                       boolean additionalCreatureOnlyCharacteristics, boolean copyColor,
-                                       Set<CardSupertype> removedSupertypesOverride,
-                                       boolean addTypeAppropriateCounters,
-                                       boolean shieldCounterIfControllerControlsCopiedPermanent,
-                                       CardPredicate cardFilter, boolean copyUntilEndOfTurn,
-                                       boolean addVanishingIfCopiedPermanentLacksIt) {
-        this(filter, typeLabel, powerOverride, toughnessOverride, additionalTypesOverride,
-                additionalActivatedAbilities, embalmColorOverride, embalmAddedSubtype, embalmRemoveManaCost,
-                additionalPlusOnePlusOneCounters, additionalSubtypesOverride, additionalAbilities,
-                copyPowerToughnessFromSource, entersTapped, nameOverride, additionalSupertypesOverride,
-                additionalKeywordsOverride, additionalCreatureOnlyCharacteristics, copyColor,
-                removedSupertypesOverride, addTypeAppropriateCounters,
-                shieldCounterIfControllerControlsCopiedPermanent, cardFilter, copyUntilEndOfTurn,
-                addVanishingIfCopiedPermanentLacksIt, Set.of());
-    }
-
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel) {
-        this(filter, typeLabel, null, null, Set.of(), List.of(), null, null, false, null, Set.of(), List.of(), false,
-                false, null, Set.of(), Set.of(), false, true, Set.of(), false, false, null, false, false);
-    }
-
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel, boolean entersTapped) {
-        this(filter, typeLabel, null, null, Set.of(), List.of(), null, null, false, null, Set.of(), List.of(), false,
-                entersTapped, null, Set.of(), Set.of(), false, true, Set.of(), false, false, null, false, false);
-    }
-
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel,
-                                      DynamicAmount additionalPlusOnePlusOneCounters) {
-        this(filter, typeLabel, null, null, Set.of(), List.of(), null, null, false,
-                additionalPlusOnePlusOneCounters, Set.of(), List.of(), false, false, null, Set.of(), Set.of(), false, true,
-                Set.of(), false, false, null, false, false);
-    }
-
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel, Integer powerOverride,
-                                      Integer toughnessOverride) {
-        this(filter, typeLabel, powerOverride, toughnessOverride, Set.of(), List.of(), null, null, false, null,
-                Set.of(), List.of(), false, false, null, Set.of(), Set.of(), false, true, Set.of(), false, false, null, false, false);
-    }
-
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel, Integer powerOverride,
-                                      Integer toughnessOverride, Set<CardType> additionalTypesOverride) {
-        this(filter, typeLabel, powerOverride, toughnessOverride, additionalTypesOverride, List.of(), null, null,
-                false, null, Set.of(), List.of(), false, false, null, Set.of(), Set.of(), false, true, Set.of(), false, false, null, false, false);
-    }
-
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel,
-                                      Set<CardType> additionalTypesOverride,
-                                      boolean copyPowerToughnessFromSource) {
-        this(filter, typeLabel, null, null, additionalTypesOverride, List.of(), null, null,
-                false, null, Set.of(), List.of(), copyPowerToughnessFromSource, false, null, Set.of(), Set.of(), false, true,
-                Set.of(), false, false, null, false, false);
-    }
-
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel, Integer powerOverride,
-                                      Integer toughnessOverride, Set<CardType> additionalTypesOverride,
-                                      List<ActivatedAbility> additionalActivatedAbilities) {
-        this(filter, typeLabel, powerOverride, toughnessOverride, additionalTypesOverride,
-                additionalActivatedAbilities, null, null, false, null, Set.of(), List.of(), false, false, null, Set.of(), Set.of(), false, true,
-                Set.of(), false, false, null, false, false);
-    }
-
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel,
-                                      String nameOverride, Set<CardSupertype> additionalSupertypesOverride,
-                                      List<ActivatedAbility> additionalActivatedAbilities) {
-        this(filter, typeLabel, null, null, Set.of(), additionalActivatedAbilities, null, null, false, null,
-                Set.of(), List.of(), false, false, nameOverride, additionalSupertypesOverride, Set.of(), false, true,
-                Set.of(), false, false, null, false, false);
-    }
-
-    /** Clone with the embalm exception (Vizier of Many Faces): copy a creature, but an embalm token
-     * becomes the given color, gains the given creature type, and loses its mana cost. */
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel,
-                                      CardColor embalmColorOverride, CardSubtype embalmAddedSubtype,
-                                      boolean embalmRemoveManaCost) {
-        this(filter, typeLabel, null, null, Set.of(), List.of(),
-                embalmColorOverride, embalmAddedSubtype, embalmRemoveManaCost, null, Set.of(), List.of(), false,
-                false, null, Set.of(), Set.of(), false, true, Set.of(), false, false, null, false, false);
-    }
-
-    /** Clone that also gains creature types and triggered/static abilities of its own (Phantasmal Image). */
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel,
-                                      Set<CardSubtype> additionalSubtypesOverride,
-                                      List<Ability> additionalAbilities) {
-        this(filter, typeLabel, null, null, Set.of(), List.of(), null, null, false, null,
-                additionalSubtypesOverride, additionalAbilities, false, false, null, Set.of(), Set.of(), false, true,
-                Set.of(), false, false, null, false, false);
-    }
-
-    /** Clone that adds both card types and subtypes to the resulting permanent. */
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel,
-                                      Set<CardType> additionalTypesOverride,
-                                      Set<CardSubtype> additionalSubtypesOverride) {
-        this(filter, typeLabel, null, null, additionalTypesOverride, List.of(), null, null, false, null,
-                additionalSubtypesOverride, List.of(), false, false, null, Set.of(), Set.of(), false, true,
-                Set.of(), false, false, null, false, false);
-    }
-
-    /** Clone that adds subtypes, abilities, and keywords of its own to the copy (Sakashima of a Thousand Faces). */
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel,
-                                      Set<CardSubtype> additionalSubtypesOverride,
-                                      List<Ability> additionalAbilities,
-                                      Set<Keyword> additionalKeywordsOverride) {
-        this(filter, typeLabel, null, null, Set.of(), List.of(), null, null, false, null,
-                additionalSubtypesOverride, additionalAbilities, false, false, null, Set.of(),
-                additionalKeywordsOverride, false, true, Set.of(), false, false, null, false, false);
-    }
-
-    /** Clone that also adds copy exceptions to the resulting permanent and may omit its color. */
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel,
-                                      Set<CardSubtype> additionalSubtypesOverride,
-                                      List<Ability> additionalAbilities,
-                                      boolean copyColor) {
-        this(filter, typeLabel, null, null, Set.of(), List.of(), null, null, false, null,
-                additionalSubtypesOverride, additionalAbilities, false, false, null, Set.of(), Set.of(), false, copyColor,
-                Set.of(), false, false, null, false, false);
-    }
-
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel,
-                                      Set<CardSupertype> additionalSupertypesOverride,
-                                      Set<Keyword> additionalKeywordsOverride,
-                                      DynamicAmount additionalPlusOnePlusOneCounters,
-                                      boolean additionalCreatureOnlyCharacteristics) {
-        this(filter, typeLabel, null, null, Set.of(), List.of(), null, null, false,
-                additionalPlusOnePlusOneCounters, Set.of(), List.of(), false, false, null,
-                additionalSupertypesOverride, additionalKeywordsOverride,
-                additionalCreatureOnlyCharacteristics, true, Set.of(), false, false, null, false, false);
-    }
-
-    /** Clone that removes a supertype and adds the appropriate creature or planeswalker counter. */
-    public CopyPermanentOnEnterEffect(PermanentPredicate filter, String typeLabel,
-                                      CardSupertype removedSupertype,
-                                      boolean addTypeAppropriateCounters) {
-        this(filter, typeLabel, null, null, Set.of(), List.of(), null, null, false, null,
-                Set.of(), List.of(), false, false, null, Set.of(), Set.of(), false, true,
-                Set.of(removedSupertype), addTypeAppropriateCounters, false, null, false, false);
-    }
-
-    /** Copy a matching card from any graveyard as the entering permanent. */
-    public static CopyPermanentOnEnterEffect fromAnyGraveyard(CardPredicate cardFilter, String typeLabel) {
-        return fromAnyGraveyard(cardFilter, typeLabel, false, Set.of());
-    }
-
-    /**
-     * Copy a matching card from any graveyard, entering tapped and gaining the given subtypes only when
-     * it copies (Echoing Deeps: "enter tapped as a copy of any land card in a graveyard, except it's a
-     * Cave in addition to its other types").
-     */
-    public static CopyPermanentOnEnterEffect fromAnyGraveyard(CardPredicate cardFilter, String typeLabel,
-                                                              boolean entersTapped,
-                                                              Set<CardSubtype> additionalSubtypesOverride) {
-        return new CopyPermanentOnEnterEffect(null, typeLabel, null, null, Set.of(), List.of(), null, null, false,
-                null, additionalSubtypesOverride, List.of(), false, entersTapped, null, Set.of(), Set.of(), false,
-                true, Set.of(), false, false, cardFilter, false, false);
-    }
-
-    /** Clone that gains a shield counter when the copied permanent is controlled by its controller. */
-    public static CopyPermanentOnEnterEffect withShieldCounterIfControllerControlsCopiedPermanent(
-            PermanentPredicate filter, String typeLabel) {
-        return new CopyPermanentOnEnterEffect(filter, typeLabel, null, null, Set.of(), List.of(), null, null, false,
-                null, Set.of(), List.of(), false, false, null, Set.of(), Set.of(), false, true, Set.of(), false, true,
-                null, false, false);
-    }
-
-    /** Clone-style copy that reverts during cleanup, with optional copy exceptions. */
-    public static CopyPermanentOnEnterEffect temporaryCopy(PermanentPredicate filter, String typeLabel,
-                                                            Set<Keyword> additionalKeywordsOverride) {
-        return new CopyPermanentOnEnterEffect(filter, typeLabel, null, null, Set.of(), List.of(), null, null, false,
-                null, Set.of(), List.of(), false, false, null, Set.of(), additionalKeywordsOverride, false, true,
-                Set.of(), false, false, null, true, false);
+        public ConditionalExceptions {
+            Objects.requireNonNull(when, "when");
+            exceptions.requireFixedPowerToughness();
         }
-
-    /**
-     * Clone exception for Flesh Duplicate: add vanishing 3 only when the copied creature does not
-     * already have vanishing.
-     */
-    public static CopyPermanentOnEnterEffect withVanishingIfCopiedPermanentLacksIt(
-            PermanentPredicate filter, String typeLabel) {
-        return new CopyPermanentOnEnterEffect(filter, typeLabel, null, null, Set.of(), List.of(), null, null,
-                false, null, Set.of(), List.of(), false, false, null, Set.of(), Set.of(), false, true, Set.of(),
-                false, false, null, false, true);
     }
 
-    /** Clone with an exact card-type replacement and additional copied characteristics. */
-    public static CopyPermanentOnEnterEffect withCardTypesOverride(
-            PermanentPredicate filter, String typeLabel, Set<CardType> cardTypesOverride,
-            Set<CardSubtype> additionalSubtypesOverride, List<ActivatedAbility> additionalActivatedAbilities) {
-        return new CopyPermanentOnEnterEffect(filter, typeLabel, null, null, Set.of(),
-                additionalActivatedAbilities, null, null, false, null, additionalSubtypesOverride, List.of(),
-                false, false, null, Set.of(), Set.of(), false, true, Set.of(), false, false, null, false,
-                false, cardTypesOverride);
+    /** "Except it enters with [amount] additional [type] counters on it if [when]". */
+    public record EntryCounters(When when, CounterType type, DynamicAmount amount) {
+
+        public EntryCounters {
+            Objects.requireNonNull(when, "when");
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(amount, "amount");
+        }
+    }
+
+    public CopyPermanentOnEnterEffect {
+        if ((filter == null) == (cardFilter == null)) {
+            throw new IllegalArgumentException("A copy is of a permanent or of a card in a graveyard");
+        }
+        exceptions.requireFixedPowerToughness();
+        conditionalExceptions = List.copyOf(conditionalExceptions);
+        counters = List.copyOf(counters);
+        reflexiveEffects = List.copyOf(reflexiveEffects);
+    }
+
+    /** "You may have this permanent enter as a copy of any [type label] on the battlefield." */
+    public static CopyPermanentOnEnterEffect of(PermanentPredicate filter, String typeLabel) {
+        return new CopyPermanentOnEnterEffect(filter, null, typeLabel, CopyExceptions.NONE, List.of(), false,
+                List.of(), false, List.of());
+    }
+
+    /** "You may have this permanent enter as a copy of any [type label] in a graveyard." */
+    public static CopyPermanentOnEnterEffect ofGraveyardCard(CardPredicate cardFilter, String typeLabel) {
+        return new CopyPermanentOnEnterEffect(null, cardFilter, typeLabel, CopyExceptions.NONE, List.of(), false,
+                List.of(), false, List.of());
+    }
+
+    /** This copy "except ..." ({@link CopyExceptions}). */
+    public CopyPermanentOnEnterEffect except(CopyExceptions exceptions) {
+        return new CopyPermanentOnEnterEffect(filter, cardFilter, typeLabel, exceptions, conditionalExceptions,
+                entersTapped, counters, lastsOneTurn, reflexiveEffects);
+    }
+
+    /** This copy, also "except ... if [when]". */
+    public CopyPermanentOnEnterEffect exceptWhen(When when, CopyExceptions exceptions) {
+        return new CopyPermanentOnEnterEffect(filter, cardFilter, typeLabel, this.exceptions,
+                and(conditionalExceptions, new ConditionalExceptions(when, exceptions)), entersTapped, counters,
+                lastsOneTurn, reflexiveEffects);
+    }
+
+    /** "Enter tapped as a copy." */
+    public CopyPermanentOnEnterEffect tapped() {
+        return new CopyPermanentOnEnterEffect(filter, cardFilter, typeLabel, exceptions, conditionalExceptions, true,
+                counters, lastsOneTurn, reflexiveEffects);
+    }
+
+    /** "Except it enters with [amount] additional [type] counters on it." */
+    public CopyPermanentOnEnterEffect withCounters(CounterType type, DynamicAmount amount) {
+        return withCounters(new EntryCounters(When.ALWAYS, type, amount));
+    }
+
+    /** "Except it enters with [amount] additional [type] counters on it if [when]." */
+    public CopyPermanentOnEnterEffect withCountersWhen(When when, CounterType type, int amount) {
+        return withCounters(new EntryCounters(when, type, new Fixed(amount)));
+    }
+
+    private CopyPermanentOnEnterEffect withCounters(EntryCounters more) {
+        return new CopyPermanentOnEnterEffect(filter, cardFilter, typeLabel, exceptions, conditionalExceptions,
+                entersTapped, and(counters, more), lastsOneTurn, reflexiveEffects);
+    }
+
+    /** "It becomes a copy until end of turn." */
+    public CopyPermanentOnEnterEffect untilEndOfTurn() {
+        return new CopyPermanentOnEnterEffect(filter, cardFilter, typeLabel, exceptions, conditionalExceptions,
+                entersTapped, counters, true, reflexiveEffects);
+    }
+
+    /** "When you do, [effects]", which name the copied permanent {@code Subjects.target()}. */
+    public CopyPermanentOnEnterEffect whenYouDo(CardEffect... effects) {
+        if (filter == null) {
+            throw new IllegalArgumentException("Only a copied permanent is affected by the reflexive ability");
+        }
+        return new CopyPermanentOnEnterEffect(filter, null, typeLabel, exceptions, conditionalExceptions,
+                entersTapped, counters, lastsOneTurn, List.of(effects));
+    }
+
+    private static <T> List<T> and(List<T> present, T more) {
+        List<T> all = new ArrayList<>(present);
+        all.add(more);
+        return all;
     }
 }

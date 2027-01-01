@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.m.MishrasFactory;
+import com.github.laxika.magicalvibes.cards.k.KozileksSentinel;
 import com.github.laxika.magicalvibes.cards.a.AnointerPriest;
 import com.github.laxika.magicalvibes.cards.a.AnointedProcession;
 import com.github.laxika.magicalvibes.cards.c.Colossapede;
@@ -206,5 +208,44 @@ class VizierOfManyFacesTest extends BaseCardTest {
             assertThat(p.getCard().getManaCost()).isEmpty();
             assertThat(p.getCard().getSubtypes()).contains(CardSubtype.INSECT, CardSubtype.ZOMBIE);
         });
+    }
+
+    @Test
+    @CardUsed({KozileksSentinel.class})
+    @DisplayName("An embalmed copy of a creature with devoid is white")
+    void embalmedCopyOfADevoidCreatureIsWhite() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent sentinel = harness.addToBattlefieldAndReturn(player2, new KozileksSentinel());
+        embalmAsCopyOf(sentinel);
+
+        assertThat(gqs.getEffectiveColors(gd, enteredVizier())).containsExactly(CardColor.WHITE);
+    }
+
+    @Test
+    @CardUsed({MishrasFactory.class})
+    @DisplayName("An embalmed copy of a land that became a creature is a land, and no Zombie")
+    void embalmedCopyOfAnAnimatedLandIsNoZombie() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent factory = harness.addToBattlefieldAndReturn(player1, new MishrasFactory());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        embalmAsCopyOf(factory);
+
+        Permanent token = enteredVizier();
+        assertThat(token.getCard().getName()).isEqualTo("Mishra's Factory");
+        assertThat(gqs.isCreature(gd, token)).isFalse();
+        assertThat(token.getCard().getSubtypes()).doesNotContain(CardSubtype.ZOMBIE);
+    }
+
+    private void embalmAsCopyOf(Permanent copied) {
+        harness.setGraveyard(player1, List.of(new VizierOfManyFaces()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.activateGraveyardAbility(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, copied.getId());
     }
 }

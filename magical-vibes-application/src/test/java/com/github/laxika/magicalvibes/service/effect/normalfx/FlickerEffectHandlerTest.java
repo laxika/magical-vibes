@@ -286,7 +286,7 @@ class FlickerEffectHandlerTest {
             Card sourceCard = createCreatureCard("Fortune");
             Permanent source = onBattlefield(sourceCard);
             Card cloneCard = createCreatureCard("Clone");
-            cloneCard.addStaticEffect(new CopyPermanentOnEnterEffect(new PermanentIsCreaturePredicate(), "creature"));
+            cloneCard.addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature"));
             Permanent clone = onBattlefield(cloneCard);
             gd.playerBattlefields.get(player1Id).addAll(List.of(source, clone));
             FlickerEffect effect = FlickerEffect.flickerTarget().withSubject(Subjects.allOf(Subjects.source(),
@@ -312,7 +312,7 @@ class FlickerEffectHandlerTest {
         @DisplayName("Prepares a self-flickered copy-on-entry permanent for re-entry")
         void preparesCopyOnEntryBeforeSelfReturn() {
             Card targetCard = createCreatureCard("Clone");
-            targetCard.addStaticEffect(new CopyPermanentOnEnterEffect(new PermanentIsCreaturePredicate(), "creature"));
+            targetCard.addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature"));
             Permanent target = onBattlefield(targetCard);
             Card sourceCard = createCreatureCard("Flicker");
             FlickerEffect effect = new FlickerEffect(

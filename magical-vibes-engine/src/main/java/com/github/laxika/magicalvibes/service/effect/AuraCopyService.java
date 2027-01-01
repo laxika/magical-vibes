@@ -38,7 +38,7 @@ public class AuraCopyService {
                                          Card exiledCreature, Duration duration) {
         Card originalCard = attached.getCard();
         Card preCopyCard = PermanentCopierService.preCopyCard(gameData, attached);
-        permanentCopierService.applyCloneCopy(attached, exiledCreature, null, null, java.util.Set.of());
+        permanentCopierService.applyCloneCopy(attached, exiledCreature);
         beginCopy(gameData, equipment, attached, preCopyCard, duration);
         gameLogService.append(gameData,
                 GameLog.cardThen(originalCard, " becomes a copy of " + exiledCreature.getName() + "."));

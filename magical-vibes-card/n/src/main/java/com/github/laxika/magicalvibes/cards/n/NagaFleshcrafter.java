@@ -35,9 +35,7 @@ public class NagaFleshcrafter extends Card {
     ));
 
     public NagaFleshcrafter() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsCreaturePredicate(), "creature"
-        ));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature"));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

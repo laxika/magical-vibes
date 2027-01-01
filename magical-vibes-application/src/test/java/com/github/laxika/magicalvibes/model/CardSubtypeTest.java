@@ -87,4 +87,20 @@ class CardSubtypeTest {
                 .extracting(CardSubtype::getDisplayName).doesNotHaveDuplicates();
         assertThat(CardSubtype.LOCUS_CREATURE.getDisplayName()).isEqualTo(CardSubtype.LOCUS.getDisplayName());
     }
+
+    @Test
+    @DisplayName("A subtype belongs to the card types whose list has it")
+    void isSubtypeOfItsCardTypes() {
+        assertThat(typesOf(CardSubtype.ZOMBIE)).containsExactlyInAnyOrder(CardType.CREATURE, CardType.KINDRED);
+        assertThat(typesOf(CardSubtype.FOREST)).containsExactly(CardType.LAND);
+        assertThat(typesOf(CardSubtype.EQUIPMENT)).containsExactly(CardType.ARTIFACT);
+        assertThat(typesOf(CardSubtype.SAGA)).containsExactly(CardType.ENCHANTMENT);
+        assertThat(typesOf(CardSubtype.JACE)).containsExactly(CardType.PLANESWALKER);
+        assertThat(typesOf(CardSubtype.ARCANE)).containsExactlyInAnyOrder(CardType.INSTANT, CardType.SORCERY);
+        assertThat(typesOf(CardSubtype.SIEGE)).containsExactly(CardType.BATTLE);
+    }
+
+    private static List<CardType> typesOf(CardSubtype subtype) {
+        return EnumSet.allOf(CardType.class).stream().filter(subtype::isSubtypeOf).toList();
+    }
 }

@@ -15,11 +15,9 @@ import java.util.List;
 public class Mirrormade extends Card {
 
     public Mirrormade() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentAnyOfPredicate(List.of(
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentAnyOfPredicate(List.of(
                         new PermanentIsArtifactPredicate(),
                         new PermanentIsEnchantmentPredicate()
-                )), "artifact or enchantment"
-        ));
+                )), "artifact or enchantment"));
     }
 }

@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "SUM", collectorNumber = "88")
 @CardRegistration(set = "ME1", collectorNumber = "54")
@@ -32,7 +30,7 @@ public class VesuvanDoppelganger extends Card {
                         .except(CopyExceptions.keepingColor()),
                 "Have this creature become a copy of the target creature?"))
                 .withTargetFilter(TargetFilters.creature());
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsCreaturePredicate(), "creature", Set.of(), List.of(becomeCopy), false));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature")
+                .except(CopyExceptions.keepingColor().alsoWithAbilities(becomeCopy)));
     }
 }

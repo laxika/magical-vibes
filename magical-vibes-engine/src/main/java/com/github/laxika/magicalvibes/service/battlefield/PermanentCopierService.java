@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
-import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -13,12 +12,13 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.SourceHasChosenMode;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
+import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.ChooseIndependentModesOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ResolvedCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.LicidEndEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -33,13 +33,9 @@ import java.util.UUID;
 @Component
 public class PermanentCopierService {
 
-    public void applyCloneCopy(Permanent clonePerm, Permanent targetPerm, Integer powerOverride, Integer toughnessOverride) {
-        applyCloneCopy(clonePerm, targetPerm, powerOverride, toughnessOverride, Set.of());
-    }
-
-    public void applyCloneCopy(Permanent clonePerm, Permanent targetPerm, Integer powerOverride,
-                                Integer toughnessOverride, Set<CardType> additionalTypesOverride) {
-        applyCloneCopy(clonePerm, copiableCard(targetPerm), powerOverride, toughnessOverride, additionalTypesOverride);
+    /** Has {@code copier} become a copy of {@code copied}, its {@linkplain #copiableCard copiable values}. */
+    public void applyCloneCopy(Permanent copier, Permanent copied) {
+        applyCloneCopy(copier, copiableCard(copied));
     }
 
     /** The copiable values of {@code permanent} (CR 707.2): its unflipped card as copy and as-enters effects
@@ -195,37 +191,36 @@ public class PermanentCopierService {
      * from last-known information (e.g. a creature that died — Cemetery Puca) without wrapping the
      * source card in a Permanent (which would freeze it).
      */
-    public void applyCloneCopy(Permanent clonePerm, Card target, Integer powerOverride,
-                                Integer toughnessOverride, Set<CardType> additionalTypesOverride) {
-        applyCloneCopy(clonePerm, target, powerOverride, toughnessOverride, additionalTypesOverride, List.of(), true);
+    public void applyCloneCopy(Permanent copier, Card copied) {
+        applyCloneCopy(copier, copied, CopyExceptions.NONE);
     }
 
-    public void applyCloneCopy(Permanent clonePerm, Card target, Integer powerOverride,
-                               Integer toughnessOverride, Set<CardType> additionalTypesOverride,
-                               List<ActivatedAbility> retainedAbilities) {
-        applyCloneCopy(clonePerm, target, powerOverride, toughnessOverride, additionalTypesOverride,
-                retainedAbilities, true);
-    }
-
-    public void applyCloneCopy(Permanent clonePerm, Card target, Integer powerOverride,
-                               Integer toughnessOverride, Set<CardType> additionalTypesOverride,
-                               List<ActivatedAbility> retainedAbilities, boolean copyColor) {
-        clonePerm.setFullTextCopyBaseCard(null);
-        clonePerm.setFullTextCopySourceCard(null);
-        Card currentCard = clonePerm.getCard();
-        Card copy = copyOf(currentCard, target, powerOverride, toughnessOverride, additionalTypesOverride,
-                retainedAbilities, copyColor);
+    /** Has {@code copier} become a copy of {@code copied}, "except ..." ({@link CopyExceptions}). */
+    public void applyCloneCopy(Permanent copier, Card copied, CopyExceptions exceptions) {
+        copier.setFullTextCopyBaseCard(null);
+        copier.setFullTextCopySourceCard(null);
+        Card own = copier.getCard();
+        Card copy = copyOf(own, copied);
         // CR 707.7: the abilities this copy gets are linked only to each other, never to a choice made before.
         copy.setCopyScopeId(copy.getId());
-        if (target.isFlipCard()) {
+        if (copied.isFlipCard()) {
             // The copiable values of a flip card include its alternative characteristics; the copy has them once it is
             // flipped, by its own ability or because it already was (CR 110.5c, 707.3).
-            Card flippedHalf = copyOf(currentCard, target.getBackFaceCard(), powerOverride, toughnessOverride,
-                    additionalTypesOverride, retainedAbilities, copyColor);
+            Card flippedHalf = copyOf(own, copied.getBackFaceCard());
             flippedHalf.setCopyScopeId(copy.getId());
             copy.setFlippedHalf(flippedHalf);
         }
-        clonePerm.setCard(copy);
+        copier.setCard(copy);
+        applyExceptions(copier, own, exceptions);
+    }
+
+    /**
+     * Applies {@code exceptions} to the copy {@code copier} just became, {@code own} being the card it was before.
+     */
+    public void applyExceptions(Permanent copier, Card own, CopyExceptions exceptions) {
+        for (Card half : halves(copier)) {
+            CopyExceptionApplier.apply(half, own, exceptions);
+        }
     }
 
     /**
@@ -237,59 +232,32 @@ public class PermanentCopierService {
         return card.isFlipCard() ? List.of(card, card.getBackFaceCard()) : List.of(card);
     }
 
-    private static Card copyOf(Card currentCard, Card target, Integer powerOverride, Integer toughnessOverride,
-                               Set<CardType> additionalTypesOverride, List<ActivatedAbility> retainedAbilities,
-                               boolean copyColor) {
+    private static Card copyOf(Card own, Card copied) {
         Card copy = new Card();
-        copy.setName(target.getName());
-        copy.setType(target.getType());
-        copy.setAdditionalTypes(target.getAdditionalTypes());
-        copy.copyRoomDoorsFrom(target);
-        copy.copyInsetFrameFrom(target);
-        copy.setManaCost(target.getManaCost());
-        copy.setColor(copyColor ? target.getColor() : currentCard.getColor());
-        copy.setColors(copyColor ? target.getColors() : currentCard.getColors());
-        copy.setSupertypes(target.getSupertypes());
-        copy.setSubtypes(target.getSubtypes());
-        copy.setCardText(target.getCardText());
-        copy.copyTargetingFrom(target);
-        copy.setPower(powerOverride != null ? powerOverride : target.getPower());
-        copy.setToughness(toughnessOverride != null ? toughnessOverride : target.getToughness());
-        copy.setLoyalty(target.getLoyalty());
-        copy.setToken(currentCard.isToken());
-        copy.setKeywords(target.getKeywords());
-        copy.copyMorphFrom(target);
-        copy.setSetCode(target.getSetCode());
-        copy.setCollectorNumber(target.getCollectorNumber());
-        boolean hasPTOverride = powerOverride != null || toughnessOverride != null;
-        copy.addCastingCostsAndSpellEffectsFrom(target,
-                effect -> !hasPTOverride || !effect.isPowerToughnessDefining());
-        // CR 707.9d: when a copy effect provides specific P/T values,
-        // characteristic-defining abilities that define P/T are not copied
-        copy.addStaticAbilitiesFrom(target, effect -> !hasPTOverride || !effect.isPowerToughnessDefining());
-        for (TriggeredAbility ability : target.getTriggeredAbilities()) {
-            if (!hasPTOverride || ability.effects().stream()
-                    .noneMatch(reg -> reg.effect().isPowerToughnessDefining())) {
-                copy.addTriggeredAbility(ability);
-            }
-        }
-        for (ActivatedAbility ability : target.getActivatedAbilities(Zone.BATTLEFIELD)) {
-            copy.addActivatedAbility(ability);
-        }
-        for (ActivatedAbility ability : retainedAbilities) {
-            copy.addActivatedAbility(ability);
-        }
-
-        if (additionalTypesOverride != null && !additionalTypesOverride.isEmpty()) {
-            Set<CardType> merged = EnumSet.noneOf(CardType.class);
-            merged.addAll(copy.getAdditionalTypes());
-            for (CardType overrideType : additionalTypesOverride) {
-                if (overrideType != copy.getType() && !merged.contains(overrideType)) {
-                    merged.add(overrideType);
-                }
-            }
-            copy.setAdditionalTypes(merged);
-        }
+        copy.setName(copied.getName());
+        copy.setType(copied.getType());
+        copy.setAdditionalTypes(copied.getAdditionalTypes());
+        copy.copyRoomDoorsFrom(copied);
+        copy.copyInsetFrameFrom(copied);
+        copy.setManaCost(copied.getManaCost());
+        copy.setColor(copied.getColor());
+        copy.setColors(copied.getColors());
+        copy.setSupertypes(copied.getSupertypes());
+        copy.setSubtypes(copied.getSubtypes());
+        copy.setCardText(copied.getCardText());
+        copy.copyTargetingFrom(copied);
+        copy.setPower(copied.getPower());
+        copy.setToughness(copied.getToughness());
+        copy.setLoyalty(copied.getLoyalty());
+        copy.setToken(own.isToken());
+        copy.setKeywords(copied.getKeywords());
+        copy.copyMorphFrom(copied);
+        copy.setSetCode(copied.getSetCode());
+        copy.setCollectorNumber(copied.getCollectorNumber());
+        copy.addCastingCostsAndSpellEffectsFrom(copied, effect -> true);
+        copy.addStaticAbilitiesFrom(copied, effect -> true);
+        copied.getTriggeredAbilities().forEach(copy::addTriggeredAbility);
+        copied.getActivatedAbilities(Zone.BATTLEFIELD).forEach(copy::addActivatedAbility);
         return copy;
     }
 
@@ -297,29 +265,6 @@ public class PermanentCopierService {
     public static boolean definesOwnCreatureTypes(CardEffect effect) {
         return effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect grant
                 && grant.subject() instanceof PermanentSubject.Source && grant.filter() == null;
-    }
-
-    /**
-     * Takes from {@code copy} the abilities that define its creature types, changeling and "this is every creature
-     * type": a copy effect that gives the copy its creature types doesn't copy them (CR 707.9d).
-     */
-    public static void removeCreatureTypeDefiningAbilities(Card copy) {
-        copy.removeKeyword(Keyword.CHANGELING);
-        copy.removeEffectsIf(PermanentCopierService::definesOwnCreatureTypes);
-    }
-
-    public void applyCardTypesOverride(Permanent permanent, Set<CardType> cardTypesOverride) {
-        if (cardTypesOverride == null || cardTypesOverride.isEmpty()) {
-            return;
-        }
-
-        EnumSet<CardType> exactTypes = EnumSet.copyOf(cardTypesOverride);
-        CardType primaryType = exactTypes.iterator().next();
-        exactTypes.remove(primaryType);
-        for (Card half : halves(permanent)) {
-            half.setType(primaryType);
-            half.setAdditionalTypes(exactTypes);
-        }
     }
 
     /**

@@ -17,8 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 public class MasterworkOfIngenuity extends Card {
 
     public MasterworkOfIngenuity() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT), "Equipment"
-        ));
+        addStaticEffect(
+                CopyPermanentOnEnterEffect.of(new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT), "Equipment"));
     }
 }

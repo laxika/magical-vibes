@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
-import java.util.Set;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,7 +57,7 @@ public class BecomeCopyOfDyingCreatureEffectHandler implements NormalEffectHandl
         }
 
         GameText originalName = GameText.of(FaceDownVisibility.ref(gameData, source));
-        permanentCopierService.applyCloneCopy(source, dyingCard, null, null, Set.of());
+        permanentCopierService.applyCloneCopy(source, dyingCard);
 
         // "except it has this ability" — re-grant the source's own death-copy trigger onto the copy.
         Card copiedCard = source.getCard();

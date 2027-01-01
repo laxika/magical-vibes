@@ -148,7 +148,7 @@ public class TurnFaceUpCopyService {
             }
             TurnFaceUpCopyEffect effect = findCopyEffect(source.getCard());
             if (target != null && effect != null && gameQueryService.isCreature(gameData, target)) {
-                permanentCopierService.applyCloneCopy(source, target, null, null);
+                permanentCopierService.applyCloneCopy(source, target);
                 addSourceCopyException(source, effect);
                 // The copied creature's "as this is turned face up" replacement applies to the
                 // permanent still being turned face up (Hooded Hydra copied by Vesuvan Shapeshifter).

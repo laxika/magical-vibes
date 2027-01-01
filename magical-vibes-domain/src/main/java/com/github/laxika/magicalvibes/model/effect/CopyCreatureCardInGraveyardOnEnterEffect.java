@@ -33,13 +33,10 @@ public record CopyCreatureCardInGraveyardOnEnterEffect(
     public CopyCreatureCardInGraveyardOnEnterEffect {
         Objects.requireNonNull(candidates, "candidates");
         Objects.requireNonNull(exceptions, "exceptions");
-        exceptions.requireNoneForTokensOnly();
+        exceptions.requireFixedPowerToughness();
         if (!(candidates instanceof CardSubject.InGraveyards || candidates instanceof CardSubject.InExile)) {
             throw new IllegalArgumentException("A copy as it enters chooses among graveyard or exiled cards: "
                     + candidates);
-        }
-        if (!exceptions.cardTypes().isEmpty()) {
-            throw new IllegalArgumentException("A copy as it enters replaces no card types");
         }
         if (!(candidates instanceof CardSubject.InGraveyards)
                 && (exileCopiedGraveyardCardAfterEntry || exileTwoAndAddOtherPowerCounters)) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.k.KozileksSentinel;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -246,5 +247,29 @@ class VesuvanDoppelgangerTest extends BaseCardTest {
                 .filter(permanent -> permanent.getOriginalCard().getName().equals("Vesuvan Doppelganger"))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    @CardUsed({KozileksSentinel.class})
+    @DisplayName("Stays blue as a copy of a creature with devoid, which it doesn't copy, on entry and during upkeep")
+    void staysBlueAsACopyOfADevoidCreature() {
+        Permanent sentinel = harness.addToBattlefieldAndReturn(player2, new KozileksSentinel());
+        harness.castFromHand(player1, new VesuvanDoppelganger(), "{3}{U}{U}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, sentinel.getId());
+
+        Permanent doppelganger = findDoppelganger();
+        assertThat(doppelganger.getCard().getName()).isEqualTo("Kozilek's Sentinel");
+        assertThat(gqs.getEffectiveColors(gd, doppelganger)).containsExactly(CardColor.BLUE);
+
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, sentinel.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gqs.getEffectiveColors(gd, doppelganger)).containsExactly(CardColor.BLUE);
+        assertThat(gqs.getEffectiveColors(gd, sentinel)).isEmpty();
     }
 }

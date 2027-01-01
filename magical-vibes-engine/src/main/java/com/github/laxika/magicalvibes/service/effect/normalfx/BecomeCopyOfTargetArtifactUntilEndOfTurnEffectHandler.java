@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetArtifactUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -20,7 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /** Resolves Mizzium Transreliquat's temporary artifact copy abilities. */
@@ -66,8 +66,8 @@ public class BecomeCopyOfTargetArtifactUntilEndOfTurnEffectHandler implements No
         Card preCopyCard = PermanentCopierService.preCopyCard(gameData, source);
         GameText originalName = GameText.of(FaceDownVisibility.ref(gameData, source));
         GameText targetName = GameText.of(FaceDownVisibility.ref(gameData, target));
-        permanentCopierService.applyCloneCopy(source, permanentCopierService.copiableCard(target), null, null, Set.of(),
-                retainedAbilities);
+        permanentCopierService.applyCloneCopy(source, permanentCopierService.copiableCard(target),
+                CopyExceptions.withAbilities(retainedAbilities.toArray(ActivatedAbility[]::new)));
         // The second ability's copy doesn't wear off (CR 611.2a); it is newer than the first ability's copies this
         // turn, so as those end it stays a copy of what it targeted (CR 613.7).
         PermanentCopierService.beginCopy(gameData, entry.getCard().getName(), sourceId, entry.getControllerId(),

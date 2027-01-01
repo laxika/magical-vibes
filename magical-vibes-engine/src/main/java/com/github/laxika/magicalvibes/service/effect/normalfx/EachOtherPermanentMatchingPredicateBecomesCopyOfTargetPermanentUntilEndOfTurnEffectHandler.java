@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -21,9 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
@@ -92,15 +90,8 @@ public class EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUnti
         GameText targetName = GameText.of(FaceDownVisibility.ref(gameData, targetCard));
         for (Permanent permanent : permanentsToCopy) {
             Card preCopyCard = PermanentCopierService.preCopyCard(gameData, permanent);
-            permanentCopierService.applyCloneCopy(permanent, targetCard, null, null, Set.of());
-            if (copyEffect.removeLegendary()) {
-                for (Card copy : PermanentCopierService.halves(permanent)) {
-                    var supertypes = EnumSet.noneOf(CardSupertype.class);
-                    supertypes.addAll(copy.getSupertypes());
-                    supertypes.remove(CardSupertype.LEGENDARY);
-                    copy.setSupertypes(supertypes);
-                }
-            }
+            permanentCopierService.applyCloneCopy(permanent, targetCard,
+                    copyEffect.removeLegendary() ? CopyExceptions.notLegendary() : CopyExceptions.NONE);
             PermanentCopierService.beginCopy(gameData, entry.getCard().getName(), permanent.getId(), entry.getControllerId(),
                     permanent, preCopyCard, copyEffect.duration());
         }

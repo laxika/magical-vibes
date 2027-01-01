@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 public class SculptingSteel extends Card {
 
     public SculptingSteel() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsArtifactPredicate(), "artifact"
-        ));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsArtifactPredicate(), "artifact"));
     }
 }

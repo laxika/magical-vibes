@@ -5,20 +5,19 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BRC", collectorNumber = "16")
 @CardRegistration(set = "BRC", collectorNumber = "63")
 public class MachineGodsEffigy extends Card {
 
     public MachineGodsEffigy() {
-        addStaticEffect(CopyPermanentOnEnterEffect.withCardTypesOverride(
-                new PermanentIsCreaturePredicate(), "creature", Set.of(CardType.ARTIFACT), Set.of(),
-                List.of(ManaAbilities.tapFor(ManaColor.BLUE))));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature")
+                .except(CopyExceptions.onlyA(CardType.ARTIFACT)
+                        .alsoWithAbilities(ManaAbilities.tapFor(ManaColor.BLUE))));
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLUE));
     }
 }

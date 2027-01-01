@@ -25,8 +25,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 public class Clone extends Card {
 
     public Clone() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsCreaturePredicate(), "creature"
-        ));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature"));
     }
 }

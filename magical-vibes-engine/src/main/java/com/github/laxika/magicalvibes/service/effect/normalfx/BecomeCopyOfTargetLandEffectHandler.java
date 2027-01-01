@@ -56,7 +56,7 @@ public class BecomeCopyOfTargetLandEffectHandler implements NormalEffectHandlerB
         }
 
         String originalName = FaceDownVisibility.ref(gameData, source).renderPublic();
-        permanentCopierService.applyCloneCopy(source, target, null, null);
+        permanentCopierService.applyCloneCopy(source, target);
 
         Card copiedCard = source.getCard();
         // "Except it has this ability" is part of the copiable values beside the copied abilities (CR 707.9a): a land

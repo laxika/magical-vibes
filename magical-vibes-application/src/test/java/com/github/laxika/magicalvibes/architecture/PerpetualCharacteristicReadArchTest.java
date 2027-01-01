@@ -63,10 +63,8 @@ class PerpetualCharacteristicReadArchTest {
             "CounterSupport#findCounterTarget", // a log line
             "VisualCueService#of", // a UI colour cue with no game at hand
             "CombatSimulator#buildCreatureInfo", // an unread simulation field
-            "CloneService#applyAdditionalColors", // builds a copy (CR 707.2)
-            "CloneService#applyAdditionalCopyCharacteristics", // builds a copy (CR 707.2)
-            "CloneService#applyAdditionalSupertypes", // builds a copy (CR 707.2)
-            "CloneService#applyRemovedSupertypes", // builds a copy (CR 707.2)
+            "CopyExceptionApplier#applyColors", // builds a copy (CR 707.2)
+            "CopyExceptionApplier#applySupertypes", // builds a copy (CR 707.2)
             "PermanentCopierService#copyOf", // builds a copy (CR 707.2)
             "CopySupport#createCopyCard", // builds a copy (CR 707.2)
             "CopySpellEffectHandler#createCopy", // builds a copy (CR 707.2)
@@ -74,9 +72,6 @@ class PerpetualCharacteristicReadArchTest {
             "ExileNormalCostCopySupport#beginXValueChoice", // reads a copy's cost
             "TokenCopySupport#buildTokenCopyCard", // builds a copy (CR 707.2)
             "TokenCopySupport#setCopiedColors", // builds a copy (CR 707.2)
-            "LudevicCopySupport#applyExceptions", // builds a copy (CR 707.2)
-            "BecomeCopyOfSubjectEffectHandler#applyExceptions", // builds a copy (CR 707.2)
-            "EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffectHandler#resolve", // builds a copy (CR 707.2)
             "ExileTargetCreatureCardThenConjureSkeletonDuplicateEffectHandler#resolve", // builds a duplicate
             "TokenCreationReplacementSupport#copyKind", // a token definition
             "ApplejackFamilyGatheringEffectHandler#toyToken", // a token definition from a card outside the game

@@ -72,6 +72,7 @@ public record CreateTokenCopyOfTargetPermanentEffect(
     public CreateTokenCopyOfTargetPermanentEffect {
         Objects.requireNonNull(amount, "amount");
         Objects.requireNonNull(exceptions, "exceptions");
+        exceptions.requireNothingKept();
         Objects.requireNonNull(instructions, "instructions");
         if (tokenController instanceof PlayerSubject.You) {
             tokenController = null;

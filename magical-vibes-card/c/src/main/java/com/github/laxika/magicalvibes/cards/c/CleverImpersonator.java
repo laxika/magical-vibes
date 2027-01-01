@@ -15,8 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 public class CleverImpersonator extends Card {
 
     public CleverImpersonator() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentNotPredicate(new PermanentIsLandPredicate()), "nonland permanent"
-        ));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(
+                new PermanentNotPredicate(new PermanentIsLandPredicate()), "nonland permanent"));
     }
 }

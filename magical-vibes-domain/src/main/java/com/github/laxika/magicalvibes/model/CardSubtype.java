@@ -675,6 +675,20 @@ public enum CardSubtype {
         return !NON_CREATURE_TYPES.contains(this);
     }
 
+    /** Whether this is a subtype of {@code type}, so an object without that type can't have it (CR 205.3d). */
+    public boolean isSubtypeOf(CardType type) {
+        return switch (type) {
+            case ARTIFACT -> ARTIFACT_TYPES.contains(this);
+            case BATTLE -> this == SIEGE;
+            case CREATURE, KINDRED -> isCreatureType();
+            case ENCHANTMENT -> ENCHANTMENT_TYPES.contains(this);
+            case INSTANT, SORCERY -> SPELL_TYPES.contains(this);
+            case LAND -> LAND_TYPES.contains(this);
+            case PLANESWALKER -> PLANESWALKER_TYPES.contains(this);
+            default -> false;
+        };
+    }
+
     @Getter
     private final String displayName;
 }

@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class BodyDouble extends Card {
 
     public BodyDouble() {
-        addStaticEffect(CopyPermanentOnEnterEffect.fromAnyGraveyard(
-                        new CardTypePredicate(CardType.CREATURE), "creature card"));
+        addStaticEffect(CopyPermanentOnEnterEffect.ofGraveyardCard(
+                new CardTypePredicate(CardType.CREATURE), "creature card"));
     }
 }

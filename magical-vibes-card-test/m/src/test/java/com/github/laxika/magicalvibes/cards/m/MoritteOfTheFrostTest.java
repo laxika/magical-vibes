@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.g.GideonBlackblade;
 import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.a.ArcticTreeline;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -152,5 +153,21 @@ class MoritteOfTheFrostTest extends BaseCardTest {
                 .filter(permanent -> permanent.getOriginalCard().getName().equals("Moritte of the Frost"))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    @CardUsed({GideonBlackblade.class})
+    @DisplayName("Copying a planeswalker that is a creature on its controller's turn, it enters with the counters and changeling")
+    void copyOfGideonBlackbladeIsACreatureAsItEnters() {
+        Permanent gideon = harness.enterBattlefieldAndReturn(player1, new GideonBlackblade());
+        castMoritte();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, gideon.getId());
+
+        Permanent copy = morittePermanent();
+        assertThat(gqs.isCreature(gd, copy)).isTrue();
+        assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(copy.getCard().getKeywords()).contains(Keyword.CHANGELING);
     }
 }

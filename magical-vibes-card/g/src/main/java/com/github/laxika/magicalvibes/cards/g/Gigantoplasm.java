@@ -4,13 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C15", collectorNumber = "11")
 public class Gigantoplasm extends Card {
@@ -24,8 +24,7 @@ public class Gigantoplasm extends Card {
                 "{X}: This creature has base power and toughness X/X.")
                 .withXValue();
 
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsCreaturePredicate(), "creature", null, null, Set.of(),
-                List.of(basePowerAndToughnessAbility)));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature")
+                .except(CopyExceptions.withAbilities(basePowerAndToughnessAbility)));
     }
 }

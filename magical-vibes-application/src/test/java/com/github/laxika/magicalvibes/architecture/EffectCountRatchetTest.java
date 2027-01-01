@@ -1,15 +1,13 @@
 package com.github.laxika.magicalvibes.architecture;
 
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,14 +17,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 3b0d60d42d4:effect-cleanup-refactor.md}): the number of effect records in {@code model/effect/} and of effect handler
  * classes in {@code service/effect/{normalfx,mayfx,staticfx}} may only go down. A new card is built from the existing
  * verbs, subjects and wrappers ({@code agent-docs/EFFECTS_INDEX.md}, "Verbs and their subjects"); a change that deletes
- * classes lowers the baselines here to the new counts. {@code scripts/effect-inventory.py} prints the same two numbers on its last summary line.
+ * classes lowers the baselines here to the new counts. {@code scripts/effect-inventory.py} prints the same two numbers on
+ * its last summary line.
  *
- * <p>A record is a file whose top-level declaration is {@code public record <FileName>}; a handler class is a file whose
- * name ends in {@code Handler.java}.
+ * <p>An effect record is a top-level record of {@code model/effect/} that implements {@link CardEffect}, directly or
+ * through another interface. A record that only groups components of effects ({@code CopyExceptions}) is none. A handler
+ * class is a file whose name ends in {@code Handler.java}.
  */
 class EffectCountRatchetTest {
 
-    private static final int RECORD_BASELINE = 1810;
+    private static final int RECORD_BASELINE = 1798;
     private static final int HANDLER_BASELINE = 1221;
 
     private static final String EFFECT_PKG =
@@ -35,16 +35,13 @@ class EffectCountRatchetTest {
             "magical-vibes-engine/src/main/java/com/github/laxika/magicalvibes/service/effect";
     private static final List<String> HANDLER_DIRS = List.of("normalfx", "mayfx", "staticfx");
 
-    private static final Pattern RECORD_DECLARATION = Pattern.compile(
-            "(?m)^public\\s+(?:(?:sealed|non-sealed|abstract|final|static)\\s+)*record\\s+(\\w+)");
-
     @Test
     @DisplayName("The number of effect records does not grow above its baseline")
     void effectRecordCountDoesNotGrow() throws IOException {
         long records;
         try (Stream<Path> files = Files.list(locateRepoRoot().resolve(EFFECT_PKG))) {
             records = files.filter(path -> fileNameOf(path).endsWith(".java"))
-                    .filter(EffectCountRatchetTest::declaresRecordNamedAfterFile)
+                    .filter(EffectCountRatchetTest::declaresEffectRecord)
                     .count();
         }
 
@@ -77,10 +74,15 @@ class EffectCountRatchetTest {
                 .isLessThanOrEqualTo(HANDLER_BASELINE);
     }
 
-    private static boolean declaresRecordNamedAfterFile(Path path) {
-        String name = fileNameOf(path);
-        var matcher = RECORD_DECLARATION.matcher(readText(path));
-        return matcher.find() && matcher.group(1).equals(name.substring(0, name.length() - ".java".length()));
+    private static boolean declaresEffectRecord(Path path) {
+        String file = fileNameOf(path);
+        String name = CardEffect.class.getPackageName() + "." + file.substring(0, file.length() - ".java".length());
+        try {
+            Class<?> type = Class.forName(name, false, CardEffect.class.getClassLoader());
+            return type.isRecord() && CardEffect.class.isAssignableFrom(type);
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException(path + " declares no type of its name", e);
+        }
     }
 
     /** Walk up from the test working directory until a Gradle settings file is found. */
@@ -98,13 +100,5 @@ class EffectCountRatchetTest {
     private static String fileNameOf(Path path) {
         Path name = path.getFileName();
         return name == null ? "" : name.toString();
-    }
-
-    private static String readText(Path path) {
-        try {
-            return Files.readString(path, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

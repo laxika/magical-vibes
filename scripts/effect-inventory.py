@@ -150,7 +150,12 @@ class Effect:
         self.kind = kind
         self.path = path
         self.components = record_components(text, name) if kind == "record" else []
-        self.is_effect = kind == "record" or (kind == "class" and re.search(r"\bimplements\b", text) is not None)
+        # The types it extends or implements, which stand after a record's components.
+        header = re.search(r"\b(?:record|class|interface|enum)\s+" + re.escape(name) + r"\b([^{]*)", text)
+        supertypes = re.search(r"\b(?:implements|extends)\b(.*)",
+                               header.group(1).rpartition(")")[2].partition(" permits ")[0] if header else "", re.S)
+        self.supertypes = set(IDENTIFIER.findall(supertypes.group(1))) if supertypes else set()
+        self.is_effect = False
         self.cards = []
         self.main = collections.Counter()
         self.main_files = []
@@ -174,6 +179,8 @@ class Inventory:
             m = DECLARATION.search(text)
             if m and m.group(2) == path.stem:
                 self.effects[path.stem] = Effect(path.stem, m.group(1), path, text)
+        for effect in self.effects.values():
+            effect.is_effect = effect.kind in ("record", "class") and self.implements_card_effect(effect)
         names = set(self.effects)
 
         self.handler_files = []
@@ -232,8 +239,13 @@ class Inventory:
                         effect.main[area] += 1
                         effect.main_files.append(posix)
 
+    def implements_card_effect(self, effect):
+        """Whether it implements CardEffect, directly or through another type of model/effect/."""
+        return any(name == "CardEffect" or name in self.effects and name != effect.name
+                   and self.implements_card_effect(self.effects[name]) for name in effect.supertypes)
+
     def records(self):
-        return [e for e in self.effects.values() if e.kind == "record"]
+        return [e for e in self.effects.values() if e.kind == "record" and e.is_effect]
 
     def effect_types(self):
         return [e for e in self.effects.values() if e.is_effect]
@@ -305,8 +317,8 @@ def summary(inv):
         ("Application tests named *EffectHandlerTest",
          str(sum(1 for p in handler_tests if p.name.endswith("EffectHandlerTest.java")))),
         ("Card classes", str(inv.card_files)),
-        ("EffectCountRatchetTest: records / handler classes (normalfx, mayfx, staticfx)",
-         f"{kinds['record']} / {len(inv.handler_files)}"),
+        ("EffectCountRatchetTest: effect records / handler classes (normalfx, mayfx, staticfx)",
+         f"{len(records)} / {len(inv.handler_files)}"),
     ]
     width = max(len(r[0]) for r in rows)
     for what, count in rows:

@@ -5,11 +5,10 @@ import com.github.laxika.magicalvibes.cards.g.GhastlyMimicry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.DisturbCast;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "VOW", collectorNumber = "68")
 @CardRegistration(set = "DBL", collectorNumber = "335")
@@ -18,8 +17,8 @@ public class MirrorhallMimic extends Card {
     public MirrorhallMimic() {
         setBackFaceCard(new GhastlyMimicry());
 
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsCreaturePredicate(), "creature", Set.of(CardSubtype.SPIRIT), List.of()));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature")
+                .except(CopyExceptions.withSubtypes(CardSubtype.SPIRIT)));
         addCastingOption(new DisturbCast("{3}{U}{U}"));
     }
 

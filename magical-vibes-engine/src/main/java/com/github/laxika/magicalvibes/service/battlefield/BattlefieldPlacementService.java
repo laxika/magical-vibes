@@ -1445,7 +1445,7 @@ public class BattlefieldPlacementService {
         EnterAsCopyCandidate applied = candidates.stream()
                 .filter(candidate -> candidate.source().getId().equals(entering.getChosenEnterAsCopySourceId()))
                 .findFirst().orElse(candidates.getFirst());
-        permanentCopierService.applyCloneCopy(entering, applied.copied(), null, null);
+        permanentCopierService.applyCloneCopy(entering, applied.copied());
         // Reset any counters that were pre-set by the original card's "enters with"
         // replacement effects — the creature now enters as Essence, which has no such
         // effects, so those counters should not apply.

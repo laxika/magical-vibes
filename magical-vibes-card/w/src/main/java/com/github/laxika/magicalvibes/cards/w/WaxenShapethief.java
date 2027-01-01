@@ -15,15 +15,13 @@ import java.util.List;
 public class WaxenShapethief extends Card {
 
     public WaxenShapethief() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentAllOfPredicate(List.of(
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentAllOfPredicate(List.of(
                         new PermanentAnyOfPredicate(List.of(
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentIsCreaturePredicate()
                         )),
                         new PermanentControlledBySourceControllerPredicate()
-                )), "artifact or creature you control"
-        ));
+                )), "artifact or creature you control"));
         addCycling("{2}");
     }
 }

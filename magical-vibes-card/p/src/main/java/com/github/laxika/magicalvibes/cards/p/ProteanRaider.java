@@ -14,6 +14,6 @@ public class ProteanRaider extends Card {
         // Raid — If you attacked this turn, you may have this creature enter as a copy of any
         // creature on the battlefield.
         addStaticEffect(new ConditionalReplacementEffect(new Raid(),
-                new CopyPermanentOnEnterEffect(new PermanentIsCreaturePredicate(), "creature")));
+                CopyPermanentOnEnterEffect.of(new PermanentIsCreaturePredicate(), "creature")));
     }
 }

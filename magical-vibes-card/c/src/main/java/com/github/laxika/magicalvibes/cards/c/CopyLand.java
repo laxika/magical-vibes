@@ -3,18 +3,17 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
-import java.util.Set;
 
 @CardRegistration(set = "M3C", collectorNumber = "47")
 @CardRegistration(set = "M3C", collectorNumber = "99")
 public class CopyLand extends Card {
 
     public CopyLand() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentIsLandPredicate(), "land", Set.of(CardType.ENCHANTMENT), false
-        ));
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentIsLandPredicate(), "land")
+                .except(CopyExceptions.stillA(CardType.ENCHANTMENT)));
     }
 }

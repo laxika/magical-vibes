@@ -1017,7 +1017,7 @@ class BattlefieldPlacementServiceTest {
             putPermanentOntoBattlefield(lookaheadService,
                     lookaheadGameData, playerId, entering, Set.of(), List.of(essence));
 
-            verify(permanentCopierService, never()).applyCloneCopy(any(), any(), any(), any());
+            verify(permanentCopierService, never()).applyCloneCopy(any(), any(Card.class));
         }
 
         @Test

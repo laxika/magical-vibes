@@ -13,11 +13,9 @@ import java.util.List;
 public class MirrorImage extends Card {
 
     public MirrorImage() {
-        addStaticEffect(new CopyPermanentOnEnterEffect(
-                new PermanentAllOfPredicate(List.of(
+        addStaticEffect(CopyPermanentOnEnterEffect.of(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentControlledBySourceControllerPredicate()
-                )), "creature you control"
-        ));
+                )), "creature you control"));
     }
 }

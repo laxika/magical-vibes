@@ -1,16 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TargetGroup;
@@ -21,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
@@ -38,10 +31,7 @@ import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -117,16 +107,13 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
                 .limit(1)
                 .toList();
         GameText originalName = GameText.of(FaceDownVisibility.ref(gameData, copier));
-        CopyExceptions exceptions = become.exceptions();
-        permanentCopierService.applyCloneCopy(copier, copied, exceptions.fixedPower(), exceptions.fixedToughness(),
-                exceptions.addedCardTypes(), keptActivated, !exceptions.keepsColor());
-        permanentCopierService.applyCardTypesOverride(copier, exceptions.cardTypes());
+        permanentCopierService.applyCloneCopy(copier, copied, become.exceptions());
         for (Card copy : PermanentCopierService.halves(copier)) {
+            keptActivated.forEach(copy::addActivatedAbility);
             for (TriggeredAbility kept : keptTriggered) {
                 copy.addTriggeredAbility(kept);
                 kept.effects().forEach(registration -> keepTargetGroup(keptOn, copy, registration.effect()));
             }
-            applyExceptions(copy, exceptions);
         }
         // The copy's activated abilities are new instances: "activate only once each turn" counts again (Lazav, the
         // Multifarious's ruling).
@@ -145,71 +132,6 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         }
         gameLogService.append(gameData, GameLog.builder().text(originalName)
                 .text(" becomes a copy of " + copiedName + durationText(duration) + ".").build());
-    }
-
-    /**
-     * The exceptions beside the copied values, part of the copy's copiable values (CR 707.9a, 707.9b): a set name, card
-     * types and creature types replace the copied ones (CR 205.1a); supertypes, keywords, subtypes, colors and
-     * abilities are added, and removed supertypes taken away ("except it isn't legendary"). A kept color is the
-     * copier's own, not copied (CR 707.9c).
-     */
-    private static void applyExceptions(Card copy, CopyExceptions exceptions) {
-        if (exceptions.name() != null) {
-            copy.setName(exceptions.name());
-        }
-        if (!exceptions.cardTypes().isEmpty()) {
-            copy.setSubtypes(exceptions.creatureTypes());
-            if (!exceptions.creatureTypes().isEmpty()) {
-                PermanentCopierService.removeCreatureTypeDefiningAbilities(copy);
-            }
-        }
-        if (!exceptions.addedSupertypes().isEmpty()) {
-            Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
-            supertypes.addAll(copy.getSupertypes());
-            supertypes.addAll(exceptions.addedSupertypes());
-            copy.setSupertypes(supertypes);
-        }
-        if (!exceptions.removedSupertypes().isEmpty()) {
-            Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
-            supertypes.addAll(copy.getSupertypes());
-            supertypes.removeAll(exceptions.removedSupertypes());
-            copy.setSupertypes(supertypes);
-        }
-        if (!exceptions.addedKeywords().isEmpty()) {
-            Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
-            keywords.addAll(copy.getKeywords());
-            keywords.addAll(exceptions.addedKeywords());
-            copy.setKeywords(keywords);
-        }
-        if (!exceptions.addedSubtypes().isEmpty()) {
-            // A creature type only on a creature or kindred copy (CR 205.3d).
-            boolean creatureTypesAllowed = copy.hasType(CardType.CREATURE) || copy.hasType(CardType.KINDRED);
-            List<CardSubtype> subtypes = new ArrayList<>(copy.getSubtypes());
-            for (CardSubtype subtype : exceptions.addedSubtypes()) {
-                if ((creatureTypesAllowed || !subtype.isCreatureType())
-                        && !subtypes.contains(subtype)) {
-                    subtypes.add(subtype);
-                }
-            }
-            copy.setSubtypes(subtypes);
-        }
-        if (!exceptions.addedColors().isEmpty()) {
-            Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
-            colors.addAll(copy.getColors());
-            if (copy.getColor() != null) {
-                colors.add(copy.getColor());
-            }
-            colors.addAll(exceptions.addedColors());
-            copy.setColors(List.copyOf(colors));
-            copy.setColor(colors.size() == 1 ? colors.iterator().next() : null);
-        }
-        for (Ability ability : exceptions.addedAbilities()) {
-            if (ability instanceof ActivatedAbility activated) {
-                copy.addActivatedAbility(activated);
-            } else {
-                copy.addAbility(ability);
-            }
-        }
     }
 
     /**
