@@ -61,7 +61,8 @@ class VenserTheSojournerTest extends BaseCardTest {
         assertThat(DelayedPermanentMoves.waitingExileReturns(gd)).hasSize(1);
 
         // Resolve the delayed return at the next end step.
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Gold Myr");
         assertThat(DelayedPermanentMoves.waitingExileReturns(gd)).isEmpty();
@@ -232,7 +233,8 @@ class VenserTheSojournerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Venser, the Sojourner");
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Venser, the Sojourner");
         assertThat(returned.getId()).isNotEqualTo(venser.getId());
@@ -248,7 +250,8 @@ class VenserTheSojournerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, myr.getId());
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Gold Myr");
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Gold Myr");
         harness.assertNotOnBattlefield(player2, "Gold Myr");
@@ -313,10 +316,5 @@ class VenserTheSojournerTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

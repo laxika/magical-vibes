@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +30,7 @@ class BloodchiefAscensionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
@@ -172,7 +170,7 @@ class BloodchiefAscensionTest extends BaseCardTest {
     void noLifeLostDoesNotTriggerAtEndStep() {
         Permanent ascension = addAscension();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -186,7 +184,7 @@ class BloodchiefAscensionTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         Permanent ascension = addAscension();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
@@ -220,7 +218,7 @@ class BloodchiefAscensionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, false);
@@ -229,14 +227,5 @@ class BloodchiefAscensionTest extends BaseCardTest {
 
     private Permanent addAscension() {
         return harness.addToBattlefieldAndReturn(player1, new BloodchiefAscension());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        if (!gd.interaction.isAwaitingInput() && !gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
     }
 }

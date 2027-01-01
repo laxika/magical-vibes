@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.m.MentorOfTheMeek;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -54,14 +53,6 @@ class FractalTenderTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Fractal")).isEmpty();
     }
 
-    private void advanceToEndStepAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Fractal enters as a 0/0 before receiving counters and triggers Mentor of the Meek")
     void fractalTriggersMentorBeforeCountersArePutOnIt() {
@@ -74,7 +65,8 @@ class FractalTenderTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.passBothPriorities();
 
-        advanceToEndStepAndResolve(player1);
+        advanceToEndStep(player1);
+        harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Fractal")).hasSize(1);
         assertThat(gd.stack).hasSize(1);

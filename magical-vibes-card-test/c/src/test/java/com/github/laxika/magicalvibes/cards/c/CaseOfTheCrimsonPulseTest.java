@@ -61,7 +61,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
         Permanent pulse = harness.addToBattlefieldAndReturn(player1, new CaseOfTheCrimsonPulse());
         harness.setHand(player1, List.of());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(pulse.isSolved()).isTrue();
     }
@@ -71,7 +71,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
     void solvedUpkeepDiscardsAndDrawsTwo() {
         Permanent pulse = harness.addToBattlefieldAndReturn(player1, new CaseOfTheCrimsonPulse());
         harness.setHand(player1, List.of());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         assertThat(pulse.isSolved()).isTrue();
 
         GoblinMaskmaker discarded = new GoblinMaskmaker();
@@ -145,7 +145,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
     void solvedUpkeepDrawsWithEmptyHand() {
         harness.addToBattlefield(player1, new CaseOfTheCrimsonPulse());
         harness.setHand(player1, List.of());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         Island firstDraw = new Island();
         Mountain secondDraw = new Mountain();
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
@@ -161,7 +161,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
     void solvedUpkeepDiscardsEveryCardInHand() {
         harness.addToBattlefield(player1, new CaseOfTheCrimsonPulse());
         harness.setHand(player1, List.of());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         Island heldLand = new Island();
         GoblinMaskmaker heldCreature = new GoblinMaskmaker();
         Mountain firstDraw = new Mountain();
@@ -181,7 +181,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
     void solvedCaseDoesNotTriggerDuringOpponentsUpkeep() {
         harness.addToBattlefield(player1, new CaseOfTheCrimsonPulse());
         harness.setHand(player1, List.of());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         Island held = new Island();
         harness.setHand(player1, List.of(held));
         gd.turnNumber = 2;
@@ -198,7 +198,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
     void solvedUpkeepResolvesAfterCaseLeavesBattlefield() {
         Permanent pulse = harness.addToBattlefieldAndReturn(player1, new CaseOfTheCrimsonPulse());
         harness.setHand(player1, List.of());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         Island held = new Island();
         Island firstDraw = new Island();
         Mountain secondDraw = new Mountain();
@@ -224,13 +224,6 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
     private void addCastMana() {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private void advanceToUpkeep() {

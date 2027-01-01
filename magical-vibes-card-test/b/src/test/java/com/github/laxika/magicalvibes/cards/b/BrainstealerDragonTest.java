@@ -31,7 +31,7 @@ class BrainstealerDragonTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(topCard, new GrizzlyBears()));
         harness.addToBattlefield(player1, new BrainstealerDragon());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         ExiledCardEntry exiled = gd.findExiledCard(topCard.getId());
         assertThat(exiled).isNotNull();
@@ -49,7 +49,7 @@ class BrainstealerDragonTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(topCard, new GrizzlyBears()));
         harness.addToBattlefield(player1, new BrainstealerDragon());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -69,7 +69,7 @@ class BrainstealerDragonTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         harness.addToBattlefield(player1, new BrainstealerDragon());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         harness.assertLife(player2, 20);
@@ -99,7 +99,7 @@ class BrainstealerDragonTest extends BaseCardTest {
         land.setOwnerId(player2.getId());
         harness.setLibrary(player2, List.of(land));
         harness.addToBattlefield(player1, new BrainstealerDragon());
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -158,7 +158,7 @@ class BrainstealerDragonTest extends BaseCardTest {
         creature.setOwnerId(player2.getId());
         harness.setLibrary(player2, List.of(creature));
         Permanent dragon = harness.addToBattlefieldAndReturn(player1, new BrainstealerDragon());
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dragon));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -179,7 +179,7 @@ class BrainstealerDragonTest extends BaseCardTest {
         creature.setOwnerId(player2.getId());
         harness.setLibrary(player2, List.of(creature));
         harness.addToBattlefield(player1, new BrainstealerDragon());
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, creature.getId()))
@@ -196,7 +196,7 @@ class BrainstealerDragonTest extends BaseCardTest {
         creature.setOwnerId(player2.getId());
         harness.setLibrary(player2, List.of(creature));
         Permanent dragon = harness.addToBattlefieldAndReturn(player1, new BrainstealerDragon());
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -224,7 +224,7 @@ class BrainstealerDragonTest extends BaseCardTest {
         creature.setOwnerId(player2.getId());
         harness.setLibrary(player2, List.of(creature));
         harness.addToBattlefield(player1, new BrainstealerDragon());
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -234,13 +234,6 @@ class BrainstealerDragonTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.findExiledCard(creature.getId())).isNotNull();
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
     }
 
     @Test

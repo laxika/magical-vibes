@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -20,7 +18,7 @@ class ChargingCinderhornTest extends BaseCardTest {
     void addsFuryCounterAndDealsThatMuchDamageToTheActiveEndStepPlayer() {
         Permanent cinderhorn = harness.addToBattlefieldAndReturn(player1, new ChargingCinderhorn());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(cinderhorn.getCounterCount(CounterType.FURY)).isEqualTo(1);
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -32,7 +30,7 @@ class ChargingCinderhornTest extends BaseCardTest {
         Permanent cinderhorn = harness.addToBattlefieldAndReturn(player1, new ChargingCinderhorn());
         cinderhorn.setCounterCount(CounterType.FURY, 2);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(cinderhorn.getCounterCount(CounterType.FURY)).isEqualTo(3);
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
@@ -47,17 +45,9 @@ class ChargingCinderhornTest extends BaseCardTest {
         gs.declareBlockers(gd, player1, List.of());
         resolveCombat(player2);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(cinderhorn.getCounterCount(CounterType.FURY)).isZero();
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

@@ -236,11 +236,4 @@ class SpiderMan2099Test extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Spider-Man 2099");
         harness.assertLife(player2, 20);
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
 }

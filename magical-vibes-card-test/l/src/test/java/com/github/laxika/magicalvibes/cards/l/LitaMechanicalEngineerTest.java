@@ -49,7 +49,7 @@ class LitaMechanicalEngineerTest extends BaseCardTest {
         assertThat(bear.isTapped()).isTrue();
         assertThat(secondBear.isTapped()).isTrue();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(zeppelin.isTapped()).isFalse();
         assertThat(lita.isTapped()).isTrue();
@@ -66,7 +66,7 @@ class LitaMechanicalEngineerTest extends BaseCardTest {
         Permanent opposingLita = addLitaReady(player2);
         opposingLita.tap();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(zeppelin.isTapped()).isTrue();
         assertThat(opposingLita.isTapped()).isTrue();
@@ -164,12 +164,5 @@ class LitaMechanicalEngineerTest extends BaseCardTest {
     private void addLitaMana() {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
     }
 }

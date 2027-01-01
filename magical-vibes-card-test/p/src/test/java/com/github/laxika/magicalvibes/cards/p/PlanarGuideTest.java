@@ -39,7 +39,7 @@ class PlanarGuideTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PlanarGuide());
 
         activateGuide();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1);
         assertThat(findPermanents(player2, "Grizzly Bears")).hasSize(1);
@@ -54,7 +54,7 @@ class PlanarGuideTest extends BaseCardTest {
         setOwnerAndController(stolen, player1, player2);
 
         activateGuide();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -95,7 +95,7 @@ class PlanarGuideTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Planar Guide");
     }
@@ -128,13 +128,6 @@ class PlanarGuideTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, indexOnBattlefield(player1, "Planar Guide"), null, null);
         harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     private int indexOnBattlefield(com.github.laxika.magicalvibes.model.Player player, String name) {

@@ -37,7 +37,7 @@ class AprilONeilHacktivistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         int handBeforeTrigger = gd.playerHands.get(player1.getId()).size();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBeforeTrigger + 3);
     }
@@ -54,7 +54,7 @@ class AprilONeilHacktivistTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         int handBeforeTrigger = gd.playerHands.get(player1.getId()).size();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBeforeTrigger + 1);
     }
@@ -66,7 +66,7 @@ class AprilONeilHacktivistTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Shock()));
 
         int handBeforeTrigger = gd.playerHands.get(player1.getId()).size();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBeforeTrigger);
     }
@@ -80,7 +80,7 @@ class AprilONeilHacktivistTest extends BaseCardTest {
 
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
@@ -94,7 +94,7 @@ class AprilONeilHacktivistTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
@@ -126,7 +126,7 @@ class AprilONeilHacktivistTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Shock()));
 
         harness.castAndResolveInstant(player2, 0, player1.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
@@ -162,7 +162,7 @@ class AprilONeilHacktivistTest extends BaseCardTest {
         harness.castInstant(player2, 0, bears.getId());
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Grizzly Bears");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
@@ -176,15 +176,8 @@ class AprilONeilHacktivistTest extends BaseCardTest {
 
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

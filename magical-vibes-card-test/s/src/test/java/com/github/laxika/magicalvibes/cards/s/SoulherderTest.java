@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.UUID;
@@ -155,12 +154,6 @@ class SoulherderTest extends BaseCardTest {
         assertThat(returned.getId()).isNotEqualTo(bears.getId());
         assertThat(returned.isTapped()).isFalse();
         assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player, TurnStep.END_STEP);
     }
 
     private void removeToExile(Permanent permanent) {

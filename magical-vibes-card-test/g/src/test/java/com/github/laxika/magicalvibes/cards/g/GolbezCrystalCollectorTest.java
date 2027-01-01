@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.m.Maro;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -239,11 +237,5 @@ class GolbezCrystalCollectorTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player1, new Ornithopter());
         }
-    }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player, TurnStep.END_STEP);
     }
 }

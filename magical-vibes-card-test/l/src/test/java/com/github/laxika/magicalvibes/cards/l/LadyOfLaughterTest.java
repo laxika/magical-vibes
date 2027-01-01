@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class LadyOfLaughterTest extends BaseCardTest {
         castLadyOfLaughter();
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
     }
@@ -37,7 +36,7 @@ class LadyOfLaughterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         castLadyOfLaughter();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(drawn);
@@ -51,7 +50,7 @@ class LadyOfLaughterTest extends BaseCardTest {
         castLadyOfLaughter();
         harness.enterBattlefieldAndReturn(player1, new Forest());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(drawn);
@@ -66,7 +65,7 @@ class LadyOfLaughterTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.enterBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(drawn);
@@ -77,14 +76,6 @@ class LadyOfLaughterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
         harness.passBothPriorities();
     }
 }

@@ -169,10 +169,4 @@ class StromkirkBloodthiefTest extends BaseCardTest {
     private Permanent addBloodthief() {
         return harness.addToBattlefieldAndReturn(player1, new StromkirkBloodthief());
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
 }

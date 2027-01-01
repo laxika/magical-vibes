@@ -68,7 +68,7 @@ class OathOfTeferiTest extends BaseCardTest {
             harness.assertNotOnBattlefield(player1, "Baloth Gorger");
 
             // Advance to end step
-            advanceToEndStep();
+            advanceToEndStepAndResolve();
 
             // Creature should be back on battlefield
             harness.assertOnBattlefield(player1, "Baloth Gorger");
@@ -90,7 +90,7 @@ class OathOfTeferiTest extends BaseCardTest {
             harness.passBothPriorities(); // resolve spell
             harness.passBothPriorities(); // resolve ETB
 
-            advanceToEndStep();
+            advanceToEndStepAndResolve();
 
             Permanent returnedCreature = findPermanent(player1, "Baloth Gorger");
             assertThat(returnedCreature.isSummoningSick()).isTrue();
@@ -242,13 +242,6 @@ class OathOfTeferiTest extends BaseCardTest {
         return perm;
     }
 
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
-    }
-
     private void castAndResolveOath(UUID targetId) {
         harness.setHand(player1, List.of(new OathOfTeferi()));
         harness.addMana(player1, ManaColor.WHITE, 4);
@@ -263,7 +256,7 @@ class OathOfTeferiTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BalothGorger());
         castAndResolveOath(creature.getId());
         gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Oath of Teferi"));
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertOnBattlefield(player1, "Baloth Gorger");
     }
 
@@ -272,7 +265,7 @@ class OathOfTeferiTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BalothGorger());
         setOwnerAndController(creature, player2, player1);
         castAndResolveOath(creature.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertNotOnBattlefield(player1, "Baloth Gorger");
         harness.assertOnBattlefield(player2, "Baloth Gorger");
     }
@@ -329,7 +322,7 @@ class OathOfTeferiTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new DeepFreeze());
         aura.setAttachedTo(creature.getId());
         castAndResolveOath(aura.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         if (gd.interaction.isAwaitingInput()) {
             harness.handlePermanentChosen(player1, creature.getId());
         }
@@ -345,7 +338,7 @@ class OathOfTeferiTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         castAndResolveOath(aura.getId());
         gd.playerBattlefields.get(player1.getId()).remove(creature);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertNotOnBattlefield(player1, "Deep Freeze");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Deep Freeze"));
@@ -358,7 +351,7 @@ class OathOfTeferiTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent token = findPermanent(player1, "Construct");
         castAndResolveOath(token.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertNotOnBattlefield(player1, "Construct");
     }
 
@@ -399,7 +392,7 @@ class OathOfTeferiTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent recastCreature = findPermanent(player1, "Baloth Gorger");
         harness.getPermanentRemovalService().removePermanentToExile(gd, recastCreature);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertNotOnBattlefield(player1, "Baloth Gorger");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(exiled -> exiled.getId().equals(card.getId()));

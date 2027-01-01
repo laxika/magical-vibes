@@ -45,7 +45,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
         harness.assertInGraveyard(player1, "Grizzly Bears");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
@@ -62,7 +62,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         destroyBears();
 
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -79,7 +79,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Marchesa, the Black Rose");
         harness.assertNotInGraveyard(player1, "Marchesa, the Black Rose");
@@ -126,7 +126,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         bears.setMarkedDamage(3);
 
         harness.runStateBasedActions();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -140,7 +140,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         marchesa.setMarkedDamage(3);
 
         harness.runStateBasedActions();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player1, "Marchesa, the Black Rose");
         harness.assertNotOnBattlefield(player1, "Marchesa, the Black Rose");
@@ -159,7 +159,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         if (!gd.stack.isEmpty()) {
             harness.passBothPriorities();
         }
@@ -178,7 +178,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         marchesa.setMarkedDamage(3);
         harness.runStateBasedActions();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Marchesa, the Black Rose");
@@ -221,7 +221,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         returnedBears.setMarkedDamage(2);
         harness.runStateBasedActions();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -263,7 +263,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
 
         destroyBears();
         harness.assertInGraveyard(player2, "Grizzly Bears");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -286,7 +286,7 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.forceActivePlayer(player2);
-        advanceToEndStep();
+        advanceToEndStepAndResolve(player2);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
@@ -302,15 +302,6 @@ class MarchesaTheBlackRoseTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Grizzly Bears"));
-        if (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
-    }
-
-    private void advanceToEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
         if (!gd.stack.isEmpty()) {
             harness.passBothPriorities();
         }

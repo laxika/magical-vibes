@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -125,11 +124,5 @@ class DustStalkerTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Dust Stalker");
         assertThat(gd.playerHands.get(player1.getId())).contains(stalker.getCard());
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(stalker.getCard());
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

@@ -143,13 +143,6 @@ class LaezelsAcrobaticsTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
     }
 
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("The delayed return doesn't return a card that left exile and was exiled again")
     void delayedReturnDoesNotFollowACardExiledAgain() {

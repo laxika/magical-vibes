@@ -34,7 +34,7 @@ class DesolationTest extends BaseCardTest {
 
         harness.tapPermanent(player1, 1);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -60,7 +60,7 @@ class DesolationTest extends BaseCardTest {
 
         harness.tapPermanent(player1, 1);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertNotOnBattlefield(player1, "Plains");
         harness.assertLife(player1, 18);
@@ -75,7 +75,7 @@ class DesolationTest extends BaseCardTest {
 
         harness.tapPermanent(player1, 1);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertNotOnBattlefield(player1, "Mountain");
         harness.assertLife(player1, 20);
@@ -90,7 +90,7 @@ class DesolationTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertOnBattlefield(player1, "Mountain");
         harness.assertOnBattlefield(player2, "Forest");
@@ -108,7 +108,7 @@ class DesolationTest extends BaseCardTest {
 
         harness.addToBattlefield(player1, new Desolation());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertNotOnBattlefield(player1, "Plains");
         harness.assertLife(player1, 18);
@@ -124,7 +124,7 @@ class DesolationTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.tapPermanent(player2, 0);
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertNotOnBattlefield(player2, "Plains");
         harness.assertLife(player2, 18);
@@ -144,7 +144,7 @@ class DesolationTest extends BaseCardTest {
         harness.tapPermanent(player1, 1);
         harness.tapPermanent(player2, 0);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         PendingInteraction.PermanentChoice p1Choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -182,7 +182,7 @@ class DesolationTest extends BaseCardTest {
         harness.tapPermanent(player1, 1);
         harness.tapPermanent(player2, 0);
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         PendingInteraction.PermanentChoice activePlayerChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -214,7 +214,7 @@ class DesolationTest extends BaseCardTest {
 
         harness.tapPermanent(player1, 2);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         PendingInteraction.PermanentChoice firstChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -243,7 +243,7 @@ class DesolationTest extends BaseCardTest {
         harness.tapPermanent(player1, 1);
         harness.tapPermanent(player1, 2);
         harness.tapPermanent(player1, 3);
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handlePermanentChosen(player1,
                 findPermanent(player1, "Plains").getId());
 
@@ -286,7 +286,7 @@ class DesolationTest extends BaseCardTest {
         harness.tapPermanent(player1, 1);
         harness.tapPermanent(player2, 0);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handlePermanentChosen(player1,
                 findPermanent(player1, "Plains").getId());
 
@@ -315,11 +315,11 @@ class DesolationTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.tapPermanent(player1, 1);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handlePermanentChosen(player1,
                 findPermanent(player1, "Mountain").getId());
         harness.passUntil(player2, TurnStep.POSTCOMBAT_MAIN);
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertNotOnBattlefield(player1, "Mountain");
         harness.assertOnBattlefield(player1, "Forest");
@@ -340,7 +340,7 @@ class DesolationTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.tapPermanent(player1, 1);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertOnBattlefield(player1, "Mishra's Factory");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -359,7 +359,7 @@ class DesolationTest extends BaseCardTest {
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(plains));
         harness.tapPermanent(player2, gd.playerBattlefields.get(player2.getId()).indexOf(arbor));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactlyInAnyOrder("Put it on the bottom of its owner's library", "Kalitas, Traitor of Ghet");
@@ -390,7 +390,7 @@ class DesolationTest extends BaseCardTest {
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(plains));
         harness.tapPermanent(player2, gd.playerBattlefields.get(player2.getId()).indexOf(arbor));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handlePermanentChosen(player1, plains.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
@@ -413,15 +413,5 @@ class DesolationTest extends BaseCardTest {
         wheel.setAttachedTo(player.getId());
         harness.setLibrary(player, List.of(new Forest()));
         return addCreatureReady(player, new DryadArbor());
-    }
-
-    private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        if (!gd.stack.isEmpty() && !gd.interaction.isAwaitingInput()) {
-            harness.passBothPriorities();
-        }
     }
 }

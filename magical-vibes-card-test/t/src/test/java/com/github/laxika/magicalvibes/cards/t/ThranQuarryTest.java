@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -38,7 +37,7 @@ class ThranQuarryTest extends BaseCardTest {
     void sacrificesAtEndStepWithNoCreatures() {
         harness.addToBattlefield(player1, new ThranQuarry());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertNotOnBattlefield(player1, "Thran Quarry");
         harness.assertInGraveyard(player1, "Thran Quarry");
@@ -50,7 +49,7 @@ class ThranQuarryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ThranQuarry());
         harness.addToBattlefield(player1, new CoralMerfolk());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertOnBattlefield(player1, "Thran Quarry");
         harness.assertOnBattlefield(player1, "Coral Merfolk");
@@ -62,7 +61,7 @@ class ThranQuarryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ThranQuarry());
         harness.addToBattlefield(player2, new CoralMerfolk());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertNotOnBattlefield(player1, "Thran Quarry");
         harness.assertInGraveyard(player1, "Thran Quarry");
@@ -74,7 +73,7 @@ class ThranQuarryTest extends BaseCardTest {
     void sacrificesAtControllersEndStepWithNoCreatures() {
         harness.addToBattlefield(player1, new ThranQuarry());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertNotOnBattlefield(player1, "Thran Quarry");
         harness.assertInGraveyard(player1, "Thran Quarry");
@@ -123,12 +122,5 @@ class ThranQuarryTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Thran Quarry");
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

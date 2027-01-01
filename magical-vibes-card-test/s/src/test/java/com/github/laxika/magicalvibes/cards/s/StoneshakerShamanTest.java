@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +26,7 @@ class StoneshakerShamanTest extends BaseCardTest {
         Permanent sacrificed = harness.addToBattlefieldAndReturn(player2, new Plains());
         harness.tapPermanent(player2, 0);
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -50,7 +48,7 @@ class StoneshakerShamanTest extends BaseCardTest {
         Permanent tapped = harness.addToBattlefieldAndReturn(player2, new Mountain());
         harness.tapPermanent(player2, 0);
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -64,7 +62,7 @@ class StoneshakerShamanTest extends BaseCardTest {
         Permanent kept = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new Plains());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -86,7 +84,7 @@ class StoneshakerShamanTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BorosSwiftblade());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .contains(creature)
@@ -99,7 +97,7 @@ class StoneshakerShamanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StoneshakerShaman());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
 
-        beginEndStep(player2);
+        advanceToEndStep(player2);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(land);
 
@@ -120,7 +118,7 @@ class StoneshakerShamanTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new Forest());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new Plains());
 
-        beginEndStep(player2);
+        advanceToEndStep(player2);
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player2, first.getId());
@@ -138,23 +136,12 @@ class StoneshakerShamanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StoneshakerShaman());
         Permanent otherPlayersLand = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        beginEndStep(player2);
+        advanceToEndStep(player2);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(otherPlayersLand);
-    }
-
-    private void beginEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
-    private void resolveEndStep(Player activePlayer) {
-        beginEndStep(activePlayer);
-        harness.passBothPriorities();
     }
 }

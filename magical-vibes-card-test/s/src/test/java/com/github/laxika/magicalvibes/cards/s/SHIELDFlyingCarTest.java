@@ -33,7 +33,7 @@ class SHIELDFlyingCarTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(bears.getCard().getId()));
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.passBothPriorities();
 
@@ -101,7 +101,7 @@ class SHIELDFlyingCarTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -120,7 +120,7 @@ class SHIELDFlyingCarTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -165,9 +165,5 @@ class SHIELDFlyingCarTest extends BaseCardTest {
 
     private Permanent addReadyFlyingCar() {
         return addCreatureReady(player1, new SHIELDFlyingCar());
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
     }
 }

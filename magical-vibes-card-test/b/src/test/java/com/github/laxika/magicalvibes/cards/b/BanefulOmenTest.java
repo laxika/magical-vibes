@@ -27,7 +27,7 @@ class BanefulOmenTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new BanefulOmen());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -43,7 +43,7 @@ class BanefulOmenTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new BanefulOmen());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
@@ -75,7 +75,7 @@ class BanefulOmenTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new BanefulOmen());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -91,7 +91,7 @@ class BanefulOmenTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new BanefulOmen());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -128,7 +128,7 @@ class BanefulOmenTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player2, new BanefulOmen());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
@@ -144,7 +144,7 @@ class BanefulOmenTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new BanefulOmen());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(19);
@@ -178,7 +178,7 @@ class BanefulOmenTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new BanefulOmen());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(15);
@@ -192,19 +192,12 @@ class BanefulOmenTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new BanefulOmen());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(gameLogContains("reveals Nest Invader")).isFalse();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gameLogContains("reveals Nest Invader")).isTrue();
         assertThat(gameLogContains("Gelatinous Genesis")).isFalse();
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

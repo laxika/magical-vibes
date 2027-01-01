@@ -266,10 +266,4 @@ class TheMindStoneTest extends BaseCardTest {
         harness.passBothPriorities();
         return stone;
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
 }

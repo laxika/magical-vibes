@@ -62,7 +62,7 @@ class MemoryJarTest extends BaseCardTest {
         harness.setHand(player1, replacementHand1);
         harness.setHand(player2, replacementHand2);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .extracting(Card::getId)
@@ -96,7 +96,7 @@ class MemoryJarTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GiantCockroach(), new GiantCockroach()));
         harness.setHand(player2, List.of());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
@@ -123,7 +123,7 @@ class MemoryJarTest extends BaseCardTest {
         harness.setHand(player1, replacementHand1);
         harness.setHand(player2, replacementHand2);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         List<Card> expectedPlayer2Hand = new ArrayList<>(player2Hand);
         expectedPlayer2Hand.addAll(replacementHand2);
@@ -151,7 +151,7 @@ class MemoryJarTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(7);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(7);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -202,7 +202,7 @@ class MemoryJarTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId()))
@@ -214,14 +214,6 @@ class MemoryJarTest extends BaseCardTest {
 
     private void addReadyJar() {
         addCreatureReady(player1, new MemoryJar());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private void setDeck(Player player, int count) {

@@ -18,13 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({CrestedSunmare.class, WrathOfGod.class})
 class CrestedSunmareTest extends BaseCardTest {
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance to end step -> trigger queued
-    }
-
     private long horseTokenCount(Player owner) {
         return countPermanents(owner, "Horse");
     }

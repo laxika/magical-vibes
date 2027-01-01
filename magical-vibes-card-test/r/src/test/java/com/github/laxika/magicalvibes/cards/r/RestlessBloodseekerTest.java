@@ -194,13 +194,6 @@ class RestlessBloodseekerTest extends BaseCardTest {
         assertThat(bloodTokenCount(player1)).isEqualTo(1);
     }
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private long bloodTokenCount(Player owner) {
         return countPermanents(owner, "Blood");
     }

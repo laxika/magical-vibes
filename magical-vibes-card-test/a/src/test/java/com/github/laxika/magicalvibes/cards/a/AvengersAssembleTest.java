@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -47,7 +46,7 @@ class AvengersAssembleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
@@ -61,7 +60,7 @@ class AvengersAssembleTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(player1, List.of(1));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
@@ -73,7 +72,7 @@ class AvengersAssembleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
     }
@@ -88,7 +87,7 @@ class AvengersAssembleTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(player1, List.of(1));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
@@ -101,7 +100,7 @@ class AvengersAssembleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AvengersAssemble()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
@@ -115,7 +114,7 @@ class AvengersAssembleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AvengersAssemble()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
@@ -130,7 +129,7 @@ class AvengersAssembleTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(player2, List.of(0));
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
     }
@@ -143,7 +142,7 @@ class AvengersAssembleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AvengersAssemble()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
@@ -171,7 +170,7 @@ class AvengersAssembleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AvengersAssemble()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
@@ -187,7 +186,7 @@ class AvengersAssembleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
@@ -212,7 +211,7 @@ class AvengersAssembleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
@@ -227,7 +226,7 @@ class AvengersAssembleTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1));
         gd.playerBattlefields.get(player1.getId()).remove(hero);
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
@@ -241,7 +240,7 @@ class AvengersAssembleTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(player1, List.of(1));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
     }
@@ -256,16 +255,8 @@ class AvengersAssembleTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(player1, List.of(2));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
-    }
-
-    private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

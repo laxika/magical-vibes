@@ -47,7 +47,7 @@ class CaseOfTheShiftingVisageTest extends BaseCardTest {
                 player1, new CaseOfTheShiftingVisage());
         setGraveyardSize(15);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
     }
@@ -59,7 +59,7 @@ class CaseOfTheShiftingVisageTest extends BaseCardTest {
                 player1, new CaseOfTheShiftingVisage());
         setGraveyardSize(14);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -300,7 +300,7 @@ class CaseOfTheShiftingVisageTest extends BaseCardTest {
     private void solveCase() {
         harness.addToBattlefield(player1, new CaseOfTheShiftingVisage());
         setGraveyardSize(15);
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -310,13 +310,5 @@ class CaseOfTheShiftingVisageTest extends BaseCardTest {
         harness.setGraveyard(player1, IntStream.range(0, size)
                 .mapToObj(ignored -> (Card) new GrizzlyBears())
                 .toList());
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

@@ -143,10 +143,4 @@ class FireNationEngineerTest extends BaseCardTest {
     private Permanent addEngineer() {
         return harness.addToBattlefieldAndReturn(player1, new FireNationEngineer());
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
 }

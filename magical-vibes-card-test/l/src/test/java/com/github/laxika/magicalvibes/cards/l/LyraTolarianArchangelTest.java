@@ -33,7 +33,7 @@ class LyraTolarianArchangelTest extends BaseCardTest {
             harness.addToBattlefield(player1, new LyraTolarianArchangel());
             drawCards(player1, 3);
 
-            advanceToEndStep(player1);
+            advanceToEndStepAndResolve(player1);
 
             List<Permanent> angels = angelTokens(player1);
             assertThat(angels).hasSize(1);
@@ -50,7 +50,7 @@ class LyraTolarianArchangelTest extends BaseCardTest {
             harness.addToBattlefield(player1, new LyraTolarianArchangel());
             drawCards(player1, 3);
 
-            advanceToEndStep(player2);
+            advanceToEndStepAndResolve(player2);
 
             assertThat(angelTokens(player1)).hasSize(1);
         }
@@ -61,7 +61,7 @@ class LyraTolarianArchangelTest extends BaseCardTest {
             harness.addToBattlefield(player1, new LyraTolarianArchangel());
             drawCards(player1, 2);
 
-            advanceToEndStep(player1);
+            advanceToEndStepAndResolve(player1);
 
             assertThat(angelTokens(player1)).isEmpty();
         }
@@ -72,7 +72,7 @@ class LyraTolarianArchangelTest extends BaseCardTest {
             harness.addToBattlefield(player1, new LyraTolarianArchangel());
             drawCards(player2, 3);
 
-            advanceToEndStep(player1);
+            advanceToEndStepAndResolve(player1);
 
             assertThat(angelTokens(player1)).isEmpty();
             assertThat(angelTokens(player2)).isEmpty();
@@ -159,16 +159,6 @@ class LyraTolarianArchangelTest extends BaseCardTest {
                 harness.getDrawService().resolveDrawCard(gd, player.getId());
             }
         });
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        if (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
     }
 
     private List<Permanent> angelTokens(Player player) {

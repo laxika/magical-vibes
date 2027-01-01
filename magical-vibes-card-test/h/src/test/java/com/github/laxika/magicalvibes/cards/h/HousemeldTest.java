@@ -33,7 +33,7 @@ class HousemeldTest extends BaseCardTest {
         assertThat(gd.findExiledCard(target.getCard().getId()).card().hasType(CardType.ENCHANTMENT)).isTrue();
         assertThat(gd.findExiledCard(target.getCard().getId()).card().hasType(CardType.CREATURE)).isFalse();
 
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanents(player1, "Grizzly Bears").stream().findFirst().orElseThrow();
         assertThat(returned.getCard().getId()).isEqualTo(target.getCard().getId());
@@ -51,7 +51,7 @@ class HousemeldTest extends BaseCardTest {
         gd.removeFromExile(exiled.card().getId());
         gd.addToExile(player2.getId(), exiled.card());
 
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.findExiledCard(exiled.card().getId())).isNotNull();
@@ -112,12 +112,5 @@ class HousemeldTest extends BaseCardTest {
     private void addHousemeldMana(Player player) {
         harness.addMana(player, ManaColor.BLUE, 2);
         harness.addMana(player, ManaColor.COLORLESS, 2);
-    }
-
-    private void advanceToNextEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

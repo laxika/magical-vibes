@@ -71,7 +71,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.AllowTargetPlayerToTargetSourceIgnoringShroudEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -273,7 +272,7 @@ class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
         Permanent glimpse = harness.addToBattlefieldAndReturn(player2, new GlimpseTheUnthinkablePlaytest());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -292,7 +291,7 @@ class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArchfiendOfDepravity());
         harness.addToBattlefield(player2, new GlimpseTheUnthinkablePlaytest());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertInGraveyard(player2, "Glimpse, the Unthinkable");
@@ -1274,12 +1273,5 @@ class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PromiseOfLoyalty()));
         harness.addMana(player1, ManaColor.WHITE, 5);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

@@ -176,10 +176,4 @@ class StarseerMentorTest extends BaseCardTest {
         assertThat(choice.validIds()).containsExactly(player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
 }

@@ -96,7 +96,7 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         Permanent overlord = castWithImpending();
         overlord.setCounterCount(CounterType.TIME, 1);
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
@@ -173,7 +173,7 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         Permanent overlord = castWithImpending();
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(overlord.getCounterCount(CounterType.TIME)).isEqualTo(4);
         assertThat(gqs.isCreature(gd, overlord)).isFalse();
@@ -217,7 +217,7 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();
         overlord.setCounterCount(CounterType.TIME, 1);
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(overlord.getCounterCount(CounterType.TIME)).isEqualTo(1);
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
@@ -240,13 +240,5 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         }
 
         return findPermanent(player1, "Overlord of the Balemurk");
-    }
-
-    private void advanceToOwnEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

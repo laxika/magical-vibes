@@ -116,9 +116,7 @@ class HavengulLaboratoryTest extends BaseCardTest {
         investigate(laboratory, 3);
         sacrificeClues(player1, 3);
         harness.setGraveyard(player1, List.of());
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve();
         assertThat(laboratory.isTransformed()).isTrue();
         assertThat(gd.stack).isEmpty();
         return laboratory;

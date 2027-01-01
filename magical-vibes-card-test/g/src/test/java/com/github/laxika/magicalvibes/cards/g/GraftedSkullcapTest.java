@@ -88,12 +88,6 @@ class GraftedSkullcapTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("Draw trigger resolves even if Grafted Skullcap leaves before resolution")
     void drawTriggerResolvesAfterSkullcapLeavesBattlefield() {

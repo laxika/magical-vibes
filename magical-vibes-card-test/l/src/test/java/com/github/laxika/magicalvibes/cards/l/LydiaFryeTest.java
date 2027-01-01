@@ -59,7 +59,7 @@ class LydiaFryeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second));
 
         tappedAssassin.tap();
-        enterEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
@@ -77,7 +77,7 @@ class LydiaFryeTest extends BaseCardTest {
         Card top = new LoyalInventor();
         harness.setLibrary(player1, List.of(top));
 
-        enterEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, false);
@@ -101,7 +101,7 @@ class LydiaFryeTest extends BaseCardTest {
         Card fourth = new LoyalInventor();
         harness.setLibrary(player1, List.of(first, second, third, fourth));
 
-        enterEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
         PendingInteraction.Scry surveil = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
         assertThat(surveil).isNotNull();
@@ -121,7 +121,7 @@ class LydiaFryeTest extends BaseCardTest {
         Card top = new LoyalInventor();
         harness.setLibrary(player1, List.of(top));
 
-        enterEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
         assassin.tap();
         resolveAllTriggers();
@@ -140,7 +140,7 @@ class LydiaFryeTest extends BaseCardTest {
         Card top = new AssassinInitiate();
         harness.setLibrary(player1, List.of(top));
 
-        enterEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -195,7 +195,7 @@ class LydiaFryeTest extends BaseCardTest {
         Card top = new LoyalInventor();
         harness.setLibrary(player1, List.of(top));
 
-        enterEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
         PendingInteraction.Scry surveil = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
         assertThat(surveil).isNotNull();
@@ -205,12 +205,5 @@ class LydiaFryeTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(top);
-    }
-
-    private void enterEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

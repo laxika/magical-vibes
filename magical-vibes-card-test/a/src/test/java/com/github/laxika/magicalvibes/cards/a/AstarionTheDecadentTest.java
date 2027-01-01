@@ -221,11 +221,7 @@ class AstarionTheDecadentTest extends BaseCardTest {
     }
 
     private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
+        advanceToEndStepAndResolve(activePlayer);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }
 }

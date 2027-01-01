@@ -84,13 +84,6 @@ class WilheltTheRotcleaverTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, targetId);
     }
 
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("Declining the sacrifice neither draws nor kills the Zombie")
     void decliningSacrificeDoesNotDrawOrKillZombie() {

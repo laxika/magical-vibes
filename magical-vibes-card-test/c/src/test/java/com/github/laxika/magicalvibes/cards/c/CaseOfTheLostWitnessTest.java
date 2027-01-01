@@ -45,11 +45,11 @@ class CaseOfTheLostWitnessTest extends BaseCardTest {
         Permanent witness = harness.addToBattlefieldAndReturn(player1, new CaseOfTheLostWitness());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         assertThat(witness.isSolved()).isFalse();
 
         harness.addToBattlefield(player1, new FblthpTheLost());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         assertThat(witness.isSolved()).isTrue();
     }
 
@@ -57,7 +57,7 @@ class CaseOfTheLostWitnessTest extends BaseCardTest {
     void solvedCaseAllowsCastingSpellsAndPlayingLandsFromTop() {
         harness.addToBattlefield(player1, new CaseOfTheLostWitness());
         harness.addToBattlefield(player1, new FblthpTheLost());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         harness.setLibrary(player1, List.of(
                 new GrizzlyBears(), new Forest(), new Opt(), new Forest()));
@@ -89,13 +89,5 @@ class CaseOfTheLostWitnessTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

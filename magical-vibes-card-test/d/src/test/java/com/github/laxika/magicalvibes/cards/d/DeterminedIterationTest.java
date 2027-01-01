@@ -45,7 +45,7 @@ class DeterminedIterationTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(soldierTokens(player1)).hasSize(2);
 
-        advanceToEndStep(player1);
+        dropPromptAndAdvanceToEndStep(player1);
 
         assertThat(soldierTokens(player1)).hasSize(1);
     }
@@ -118,7 +118,7 @@ class DeterminedIterationTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(soldierTokens(player1)).hasSize(2);
 
-        advanceToEndStep(player1);
+        dropPromptAndAdvanceToEndStep(player1);
 
         assertThat(soldierTokens(player1)).containsExactly(original);
         assertThat(anotherTokens(player1)).containsExactly(other);
@@ -136,7 +136,7 @@ class DeterminedIterationTest extends BaseCardTest {
         assertThat(soldierTokens(player1)).hasSize(2);
         harness.departures().toGraveyard(gd, iteration);
 
-        advanceToEndStep(player1);
+        dropPromptAndAdvanceToEndStep(player1);
 
         assertThat(soldierTokens(player1)).containsExactly(original);
     }
@@ -159,12 +159,9 @@ class DeterminedIterationTest extends BaseCardTest {
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
-    private void advanceToEndStep(Player activePlayer) {
+    private void dropPromptAndAdvanceToEndStep(Player activePlayer) {
         gd.interaction.clearAwaitingInput();
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
+        advanceToEndStepAndResolve(activePlayer);
     }
 
     private static Card soldierToken() {

@@ -38,7 +38,7 @@ class SemestersEndTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Ageless Guardian");
         harness.assertNotOnBattlefield(player1, "Kasmina, Enigma Sage");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returnedCreature = findPermanent(player1, "Ageless Guardian");
         Permanent returnedPlaneswalker = findPermanent(player1, "Kasmina, Enigma Sage");
@@ -85,7 +85,7 @@ class SemestersEndTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, List.of(selected.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(unselected);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2).contains(unselected);
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
@@ -136,7 +136,7 @@ class SemestersEndTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(changed);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(changed);
         assertThat(changed.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(findPermanent(player1, "Ageless Guardian")
@@ -174,12 +174,5 @@ class SemestersEndTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Ageless Guardian")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

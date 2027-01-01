@@ -216,11 +216,4 @@ class QuintoriusLoremasterTest extends BaseCardTest {
     private Permanent addReadyQuintorius() {
         return addCreatureReady(player1, new QuintoriusLoremaster());
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
 }

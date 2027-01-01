@@ -34,7 +34,7 @@ class FlickerformTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(card -> card.getName().equals("Moldervine Cloak"));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returnedCreature = findPermanent(player1, "Courier Hawk");
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -64,7 +64,7 @@ class FlickerformTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returnedCreature = findPermanent(player1, "Courier Hawk");
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -90,7 +90,7 @@ class FlickerformTest extends BaseCardTest {
         gd.addCardToHand(player1.getId(), creature.getCard());
         gd.removeFromExile(creature.getCard().getId());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().getName().equals("Flickerform"));
@@ -126,7 +126,7 @@ class FlickerformTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Svogthos, the Restless Tomb");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Svogthos, the Restless Tomb");
         harness.assertNotOnBattlefield(player1, "Flickerform");
@@ -206,13 +206,5 @@ class FlickerformTest extends BaseCardTest {
         otherAura.setAttachedTo(creature.getId());
         gd.playerBattlefields.get(player2.getId()).add(otherAura);
         return creature;
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

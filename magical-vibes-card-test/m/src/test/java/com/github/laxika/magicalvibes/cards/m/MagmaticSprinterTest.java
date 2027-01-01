@@ -36,7 +36,7 @@ class MagmaticSprinterTest extends BaseCardTest {
     void removesOilCountersToStayOnBattlefield() {
         Permanent sprinter = addSprinterWithOilCounters(2);
 
-        beginEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -49,7 +49,7 @@ class MagmaticSprinterTest extends BaseCardTest {
     void decliningOilPaymentReturnsItToHand() {
         addSprinterWithOilCounters(2);
 
-        beginEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         harness.assertNotOnBattlefield(player1, "Magmatic Sprinter");
@@ -61,7 +61,7 @@ class MagmaticSprinterTest extends BaseCardTest {
     void insufficientOilCountersReturnItToHand() {
         addSprinterWithOilCounters(1);
 
-        beginEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Magmatic Sprinter");
         harness.assertInHand(player1, "Magmatic Sprinter");
@@ -77,7 +77,7 @@ class MagmaticSprinterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(sprinter.getCounterCount(CounterType.OIL)).isEqualTo(2);
-        beginEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(sprinter.getCounterCount(CounterType.OIL)).isZero();
@@ -106,7 +106,7 @@ class MagmaticSprinterTest extends BaseCardTest {
         artifact.setCounterCount(CounterType.OIL, 4);
         addSprinterWithOilCounters(0);
 
-        beginEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Magmatic Sprinter");
         harness.assertInHand(player1, "Magmatic Sprinter");
@@ -118,7 +118,7 @@ class MagmaticSprinterTest extends BaseCardTest {
     void removesOnlyTwoOilCounters() {
         Permanent sprinter = addSprinterWithOilCounters(4);
 
-        beginEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(sprinter.getCounterCount(CounterType.OIL)).isEqualTo(2);
@@ -181,7 +181,7 @@ class MagmaticSprinterTest extends BaseCardTest {
         Permanent sprinter = harness.addToBattlefieldAndReturn(player1, card);
         setOwnerAndController(sprinter, player2, player1);
 
-        beginEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Magmatic Sprinter");
         harness.assertInHand(player2, "Magmatic Sprinter");
@@ -200,12 +200,5 @@ class MagmaticSprinterTest extends BaseCardTest {
         Permanent sprinter = harness.addToBattlefieldAndReturn(player1, new MagmaticSprinter());
         sprinter.setCounterCount(CounterType.OIL, count);
         return sprinter;
-    }
-
-    private void beginEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

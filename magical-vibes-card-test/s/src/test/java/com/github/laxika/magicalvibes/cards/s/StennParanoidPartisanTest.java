@@ -202,11 +202,4 @@ class StennParanoidPartisanTest extends BaseCardTest {
         stenn.setChosenCardType(chosenType);
         return stenn;
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

@@ -40,7 +40,7 @@ class JunkyoBellTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new WanderingOnes());
 
         acceptTargeting(target);
-        passToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(p -> p.getId().equals(target.getId()));
@@ -61,7 +61,7 @@ class JunkyoBellTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isZero();
 
-        passToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getId().equals(target.getId()));
@@ -99,7 +99,7 @@ class JunkyoBellTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(permanent -> permanent.getId().equals(target.getId()));
 
-        passToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gqs.findPermanentById(gd, target.getId())).isNotNull();
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -200,7 +200,7 @@ class JunkyoBellTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isZero();
 
-        passToEndStep();
+        advanceToEndStepAndResolve();
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -238,11 +238,5 @@ class JunkyoBellTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-    }
-
-    private void passToEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

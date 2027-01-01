@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -12,12 +10,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RazorPendulum.class, LeylineOfSanctity.class})
 class RazorPendulumTest extends BaseCardTest {
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 
     @Test
     @DisplayName("Deals 2 damage to the end-step player at 5 or less life")

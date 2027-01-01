@@ -35,7 +35,7 @@ class FoeRazerRegentTest extends BaseCardTest {
         assertThat(regent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
 
-        resolveNextEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(regent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
@@ -66,7 +66,7 @@ class FoeRazerRegentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castAndResolveSorcery(player1, 0, List.of(ally.getId(), target.getId()));
-        resolveNextEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(ally.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(findPermanent(player1, "Foe-Razer Regent")
@@ -109,7 +109,7 @@ class FoeRazerRegentTest extends BaseCardTest {
         assertThat(regent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        resolveNextEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(regent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -139,7 +139,7 @@ class FoeRazerRegentTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(target.getMarkedDamage()).isZero();
-        resolveNextEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -160,7 +160,7 @@ class FoeRazerRegentTest extends BaseCardTest {
 
         Permanent regent = findPermanent(player1, "Foe-Razer Regent");
         assertThat(regent.getMarkedDamage()).isZero();
-        resolveNextEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(regent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -175,7 +175,7 @@ class FoeRazerRegentTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        resolveNextEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent regent = findPermanent(player1, "Foe-Razer Regent");
         assertThat(regent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -186,13 +186,5 @@ class FoeRazerRegentTest extends BaseCardTest {
 
     private void castRegent() {
         harness.castFromHand(player1, new FoeRazerRegent(), "{5}{G}{G}");
-    }
-
-    private void resolveNextEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

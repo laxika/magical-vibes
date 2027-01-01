@@ -30,7 +30,7 @@ class SeasonOfTheWitchTest extends BaseCardTest {
         CombatHistoryFixtures.creatureAttacked(gd, attacked);
         Permanent otherPlayerCreature = addCreatureReady(player1, new Squire());
 
-        runEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .doesNotContain(doomed)
@@ -45,7 +45,7 @@ class SeasonOfTheWitchTest extends BaseCardTest {
         declareAttackers(player2, List.of());
         Permanent enteredAfterDeclareAttackers = addCreatureReady(player2, new Squire());
 
-        runEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(enteredAfterDeclareAttackers);
     }
@@ -59,7 +59,7 @@ class SeasonOfTheWitchTest extends BaseCardTest {
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
                 new CantAttackEffect(), creature.getId(), Duration.UNTIL_END_OF_TURN));
 
-        runEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
     }
@@ -101,7 +101,7 @@ class SeasonOfTheWitchTest extends BaseCardTest {
         declareAttackers(player2, List.of());
         creature.tap();
 
-        runEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
     }
@@ -148,7 +148,7 @@ class SeasonOfTheWitchTest extends BaseCardTest {
         declareAttackers(player2, List.of());
         creature.untap();
 
-        runEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
         harness.assertInGraveyard(player2, "Squire");
@@ -163,7 +163,7 @@ class SeasonOfTheWitchTest extends BaseCardTest {
         declareAttackers(player2, List.of());
         creature.untap();
 
-        runEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
     }
@@ -195,13 +195,5 @@ class SeasonOfTheWitchTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
         harness.assertOnBattlefield(player1, "Season of the Witch");
-    }
-
-    private void runEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

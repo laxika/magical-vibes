@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -58,7 +57,7 @@ class ArchfiendOfDespairTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
     }
@@ -72,7 +71,7 @@ class ArchfiendOfDespairTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertLife(player2, 16);
         harness.assertLife(player1, 20);
@@ -88,7 +87,7 @@ class ArchfiendOfDespairTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player1.getId());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
@@ -108,7 +107,7 @@ class ArchfiendOfDespairTest extends BaseCardTest {
         harness.assertLife(player2, 19);
         harness.addToBattlefield(player1, new ArchfiendOfDespair());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player2, 17);
     }
@@ -123,7 +122,7 @@ class ArchfiendOfDespairTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player2, 12);
     }
@@ -151,7 +150,7 @@ class ArchfiendOfDespairTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArchfiendOfDespair());
         harness.setLife(player2, 20);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player2, 20);
     }
@@ -166,7 +165,7 @@ class ArchfiendOfDespairTest extends BaseCardTest {
         resolveCombat();
         harness.assertLife(player2, 14);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player2, 8);
     }
@@ -193,13 +192,5 @@ class ArchfiendOfDespairTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player2, 16);
-    }
-
-    private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

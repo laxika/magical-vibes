@@ -230,13 +230,11 @@ class DreamshaperShamanTest extends BaseCardTest {
     }
 
     private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
+        advanceToEndStep();
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
     }

@@ -25,7 +25,7 @@ class IchorShadeTest extends BaseCardTest {
         Permanent prism = harness.addToBattlefieldAndReturn(player2, new PropheticPrism());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, prism));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(shade.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -37,7 +37,7 @@ class IchorShadeTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(shade.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -49,7 +49,7 @@ class IchorShadeTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(shade.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -76,7 +76,7 @@ class IchorShadeTest extends BaseCardTest {
             harness.departures().toGraveyard(gd, second);
         });
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(shade.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -87,7 +87,7 @@ class IchorShadeTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         Permanent shade = harness.addToBattlefieldAndReturn(player1, new IchorShade());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(shade.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -118,15 +118,8 @@ class IchorShadeTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, forest)).isTrue();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, forest));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(shade.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

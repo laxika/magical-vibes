@@ -44,13 +44,6 @@ class LifelineTest extends BaseCardTest {
         resolveAllTriggers();
     }
 
-    private void advanceToEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("A dead creature returns to its owner's control at the next end step")
     void returnsDeadCreatureUnderOwnersControl() {
@@ -58,7 +51,7 @@ class LifelineTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Cave Tiger");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Cave Tiger");
         harness.assertNotOnBattlefield(player1, "Cave Tiger");
@@ -81,7 +74,7 @@ class LifelineTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertInGraveyard(player2, "Cave Tiger");
     }
 
@@ -105,7 +98,7 @@ class LifelineTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertNotOnBattlefield(player2, "Cave Tiger");
         harness.assertNotOnBattlefield(player2, "Wirecat");
         harness.assertInGraveyard(player2, "Cave Tiger");
@@ -128,7 +121,7 @@ class LifelineTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "Karn, Silver Golem");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Karn, Silver Golem");
         harness.assertNotInGraveyard(player1, "Karn, Silver Golem");
@@ -154,7 +147,7 @@ class LifelineTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Cave Tiger");
         harness.assertNotInGraveyard(player2, "Cave Tiger");
@@ -169,7 +162,7 @@ class LifelineTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Cave Tiger");
         harness.assertInGraveyard(player2, "Wirecat");
@@ -195,7 +188,7 @@ class LifelineTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "Lifeline");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Cave Tiger");
         harness.assertOnBattlefield(player1, "Lifeline");
@@ -216,7 +209,7 @@ class LifelineTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player2, "Cave Tiger");
         harness.assertInGraveyard(player2, "Wirecat");
@@ -265,7 +258,7 @@ class LifelineTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Wirecat");
         resolveAllTriggers();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player2, "Cave Tiger");
         harness.assertNotOnBattlefield(player2, "Cave Tiger");
@@ -294,7 +287,7 @@ class LifelineTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Wirecat");
         harness.assertOnBattlefield(player2, "Zephid");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Cave Tiger");
         harness.assertOnBattlefield(player2, "Wirecat");
@@ -313,7 +306,7 @@ class LifelineTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, melded));
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Graf Rats");
         harness.assertOnBattlefield(player2, "Midnight Scavengers");

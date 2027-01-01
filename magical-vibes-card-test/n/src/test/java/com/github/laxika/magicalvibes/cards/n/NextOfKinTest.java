@@ -40,7 +40,7 @@ class NextOfKinTest extends BaseCardTest {
         Permanent entered = findPermanent(player1, "Grizzly Bears");
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(aura);
 
-        returnAuraAtNextEndStep();
+        advanceToEndStepAndResolve();
         Permanent returnedAura = findPermanent(player1, "Next of Kin");
         assertThat(returnedAura.getAttachedTo()).isEqualTo(entered.getId());
     }
@@ -63,7 +63,7 @@ class NextOfKinTest extends BaseCardTest {
         assertThat(gd.playerCommandZones.get(player1.getId())).isEmpty();
         assertThat(entered.getEnteredFromZone()).isEqualTo(Zone.COMMAND);
 
-        returnAuraAtNextEndStep();
+        advanceToEndStepAndResolve();
         assertThat(findPermanent(player1, "Next of Kin").getAttachedTo()).isEqualTo(entered.getId());
     }
 
@@ -94,7 +94,7 @@ class NextOfKinTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(replacement);
         assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
-        returnAuraAtNextEndStep();
+        advanceToEndStepAndResolve();
         harness.assertNotOnBattlefield(player1, "Next of Kin");
         harness.assertInGraveyard(player1, "Next of Kin");
     }
@@ -133,7 +133,7 @@ class NextOfKinTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
-        returnAuraAtNextEndStep();
+        advanceToEndStepAndResolve();
         assertThat(findPermanent(player1, "Next of Kin").getAttachedTo())
                 .isEqualTo(findPermanent(player1, "Grizzly Bears").getId());
     }
@@ -148,7 +148,7 @@ class NextOfKinTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
         destroyDyingCreature(findPermanent(player1, "Grizzly Bears").getId(), null);
 
-        returnAuraAtNextEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Next of Kin");
         harness.assertInGraveyard(player1, "Next of Kin");
@@ -187,7 +187,7 @@ class NextOfKinTest extends BaseCardTest {
         gd.markGraveyardExit(aura.getId());
         gd.markGraveyardEntry(aura);
 
-        returnAuraAtNextEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Next of Kin");
         harness.assertInGraveyard(player1, "Next of Kin");
@@ -204,7 +204,7 @@ class NextOfKinTest extends BaseCardTest {
         destroyDyingCreature(dyingCreature.getId(), replacement);
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
 
-        returnAuraAtNextEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player2, "Next of Kin");
         assertThat(findPermanent(player1, "Next of Kin").getAttachedTo())
@@ -251,13 +251,6 @@ class NextOfKinTest extends BaseCardTest {
         harness.setHand(player1, hand);
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.castAndResolveInstant(player1, 0, creatureId);
-        resolveAllTriggers();
-    }
-
-    private void returnAuraAtNextEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
         resolveAllTriggers();
     }
 }

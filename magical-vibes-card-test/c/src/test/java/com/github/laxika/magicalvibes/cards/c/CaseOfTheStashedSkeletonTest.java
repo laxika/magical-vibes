@@ -68,7 +68,7 @@ class CaseOfTheStashedSkeletonTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(findPermanent(player2, "Skeleton").isSuspected()).isTrue();
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
     }
@@ -81,7 +81,7 @@ class CaseOfTheStashedSkeletonTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new CaseOfTheStashedSkeleton());
         resolveAllTriggers();
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -133,7 +133,7 @@ class CaseOfTheStashedSkeletonTest extends BaseCardTest {
     void doesNotSolveWhileSkeletonRemainsSuspected() {
         Permanent casePermanent = addCaseAndResolveSkeleton();
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -144,7 +144,7 @@ class CaseOfTheStashedSkeletonTest extends BaseCardTest {
         Permanent casePermanent = addCaseAndResolveSkeleton();
         destroySkeleton();
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
     }
@@ -204,14 +204,6 @@ class CaseOfTheStashedSkeletonTest extends BaseCardTest {
     private void solveCase() {
         addCaseAndResolveSkeleton();
         destroySkeleton();
-        resolveEndStepTriggers();
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
+        advanceToEndStepAndResolve();
     }
 }

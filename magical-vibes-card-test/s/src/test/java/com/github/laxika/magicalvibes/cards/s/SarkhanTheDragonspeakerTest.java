@@ -101,7 +101,7 @@ class SarkhanTheDragonspeakerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(sarkhan.getCounterCount(CounterType.LOYALTY)).isZero();
@@ -193,13 +193,6 @@ class SarkhanTheDragonspeakerTest extends BaseCardTest {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.UPKEEP);
         harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
-    private void advanceIntoEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private Permanent addReadySarkhan(Player player, int loyalty) {

@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.l.LoxodonMystic;
 import com.github.laxika.magicalvibes.cards.e.EchoingTruth;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,28 +16,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({NimAbomination.class, LoxodonMystic.class, EchoingTruth.class})
 class NimAbominationTest extends BaseCardTest {
 
-    private void reachEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
-    private void reachEndStep() {
-        reachEndStep(player1);
-    }
-
-    private void resolveEndStepTrigger() {
-        reachEndStep();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Controller loses 3 life when Nim Abomination is untapped at their end step")
     void losesLifeWhenUntappedAtEndStep() {
         harness.addToBattlefield(player1, new NimAbomination());
         harness.setLife(player1, 20);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player1, 17);
     }
@@ -51,7 +34,7 @@ class NimAbominationTest extends BaseCardTest {
         nimAbomination.tap();
         harness.setLife(player1, 20);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player1, 20);
     }
@@ -62,7 +45,7 @@ class NimAbominationTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NimAbomination());
         harness.setLife(player1, 20);
 
-        reachEndStep(player2);
+        advanceToEndStep(player2);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -75,7 +58,7 @@ class NimAbominationTest extends BaseCardTest {
         Permanent nimAbomination = harness.addToBattlefieldAndReturn(player1, new NimAbomination());
         harness.setLife(player1, 20);
 
-        reachEndStep();
+        advanceToEndStep();
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, nimAbomination.getId());
@@ -92,7 +75,7 @@ class NimAbominationTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new EchoingTruth()));
 
-        reachEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
 
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -113,7 +96,7 @@ class NimAbominationTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new EchoingTruth()));
 
-        reachEndStep();
+        advanceToEndStep();
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, nimAbomination.getId());
         harness.passBothPriorities();
@@ -135,7 +118,7 @@ class NimAbominationTest extends BaseCardTest {
         nimAbomination.tap();
         harness.setLife(player1, 20);
 
-        reachEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).isEmpty();
         nimAbomination.untap();
         harness.passBothPriorities();

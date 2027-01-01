@@ -60,14 +60,6 @@ class FaeOfferingTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
 
-    private void advanceToEndStepAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
-    }
-
     @Test
     void doesNotTriggerWithoutCastingAnySpells() {
         harness.addToBattlefield(player1, new FaeOffering());

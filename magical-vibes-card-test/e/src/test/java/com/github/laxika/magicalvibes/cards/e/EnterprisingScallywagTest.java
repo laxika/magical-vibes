@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.z.ZuranOrb;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -88,12 +86,5 @@ class EnterprisingScallywagTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Forest");
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

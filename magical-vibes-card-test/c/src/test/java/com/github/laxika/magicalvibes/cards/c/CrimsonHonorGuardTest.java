@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -19,8 +17,8 @@ class CrimsonHonorGuardTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player1);
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player1);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(16);
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
@@ -34,18 +32,10 @@ class CrimsonHonorGuardTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player2);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player2);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(gd.getLife(player1.getId())).isEqualTo(16);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

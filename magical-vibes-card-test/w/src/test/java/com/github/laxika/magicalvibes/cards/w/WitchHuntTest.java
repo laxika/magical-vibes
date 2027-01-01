@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.b.BloodHustler;
 import com.github.laxika.magicalvibes.cards.r.RenewedFaith;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -69,7 +68,7 @@ class WitchHuntTest extends BaseCardTest {
     void doesNotTransferDuringAnOpponentsEndStep() {
         harness.addToBattlefield(player1, new WitchHunt());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertOnBattlefield(player1, "Witch Hunt");
         harness.assertNotOnBattlefield(player2, "Witch Hunt");
@@ -136,7 +135,7 @@ class WitchHuntTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WitchHunt());
         Permanent hustler = harness.addToBattlefieldAndReturn(player1, new BloodHustler());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         // A triggered ability put on the stack that targets an opponent is a crime (CR 700.13).
         assertThat(findPermanents(player2, "Witch Hunt")).hasSize(1);
@@ -147,22 +146,14 @@ class WitchHuntTest extends BaseCardTest {
     void transfersControlToTheOnlyOpponentAtItsControllerEndStep() {
         harness.addToBattlefield(player1, new WitchHunt());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Witch Hunt")).isEmpty();
         assertThat(findPermanents(player2, "Witch Hunt")).hasSize(1);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(findPermanents(player1, "Witch Hunt")).hasSize(1);
         assertThat(findPermanents(player2, "Witch Hunt")).isEmpty();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

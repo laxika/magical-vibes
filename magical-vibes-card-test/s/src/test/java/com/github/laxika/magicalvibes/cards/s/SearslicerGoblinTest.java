@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -20,7 +19,7 @@ class SearslicerGoblinTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SearslicerGoblin());
         CombatHistoryFixtures.attacked(gd, player1.getId());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(goblinTokenCount()).isEqualTo(1);
         var token = gd.playerBattlefields.get(player1.getId()).stream()
@@ -38,7 +37,7 @@ class SearslicerGoblinTest extends BaseCardTest {
     void doesNotCreateGoblinTokenWithoutAttacking() {
         harness.addToBattlefield(player1, new SearslicerGoblin());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(goblinTokenCount()).isZero();
     }
@@ -48,7 +47,7 @@ class SearslicerGoblinTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SearslicerGoblin());
         CombatHistoryFixtures.attacked(gd, player2.getId());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(goblinTokenCount()).isZero();
     }
@@ -58,7 +57,7 @@ class SearslicerGoblinTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SearslicerGoblin());
         CombatHistoryFixtures.attacked(gd, player1.getId());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(goblinTokenCount()).isZero();
     }
@@ -69,7 +68,7 @@ class SearslicerGoblinTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SearslicerGoblin());
         CombatHistoryFixtures.attacked(gd, player1.getId());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.passBothPriorities();
 
         assertThat(goblinTokenCount()).isEqualTo(2);
@@ -80,7 +79,7 @@ class SearslicerGoblinTest extends BaseCardTest {
         CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.addToBattlefield(player1, new SearslicerGoblin());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(goblinTokenCount()).isEqualTo(1);
     }
@@ -99,13 +98,6 @@ class SearslicerGoblinTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(goblinTokenCount()).isEqualTo(1);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private long goblinTokenCount() {

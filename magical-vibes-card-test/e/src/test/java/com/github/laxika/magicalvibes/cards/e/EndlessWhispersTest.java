@@ -43,7 +43,8 @@ class EndlessWhispersTest extends BaseCardTest {
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
         harness.assertInGraveyard(player1, "Dross Crocodile");
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player2, "Dross Crocodile");
         harness.assertNotInGraveyard(player1, "Dross Crocodile");
@@ -65,7 +66,8 @@ class EndlessWhispersTest extends BaseCardTest {
 
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Dross Crocodile");
         harness.assertNotInGraveyard(player2, "Dross Crocodile");
@@ -82,7 +84,8 @@ class EndlessWhispersTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.setGraveyard(player1, List.of());
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player2, "Dross Crocodile");
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
@@ -159,7 +162,8 @@ class EndlessWhispersTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player2, "Endless Whispers");
         harness.assertNotInGraveyard(player1, "Endless Whispers");
@@ -173,13 +177,6 @@ class EndlessWhispersTest extends BaseCardTest {
         harness.addMana(spellCaster, ManaColor.BLACK, 2);
         harness.castAndResolveInstant(spellCaster, 0,
                 harness.getPermanentId(creatureController, "Dross Crocodile"));
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntil(TurnStep.END_STEP);
-        while (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
     }
 
     @Test

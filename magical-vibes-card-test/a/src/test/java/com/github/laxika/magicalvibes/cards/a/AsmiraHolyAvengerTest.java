@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.SacredMesa;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,15 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AsmiraHolyAvenger.class, BayFalcon.class, RayOfCommand.class, DarkBanishing.class, SacredMesa.class})
 class AsmiraHolyAvengerTest extends BaseCardTest {
-
-    private void advanceToEndStepAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
-    }
 
     private Permanent addAsmira() {
         return harness.addToBattlefieldAndReturn(player1, new AsmiraHolyAvenger());

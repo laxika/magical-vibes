@@ -30,7 +30,7 @@ class PartingGustTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(Card::getId).contains(bear.getCard().getId());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanent(player2, "Barkform Harvester");
         assertThat(returned.getId()).isNotEqualTo(bear.getId());
@@ -52,7 +52,7 @@ class PartingGustTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(Card::getId).contains(bear.getCard().getId());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player2, "Barkform Harvester");
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -107,7 +107,7 @@ class PartingGustTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BarkformHarvester());
         setOwnerAndController(creature, player2, player1);
         cast(creature.getId(), false);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Barkform Harvester");
         Permanent returned = findPermanent(player2, "Barkform Harvester");
@@ -139,12 +139,5 @@ class PartingGustTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.castInstantWithGift(player1, 0, targetId, giftPromised);
         harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

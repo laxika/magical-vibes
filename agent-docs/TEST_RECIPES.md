@@ -35,6 +35,9 @@ void      drawCard(Player player)                      // as an effect draws; it
 void prepareMainPhase(Player activePlayer)             // jumps to their precombat main with priority; no untap, trigger or draw
 void prepareMainPhase()                                // player1's
 void advanceToUpkeep(Player activePlayer)              // forces active player, UNTAP -> upkeep
+void advanceToEndStep(Player activePlayer)             // their postcombat main -> end step; what triggered is on the stack
+void advanceToEndStep()                                // player1's
+void advanceToEndStepAndResolve(Player activePlayer)   // and resolves it, still in the end step; also () for player1
 void declareAttackers(Player player, List<Integer> attackerIndices)
 void declareAttackers(List<Integer> attackerIndices)   // player1 attacks
 void declareAttackers(Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) // index -> player or permanent attacked
@@ -46,7 +49,15 @@ void declareBlock(Permanent blocker, Permanent attacker) // player2 blocks playe
 void resolveCombat(Player activePlayer)                // declare blockers -> combat damage
 void resolveCombat()                                   // player1 attacks
 void resolveAllTriggers()                              // passes priority until the stack is empty
+void resolveAllTriggersInStep()                        // and stays in the current step
 ```
+
+Once the stack is empty and nobody can act, the game passes on by itself, through cleanup into the next turn: after
+`harness.passUntil(step)` a plain `harness.passBothPriorities()` resolves the trigger and may leave the step. Use the
+`...AndResolve` methods or `resolveAllTriggersInStep()` to look at the step itself. A test about what comes after
+("until end of turn" has ended, the hand is discarded down) advances there by name, e.g.
+`harness.passUntil(player2, TurnStep.UPKEEP)`. To walk through the turn instead of jumping to the postcombat main,
+use `harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP)`.
 
 `declareBlock` and `gs.declareBlockers` go on through combat damage when nothing stops them: calling
 `harness.resolveCombatDamage()` afterwards deals the damage twice.

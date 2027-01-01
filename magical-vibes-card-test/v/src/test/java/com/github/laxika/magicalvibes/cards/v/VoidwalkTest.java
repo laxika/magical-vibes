@@ -33,7 +33,8 @@ class VoidwalkTest extends BaseCardTest {
                 .anyMatch(card -> card.getName().equals("Armored Transport"));
         harness.assertInGraveyard(player1, "Voidwalk");
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player2, "Armored Transport");
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -83,7 +84,8 @@ class VoidwalkTest extends BaseCardTest {
                 .filteredOn(card -> card.getName().equals("Voidwalk")).hasSize(1);
         harness.assertNotInGraveyard(player1, "Voidwalk");
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(countPermanents(player2, "Armored Transport")).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Armored Transport");
@@ -125,7 +127,8 @@ class VoidwalkTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Armored Transport");
         harness.assertInGraveyard(player1, "Voidwalk");
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Armored Transport");
     }
@@ -145,7 +148,8 @@ class VoidwalkTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Voidwalk");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player2, "Armored Transport");
     }
@@ -164,15 +168,11 @@ class VoidwalkTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(card -> card.getId().equals(target.getCard().getId()));
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player2, "Armored Transport");
         harness.assertNotOnBattlefield(player1, "Armored Transport");
         assertThat(findPermanent(player2, "Armored Transport").isTapped()).isFalse();
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

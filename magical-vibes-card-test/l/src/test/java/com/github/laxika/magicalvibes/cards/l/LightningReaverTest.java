@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -72,7 +71,7 @@ class LightningReaverTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         resolveCombat();
-        harness.passBothPriorities(); // resolve counter trigger
+        resolveAllTriggersInStep(); // the counter
 
         assertThat(reaver.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
@@ -201,12 +200,5 @@ class LightningReaverTest extends BaseCardTest {
 
     private Permanent addReadyReaver() {
         return addCreatureReady(player1, new LightningReaver());
-    }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance POSTCOMBAT_MAIN -> END_STEP, triggers fire
     }
 }

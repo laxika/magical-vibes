@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.ProteanHydra;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +31,7 @@ class AbidingGraceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AbidingGrace());
         harness.setLife(player1, 20);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, GAIN_LIFE);
         harness.passBothPriorities();
 
@@ -47,7 +45,7 @@ class AbidingGraceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AbidingGrace());
         harness.setGraveyard(player1, List.of(creature));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, RETURN_CREATURE);
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -64,7 +62,7 @@ class AbidingGraceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AbidingGrace());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThatThrownBy(() -> harness.handleListChoice(player1, RETURN_CREATURE))
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -77,7 +75,7 @@ class AbidingGraceTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature, new Ornithopter(), new BoneShards(), new GrizzlyBears()));
         harness.setGraveyard(player2, List.of(new EliteVanguard()));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, RETURN_CREATURE);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -100,7 +98,7 @@ class AbidingGraceTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setGraveyard(player1, List.of(creature));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, RETURN_CREATURE);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.setGraveyard(player1, List.of());
@@ -117,7 +115,7 @@ class AbidingGraceTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new AbidingGrace());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -130,7 +128,7 @@ class AbidingGraceTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setGraveyard(player1, List.of(new EliteVanguard()));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, GAIN_LIFE);
         harness.passBothPriorities();
 
@@ -147,7 +145,7 @@ class AbidingGraceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AbidingGrace());
         harness.setGraveyard(player1, List.of(creature));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, RETURN_CREATURE);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -165,7 +163,7 @@ class AbidingGraceTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setGraveyard(player1, List.of(new EliteVanguard()));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThatThrownBy(() -> harness.handleListChoice(player1, RETURN_CREATURE))
                 .isInstanceOf(IllegalArgumentException.class);
 
@@ -173,13 +171,5 @@ class AbidingGraceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertLife(player1, 21);
         harness.assertInGraveyard(player1, "Elite Vanguard");
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

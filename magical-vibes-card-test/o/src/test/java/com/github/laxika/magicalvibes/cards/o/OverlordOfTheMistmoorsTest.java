@@ -59,7 +59,7 @@ class OverlordOfTheMistmoorsTest extends BaseCardTest {
         Permanent overlord = castWithImpending();
         overlord.setCounterCount(CounterType.TIME, 1);
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
@@ -98,11 +98,11 @@ class OverlordOfTheMistmoorsTest extends BaseCardTest {
         Permanent overlord = castWithImpending();
 
         for (int remaining = 3; remaining >= 0; remaining--) {
-            advanceToOwnEndStep();
+            advanceToEndStepAndResolve();
             assertThat(overlord.getCounterCount(CounterType.TIME)).isEqualTo(remaining);
             assertThat(gqs.isCreature(gd, overlord)).isEqualTo(remaining == 0);
         }
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
         assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();
     }
 
@@ -129,7 +129,7 @@ class OverlordOfTheMistmoorsTest extends BaseCardTest {
         assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();
         overlord.setCounterCount(CounterType.TIME, 2);
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(overlord.getCounterCount(CounterType.TIME)).isEqualTo(2);
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
@@ -154,13 +154,5 @@ class OverlordOfTheMistmoorsTest extends BaseCardTest {
         resolveAllTriggers();
 
         return findPermanent(player1, "Overlord of the Mistmoors");
-    }
-
-    private void advanceToOwnEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

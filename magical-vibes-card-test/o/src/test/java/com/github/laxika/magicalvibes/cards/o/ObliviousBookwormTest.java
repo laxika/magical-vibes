@@ -77,7 +77,7 @@ class ObliviousBookwormTest extends BaseCardTest {
         Card drawn = new CanyonLurkers();
         harness.setLibrary(player1, List.of(drawn));
 
-        advanceToBookwormMay();
+        advanceToEndStep();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -160,7 +160,7 @@ class ObliviousBookwormTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         harness.setHand(player1, List.of());
 
-        advanceToBookwormMay();
+        advanceToEndStep();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.turnFaceUp(player1, 1);
@@ -183,7 +183,7 @@ class ObliviousBookwormTest extends BaseCardTest {
         harness.setHand(player1, List.of(retained));
         LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
 
-        advanceToBookwormMay();
+        advanceToEndStep();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -201,22 +201,14 @@ class ObliviousBookwormTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CanyonLurkers()));
         LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
 
-        advanceToBookwormMay();
+        advanceToEndStep();
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Oblivious Bookworm"));
     }
 
     private void resolveBookwormMay() {
-        advanceToBookwormMay();
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-    }
-
-    private void advanceToBookwormMay() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
     }
 }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.l.Lignify;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -37,11 +36,9 @@ class NettlevineBlightTest extends BaseCardTest {
 
     /** Enters the end step with triggered abilities waiting on the stack. */
     private void beginEndStep(Player player) {
-        harness.forceActivePlayer(player);
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player, TurnStep.END_STEP);
+        advanceToEndStep(player);
     }
 
     private void runEndStep(Player player) {

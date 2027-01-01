@@ -63,7 +63,7 @@ class KrangShredderTest extends BaseCardTest {
         Permanent leavingPermanent = addCreatureReady(player1, new GrizzlyBears());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leavingPermanent));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
         harness.handleMayAbilityChosen(player1, true);
@@ -97,7 +97,7 @@ class KrangShredderTest extends BaseCardTest {
         Permanent leaving = addCreatureReady(player1, new GrizzlyBears());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leaving));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.getCardsExiledByPermanent(source.getId())).containsExactly(first, second);
@@ -130,7 +130,7 @@ class KrangShredderTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent leaving = addCreatureReady(player1, new GrizzlyBears());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leaving));
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -150,7 +150,7 @@ class KrangShredderTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent leaving = addCreatureReady(player1, new GrizzlyBears());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leaving));
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -163,12 +163,5 @@ class KrangShredderTest extends BaseCardTest {
 
     private Permanent addReadySource() {
         return addCreatureReady(player1, new KrangShredder());
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

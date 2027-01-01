@@ -40,7 +40,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
         BrunaTheFadingLight bruna = new BrunaTheFadingLight();
         harness.addToBattlefield(player1, bruna);
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -57,7 +57,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
         bruna.setOwnerId(player2.getId());
         harness.addToBattlefield(player1, bruna);
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
 
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Gisela, the Broken Blade");
@@ -71,7 +71,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
         harness.addToBattlefield(player1, gisela);
         harness.addToBattlefield(player1, new BrunaTheFadingLight());
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
 
         assertThat(gd.stack).isEmpty();
     }
@@ -93,7 +93,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
     void doesNotMeldWhenGiselaLeavesBeforeResolution() {
         var gisela = harness.addToBattlefieldAndReturn(player1, new GiselaTheBrokenBlade());
         harness.addToBattlefield(player1, new BrunaTheFadingLight());
-        advanceToControllerEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
 
         harness.inMutationScope(() ->
@@ -109,7 +109,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
     void meldedBriselaIsNotDestroyedByZeroCounterRatchetBomb() {
         harness.addToBattlefield(player1, new GiselaTheBrokenBlade());
         harness.addToBattlefield(player1, new BrunaTheFadingLight());
-        advanceToControllerEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Brisela, Voice of Nightmares");
         harness.addToBattlefield(player2, new RatchetBomb());
@@ -126,7 +126,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
     void meldedBriselaIsDestroyedByElevenCounterRatchetBomb() {
         harness.addToBattlefield(player1, new GiselaTheBrokenBlade());
         harness.addToBattlefield(player1, new BrunaTheFadingLight());
-        advanceToControllerEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Brisela, Voice of Nightmares");
         var bomb = harness.addToBattlefieldAndReturn(player2, new RatchetBomb());
@@ -147,7 +147,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
         token.setToken(true);
         harness.addToBattlefield(player1, token);
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).isNotEmpty();
         harness.passBothPriorities();
 
@@ -163,7 +163,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
         Permanent gisela = harness.addToBattlefieldAndReturn(player1, new GiselaTheBrokenBlade());
         Permanent bruna = harness.addToBattlefieldAndReturn(player1, namedBruna());
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).isNotEmpty();
         harness.passBothPriorities();
 
@@ -184,7 +184,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
         harness.addToBattlefield(player1, gisela);
         harness.addToBattlefield(player1, namedBruna());
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
 
         Card brisela = findPermanent(player1, "Brisela, Voice of Nightmares").getCard();
@@ -197,7 +197,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
     void doesNotTriggerWithoutBruna() {
         harness.addToBattlefield(player1, new GiselaTheBrokenBlade());
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Gisela, the Broken Blade");
     }
@@ -208,7 +208,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GiselaTheBrokenBlade());
         harness.addToBattlefield(player2, namedBruna());
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -218,7 +218,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
         Permanent gisela = harness.addToBattlefieldAndReturn(player1, new GiselaTheBrokenBlade());
         Permanent bruna = harness.addToBattlefieldAndReturn(player1, namedBruna());
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).isNotEmpty();
 
         // Remove Bruna before the meld resolves
@@ -239,7 +239,7 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
         Card giselaCard = gisela.getOriginalCard();
         Card brunaCard = bruna.getOriginalCard();
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
 
         Permanent brisela = findPermanent(player1, "Brisela, Voice of Nightmares");
@@ -253,11 +253,5 @@ class GiselaTheBrokenBladeTest extends BaseCardTest {
 
     private static Card namedBruna() {
         return new BrunaTheFadingLight();
-    }
-
-    private void advanceToControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

@@ -84,7 +84,7 @@ class TezzeretArtificeMasterTest extends BaseCardTest {
 
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Mountain()));
 
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -104,7 +104,7 @@ class TezzeretArtificeMasterTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        advanceIntoEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
     }
@@ -174,7 +174,7 @@ class TezzeretArtificeMasterTest extends BaseCardTest {
         Mountain land = new Mountain();
         harness.setLibrary(player1, List.of(sorcery, land));
 
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -196,7 +196,7 @@ class TezzeretArtificeMasterTest extends BaseCardTest {
         Mountain land = new Mountain();
         harness.setLibrary(player1, List.of(land));
 
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleCardChosen(player1, -1);
 
         harness.assertNotOnBattlefield(player1, "Mountain");
@@ -208,15 +208,6 @@ class TezzeretArtificeMasterTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player, new IcyManipulator());
         }
-    }
-
-    /** Advances {@code activePlayer} into their end step so the step's triggers are collected. */
-    private void advanceIntoEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private Permanent addReadyTezzeret(Player player, int loyalty) {

@@ -224,11 +224,7 @@ class ApplejackTest extends BaseCardTest {
     private void gatherWith(Card... sideboard) {
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(sideboard)));
         harness.addToBattlefield(player1, new Applejack());
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve();
     }
 
     private void answerToy(Card toy) {

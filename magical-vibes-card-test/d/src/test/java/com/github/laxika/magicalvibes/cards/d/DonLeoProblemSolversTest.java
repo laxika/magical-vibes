@@ -32,7 +32,7 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         UUID artifactId = artifact.getId();
         UUID creatureId = creature.getId();
 
-        beginEndStepTrigger();
+        advanceToEndStep();
 
         PendingInteraction.MultiPermanentChoice artifactChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -62,7 +62,7 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        beginEndStepTrigger();
+        advanceToEndStep();
 
         PendingInteraction.MultiPermanentChoice artifactChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -88,7 +88,7 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DonLeoProblemSolvers());
         Permanent artifactCreature = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        beginEndStepTrigger();
+        advanceToEndStep();
         harness.handleMultiplePermanentsChosen(player1, List.of(artifactCreature.getId()));
 
         PendingInteraction.MultiPermanentChoice creatureChoice =
@@ -119,7 +119,7 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        beginEndStepTrigger();
+        advanceToEndStep();
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(warden.getId()));
         harness.passBothPriorities();
@@ -137,7 +137,7 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new DonLeoProblemSolvers());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        beginEndStepTrigger();
+        advanceToEndStep();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMultiplePermanentsChosen(player1, List.of(source.getId()));
         harness.passBothPriorities();
@@ -152,7 +152,7 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new DonLeoProblemSolvers());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        beginEndStepTrigger();
+        advanceToEndStep();
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -172,11 +172,5 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanent(player1, "Don & Leo, Problem Solvers").getId()).isEqualTo(source.getId());
-    }
-
-    private void beginEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

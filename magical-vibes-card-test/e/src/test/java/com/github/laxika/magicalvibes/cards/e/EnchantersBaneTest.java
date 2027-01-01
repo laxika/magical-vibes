@@ -149,10 +149,7 @@ class EnchantersBaneTest extends BaseCardTest {
     }
 
     private void moveToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
+        advanceToEndStep(activePlayer);
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
     }
 }

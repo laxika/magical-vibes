@@ -78,7 +78,8 @@ class BankJobTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
 
-        resolveNextEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(countPermanents(player1, "Treasure")).isZero();
     }
@@ -92,7 +93,8 @@ class BankJobTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        resolveNextEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
@@ -113,7 +115,8 @@ class BankJobTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, bankJob.getId());
         harness.assertNotOnBattlefield(player1, "Bank Job");
-        resolveNextEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(1);
@@ -129,7 +132,8 @@ class BankJobTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        resolveNextEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature);
         assertThat(gd.findExiledCard(creature.getId())).isNotNull();
@@ -150,15 +154,10 @@ class BankJobTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castFromExile(player1, creature.getId());
         harness.passBothPriorities();
-        resolveNextEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(countPermanents(player1, "Grizzly Bears")).isEqualTo(1);
         assertThat(countPermanents(player1, "Treasure")).isZero();
-    }
-
-    /** Advances to the end step of the turn Bank Job triggered in and resolves what triggers there. */
-    private void resolveNextEndStep() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

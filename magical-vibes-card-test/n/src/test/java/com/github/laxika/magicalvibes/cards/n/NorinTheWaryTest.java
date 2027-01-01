@@ -35,7 +35,8 @@ class NorinTheWaryTest extends BaseCardTest {
         assertExiled(norin);
 
         harness.passBothPriorities();
-        advanceToEndStep(player2);
+        harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertReturned(norin);
     }
@@ -57,7 +58,8 @@ class NorinTheWaryTest extends BaseCardTest {
         assertExiled(norin);
 
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertReturned(norin);
     }
@@ -82,7 +84,8 @@ class NorinTheWaryTest extends BaseCardTest {
         assertExiled(norin);
 
         harness.passBothPriorities();
-        advanceToEndStep(player2);
+        harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertReturned(norin);
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -100,7 +103,8 @@ class NorinTheWaryTest extends BaseCardTest {
 
         assertExiled(norin);
 
-        advanceToEndStep(player2);
+        harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertReturned(norin);
     }
@@ -120,7 +124,8 @@ class NorinTheWaryTest extends BaseCardTest {
 
         resolveAllTriggers();
         harness.assertOnBattlefield(player1, "Ashcoat Bear");
-        advanceToEndStep(player1);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
         assertReturned(norin);
     }
 
@@ -133,7 +138,8 @@ class NorinTheWaryTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertExiled(norin);
-        advanceToEndStep(player1);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
         harness.assertLife(player2, 20);
         assertReturned(norin);
         Permanent returned = findPermanent(player1, "Norin the Wary");
@@ -178,10 +184,5 @@ class NorinTheWaryTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(norin.getCard().getId()));
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .noneMatch(card -> card.getId().equals(norin.getCard().getId()));
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.passUntilWithNoAttackers(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

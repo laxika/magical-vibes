@@ -236,14 +236,7 @@ class PizzaFaceGastromancerTest extends BaseCardTest {
         advanceToEndStep();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
     }
 
     private void remove(Permanent permanent) {

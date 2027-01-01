@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +20,7 @@ class GreatUncleanOneTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new GreatUncleanOne());
 
-        runToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -48,7 +46,7 @@ class GreatUncleanOneTest extends BaseCardTest {
         harness.setLife(player2, 22);
         harness.addToBattlefield(player1, new GreatUncleanOne());
 
-        runToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -63,7 +61,7 @@ class GreatUncleanOneTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new GreatUncleanOne());
 
-        enterEndStep(player2);
+        advanceToEndStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -78,7 +76,7 @@ class GreatUncleanOneTest extends BaseCardTest {
         harness.setLife(player2, 23);
         harness.addToBattlefield(player1, new GreatUncleanOne());
 
-        runToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(21);
         assertThat(countPermanents(player1, "Plaguebearer of Nurgle")).isZero();
@@ -90,7 +88,7 @@ class GreatUncleanOneTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new GreatUncleanOne());
-        enterEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.setLife(player1, 17);
@@ -107,7 +105,7 @@ class GreatUncleanOneTest extends BaseCardTest {
         harness.setLife(player2, 22);
         harness.addToBattlefield(player1, new GreatUncleanOne());
         harness.addToBattlefield(player1, new GreatUncleanOne());
-        enterEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(2);
 
         harness.passBothPriorities();
@@ -119,17 +117,5 @@ class GreatUncleanOneTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(countPermanents(player1, "Plaguebearer of Nurgle")).isEqualTo(1);
-    }
-
-    private void enterEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
-    private void runToEndStep() {
-        enterEndStep(player1);
-        harness.passBothPriorities();
     }
 }

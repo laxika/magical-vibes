@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +42,7 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -64,7 +63,7 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -125,7 +124,7 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
     @Test
     void believeHasNoEndStepAbility() {
         castAndChoose("Believe");
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -134,7 +133,7 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
     @Test
     void doubtDoesNotTriggerAtOpponentsEndStep() {
         castAndChoose("Doubt");
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -146,7 +145,7 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnCard));
         castAndChoose("Doubt");
         Permanent investigators = findPermanent(player1, "Phenomenon Investigators");
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
@@ -162,7 +161,7 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
         GrizzlyBears bearsCard = new GrizzlyBears();
         bearsCard.setOwnerId(player1.getId());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, bearsCard);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, bears.getId());
         resolveAllTriggers();
@@ -179,7 +178,7 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
         GrizzlyBears borrowedCard = new GrizzlyBears();
         borrowedCard.setOwnerId(player2.getId());
         harness.addToBattlefield(player1, borrowedCard);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
     }
@@ -197,14 +196,6 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
         harness.addMana(caster, ManaColor.RED, 1);
         UUID targetId = harness.getPermanentId(targetController, "Grizzly Bears");
         harness.castAndResolveInstant(caster, 0, targetId);
-        resolveAllTriggers();
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
         resolveAllTriggers();
     }
 }

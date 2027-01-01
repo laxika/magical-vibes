@@ -26,7 +26,7 @@ class AvacynianMissionariesTest extends BaseCardTest {
         Permanent missionaries = addMissionaries();
         attachEquipment(missionaries);
 
-        resolveEndStepTransform();
+        advanceToEndStepAndResolve();
 
         assertThat(missionaries.isTransformed()).isTrue();
         assertThat(missionaries.getCard().getName()).isEqualTo("Lunarch Inquisitors");
@@ -37,7 +37,7 @@ class AvacynianMissionariesTest extends BaseCardTest {
     void doesNotTransformWhenNotEquipped() {
         Permanent missionaries = addMissionaries();
 
-        resolveEndStepTransform();
+        advanceToEndStepAndResolve();
 
         assertThat(missionaries.isTransformed()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -50,7 +50,7 @@ class AvacynianMissionariesTest extends BaseCardTest {
         attachEquipment(missionaries);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SeagrafSkaab());
 
-        resolveEndStepTransform();
+        advanceToEndStepAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -75,7 +75,7 @@ class AvacynianMissionariesTest extends BaseCardTest {
         Permanent missionaries = addMissionaries();
         attachEquipment(missionaries);
 
-        resolveEndStepTransform();
+        advanceToEndStepAndResolve();
 
         assertThat(missionaries.isTransformed()).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -122,7 +122,7 @@ class AvacynianMissionariesTest extends BaseCardTest {
         attachEquipment(missionaries);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SeagrafSkaab());
 
-        resolveEndStepTransform();
+        advanceToEndStepAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.assertOnBattlefield(player2, "Seagraf Skaab");
         harness.passBothPriorities();
@@ -139,7 +139,7 @@ class AvacynianMissionariesTest extends BaseCardTest {
         Permanent equipment = attachEquipment(missionaries);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SeagrafSkaab());
 
-        resolveEndStepTransform();
+        advanceToEndStepAndResolve();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, missionaries.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -161,7 +161,7 @@ class AvacynianMissionariesTest extends BaseCardTest {
         attachEquipment(missionaries);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SeagrafSkaab());
 
-        resolveEndStepTransform();
+        advanceToEndStepAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -177,7 +177,7 @@ class AvacynianMissionariesTest extends BaseCardTest {
         attachEquipment(missionaries);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SeagrafSkaab());
 
-        resolveEndStepTransform();
+        advanceToEndStepAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.setHand(player2, List.of(new JustTheWind()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -203,7 +203,7 @@ class AvacynianMissionariesTest extends BaseCardTest {
         Permanent targetEquipment = harness.addToBattlefieldAndReturn(player2, new TrueFaithCenser());
         targetEquipment.setAttachedTo(target.getId());
 
-        resolveEndStepTransform();
+        advanceToEndStepAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -243,7 +243,7 @@ class AvacynianMissionariesTest extends BaseCardTest {
         attachEquipment(missionaries);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SeagrafSkaab());
 
-        resolveEndStepTransform();
+        advanceToEndStepAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -282,13 +282,5 @@ class AvacynianMissionariesTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new TrueFaithCenser());
         equipment.setAttachedTo(creature.getId());
         return equipment;
-    }
-
-    private void resolveEndStepTransform() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

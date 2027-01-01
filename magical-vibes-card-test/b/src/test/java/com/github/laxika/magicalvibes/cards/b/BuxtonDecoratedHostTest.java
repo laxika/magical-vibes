@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +27,7 @@ class BuxtonDecoratedHostTest extends BaseCardTest {
         tappedCreature.tap();
         harness.setLibrary(player1, List.of(new LlanowarElves(), new GrizzlyBears(), new Forest()));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
         assertThat(findPermanent(player1, "Llanowar Elves").isTapped()).isFalse();
@@ -48,7 +46,7 @@ class BuxtonDecoratedHostTest extends BaseCardTest {
         second.tap();
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -94,7 +92,7 @@ class BuxtonDecoratedHostTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).tap();
         harness.setLibrary(player1, List.of(new LlanowarElves(), new LlanowarElves()));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(countPermanents(player1, "Llanowar Elves")).isEqualTo(1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -145,7 +143,7 @@ class BuxtonDecoratedHostTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new BuxtonDecoratedHost()).tap();
         harness.setLibrary(player1, List.of(new Forest(), new GrizzlyBears()));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -157,7 +155,7 @@ class BuxtonDecoratedHostTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new BuxtonDecoratedHost()).tap();
         harness.setLibrary(player1, List.of(new GiantGrowth(), new LlanowarElves()));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -181,7 +179,7 @@ class BuxtonDecoratedHostTest extends BaseCardTest {
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
     }
@@ -195,21 +193,10 @@ class BuxtonDecoratedHostTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).tap();
         harness.setLibrary(player1, List.of(new com.github.laxika.magicalvibes.cards.i.IchorWellspring(), new Forest()));
 
-        resolveEndStep(player1);
+        advanceToEndStep(player1);
+        harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Ichor Wellspring");
         assertThat(gd.stack).anyMatch(e -> e.getCard().getName().equals("Ichor Wellspring"));
-    }
-
-    private void resolveEndStep(Player activePlayer) {
-        advanceToEndStep(activePlayer);
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

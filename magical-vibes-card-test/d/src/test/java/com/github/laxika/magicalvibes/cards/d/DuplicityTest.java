@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.StealEnchantment;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,14 +28,6 @@ class DuplicityTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve enchantment → ETB trigger on stack
         harness.passBothPriorities(); // resolve ETB trigger
         return harness.getPermanentId(player1, "Duplicity");
-    }
-
-    private void advanceToEndStepTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities(); // resolve trigger
     }
 
     @Test
@@ -129,7 +120,7 @@ class DuplicityTest extends BaseCardTest {
         Card discardedCard = new Forest();
         harness.setHand(player1, List.of(discardedCard));
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleCardChosen(player1, 0); // choose which card to discard
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -145,7 +136,7 @@ class DuplicityTest extends BaseCardTest {
         Card handCard = new Forest();
         harness.setHand(player1, List.of(handCard));
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .singleElement().extracting(Card::getId).isEqualTo(handCard.getId());

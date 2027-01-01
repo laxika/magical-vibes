@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -82,7 +81,7 @@ class VoodooDollTest extends BaseCardTest {
         doll.setCounterCount(CounterType.PIN, 3);
         harness.setLife(player1, 20);
 
-        resolveControllerEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertNotOnBattlefield(player1, "Voodoo Doll");
         harness.assertInGraveyard(player1, "Voodoo Doll");
@@ -97,7 +96,7 @@ class VoodooDollTest extends BaseCardTest {
         doll.tap();
         harness.setLife(player1, 20);
 
-        resolveControllerEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertOnBattlefield(player1, "Voodoo Doll");
         harness.assertLife(player1, 20);
@@ -125,7 +124,7 @@ class VoodooDollTest extends BaseCardTest {
         doll.setCounterCount(CounterType.PIN, 3);
         harness.setLife(player1, 20);
 
-        resolveControllerEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertOnBattlefield(player1, "Voodoo Doll");
         harness.assertLife(player1, 20);
@@ -180,7 +179,7 @@ class VoodooDollTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        beginControllerEndStep(player1);
+        advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.activateAbility(player1, 0, 3, player2.getId());
         harness.passBothPriorities();
@@ -199,7 +198,7 @@ class VoodooDollTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new Disenchant()));
 
-        beginControllerEndStep(player1);
+        advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.castInstant(player1, 0, doll.getId());
         harness.passBothPriorities();
@@ -216,7 +215,7 @@ class VoodooDollTest extends BaseCardTest {
         doll.setCounterCount(CounterType.PIN, 2);
         harness.setLife(player1, 20);
 
-        beginControllerEndStep(player1);
+        advanceToEndStep(player1);
         doll.setCounterCount(CounterType.PIN, 5);
         harness.passBothPriorities();
 
@@ -241,17 +240,5 @@ class VoodooDollTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);
-    }
-
-    private void resolveControllerEndStep(Player activePlayer) {
-        beginControllerEndStep(activePlayer);
-        harness.passBothPriorities();
-    }
-
-    private void beginControllerEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

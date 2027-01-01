@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -61,7 +60,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(ownBottom));
         harness.setLibrary(player2, List.of(opponentTop, opponentBottom));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.getCardsExiledByPermanent(arvinox.getId())).containsExactly(opponentBottom);
         assertThat(gd.exiledCards).filteredOn(entry -> arvinox.getId().equals(entry.sourcePermanentId()))
@@ -77,7 +76,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Card exiled = new GrizzlyBears();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -97,7 +96,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Card exiledLand = new Forest();
         harness.setLibrary(player2, List.of(new GrizzlyBears(), exiledLand));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -113,7 +112,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Card exiled = new GrizzlyBears();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, arvinox));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -133,7 +132,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Card instant = new GiantGrowth();
         harness.setLibrary(player2, List.of(instant));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, instant.getId(), target.getId()))
@@ -146,7 +145,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
         Card creature = new GrizzlyBears();
         harness.setLibrary(player2, List.of(creature));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, creature.getId()))
@@ -158,7 +157,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
     void mayStillLookAtExiledLandAfterArvinoxLeaves() {
         Permanent arvinox = harness.addToBattlefieldAndReturn(player1, new ArvinoxTheMindFlail());
         harness.setLibrary(player2, List.of(new Forest()));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, arvinox));
         harness.clearMessages();
 
@@ -174,7 +173,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Permanent arvinox = createCreatureArvinox();
         Card exiled = new GrizzlyBears();
         harness.setLibrary(player2, List.of(exiled));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         stealArvinox(arvinox);
         harness.addMana(player2, ManaColor.WHITE, 2);
 
@@ -187,7 +186,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
     void lookPermissionStaysWithPreviousController() {
         Permanent arvinox = createCreatureArvinox();
         harness.setLibrary(player2, List.of(new Forest()));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         stealArvinox(arvinox);
         harness.clearMessages();
 
@@ -271,7 +270,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
         Card exiled = new MatterReshaper();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 3);
 
@@ -287,7 +286,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
         Card exiled = new MatterReshaper();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -305,7 +304,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
         Card exiled = new BonecrusherGiant();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -321,7 +320,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
         Card exiled = new BonecrusherGiant();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 3);
 
@@ -337,7 +336,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Permanent arvinox = harness.addToBattlefieldAndReturn(player1, new ArvinoxTheMindFlail());
         harness.setLibrary(player2, List.of());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getCardsExiledByPermanent(arvinox.getId())).isEmpty();
@@ -375,14 +374,6 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
-    }
-
     @Test
     @CardUsed(ExtusOriqOverlord.class)
     @DisplayName("An exiled modal double-faced creature card can't be cast as its sorcery back face (CR 712.8c)")
@@ -390,7 +381,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
         Card exiled = new ExtusOriqOverlord();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 8);
 
@@ -407,7 +398,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Permanent arvinox = harness.addToBattlefieldAndReturn(player1, new ArvinoxTheMindFlail());
         Card exiled = new BonecrusherGiant();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, arvinox));
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);

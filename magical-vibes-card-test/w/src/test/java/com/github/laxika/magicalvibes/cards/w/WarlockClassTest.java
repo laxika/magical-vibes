@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,7 +28,7 @@ class WarlockClassTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, bears.getId());
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
     }
@@ -39,7 +38,7 @@ class WarlockClassTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WarlockClass());
         harness.setLife(player2, 20);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
     }
@@ -77,7 +76,7 @@ class WarlockClassTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
     }
@@ -91,7 +90,7 @@ class WarlockClassTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, bears.getId());
         harness.addToBattlefield(player1, new WarlockClass());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
     }
@@ -102,7 +101,7 @@ class WarlockClassTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new Shock()));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, bears.getId());
@@ -136,7 +135,7 @@ class WarlockClassTest extends BaseCardTest {
         levelUpToThree(warlockClass);
         harness.setLife(player2, 20);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(warlockClass.getClassLevel()).isEqualTo(3);
@@ -152,7 +151,7 @@ class WarlockClassTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
     }
@@ -230,13 +229,5 @@ class WarlockClassTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 7);
         harness.activateAbility(player1, battlefieldIndex(warlockClass), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

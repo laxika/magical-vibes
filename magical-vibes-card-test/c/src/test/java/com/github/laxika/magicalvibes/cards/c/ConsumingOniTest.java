@@ -124,10 +124,7 @@ class ConsumingOniTest extends BaseCardTest {
 
     private void advanceThroughEndStep(Player activePlayer) {
         gd.turnNumber++;
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
+        advanceToEndStepAndResolve(activePlayer);
     }
 
     @Test

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -29,7 +28,7 @@ class EmergentHauntingTest extends BaseCardTest {
     void becomesCreatureAtEndStep() {
         Permanent haunting = addHaunting();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gqs.isCreature(gd, haunting)).isTrue();
         assertThat(gqs.getEffectivePower(gd, haunting)).isEqualTo(3);
@@ -53,7 +52,7 @@ class EmergentHauntingTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gqs.isCreature(gd, haunting)).isFalse();
     }
@@ -82,7 +81,7 @@ class EmergentHauntingTest extends BaseCardTest {
     void doesNotAnimateDuringOpponentsEndStep() {
         Permanent haunting = addHaunting();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gqs.isCreature(gd, haunting)).isFalse();
     }
@@ -91,7 +90,7 @@ class EmergentHauntingTest extends BaseCardTest {
     @DisplayName("Already animated haunting does not trigger again")
     void doesNotTriggerWhenAlreadyCreature() {
         addHaunting();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
@@ -115,7 +114,7 @@ class EmergentHauntingTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard, secondCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(topCard);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gqs.isCreature(gd, haunting)).isTrue();
     }
@@ -145,19 +144,12 @@ class EmergentHauntingTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent haunting = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gqs.isCreature(gd, haunting)).isFalse();
     }
 
     private Permanent addHaunting() {
         return harness.addToBattlefieldAndReturn(player1, new EmergentHaunting());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

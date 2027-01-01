@@ -238,11 +238,4 @@ class ThassaDeepDwellingTest extends BaseCardTest {
             harness.addToBattlefield(player1, new RiptideTurtle());
         }
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

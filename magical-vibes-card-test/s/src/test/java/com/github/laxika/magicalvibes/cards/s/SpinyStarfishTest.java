@@ -100,7 +100,7 @@ class SpinyStarfishTest extends BaseCardTest {
         WaitingEffects.addRegenerationShields(gd, starfish.getId(), 1);
         damageStarfish(starfish);
 
-        queueEndStepTrigger(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.setHand(player2, List.of(new GuerrillaTactics()));
@@ -138,7 +138,7 @@ class SpinyStarfishTest extends BaseCardTest {
         Permanent starfish = addReadyStarfish(player1);
         WaitingEffects.addRegenerationShields(gd, starfish.getId(), 2);
         damageStarfish(starfish);
-        queueEndStepTrigger(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.setHand(player2, List.of(new GuerrillaTactics()));
@@ -154,7 +154,7 @@ class SpinyStarfishTest extends BaseCardTest {
     void firstRegenerationDuringEndStepDoesNotTrigger() {
         Permanent starfish = addReadyStarfish(player1);
         WaitingEffects.addRegenerationShields(gd, starfish.getId(), 1);
-        queueEndStepTrigger(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).isEmpty();
 
         harness.setHand(player2, List.of(new GuerrillaTactics()));
@@ -196,22 +196,6 @@ class SpinyStarfishTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         harness.castAndResolveInstant(player2, 0, starfish.getId());
-    }
-
-    private void advanceToEndStepAndResolve() {
-        advanceToEndStepAndResolve(player1);
-    }
-
-    private void advanceToEndStepAndResolve(Player activePlayer) {
-        queueEndStepTrigger(activePlayer);
-        resolveAllTriggers();
-    }
-
-    private void queueEndStepTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 
     private void activateRegeneration(Permanent starfish) {

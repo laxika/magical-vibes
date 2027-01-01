@@ -29,7 +29,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         addAura(player1, ownCreature);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(als.attackRequirements(gd, enchantedOpponent).size()).isEqualTo(1);
         assertThat(als.attackRequirements(gd, opponentWithOpponentsAura).size()).isZero();
@@ -44,7 +44,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         Permanent enchantedOpponent = addCreatureReady(player2, new GrizzlyBears());
         addAura(player1, enchantedOpponent);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         gd.rulesEvents.occur(new TurnEvent.Began(player1.getId()));
 
         assertThat(als.attackRequirements(gd, enchantedOpponent).size()).isZero();
@@ -61,7 +61,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         addAura(player1, first);
         addAura(player1, second);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(kaima.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(als.attackRequirements(gd, first).size()).isEqualTo(1);
@@ -76,7 +76,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         Permanent aura = addAura(player1, creature);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
         assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
@@ -145,8 +145,8 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         addAura(player1, creature);
 
-        resolveControllerEndStep();
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
+        advanceToEndStepAndResolve();
 
         assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
     }
@@ -158,8 +158,8 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         addAura(player1, creature);
 
-        resolveControllerEndStep();
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
+        advanceToEndStepAndResolve();
 
         assertThat(kaima.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -178,7 +178,7 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(kaima.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(als.attackRequirements(gd, creature).size()).isEqualTo(1);
@@ -188,13 +188,5 @@ class KaimaTheFracturedCalmTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(controller, new Hobble());
         aura.setAttachedTo(host.getId());
         return aura;
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

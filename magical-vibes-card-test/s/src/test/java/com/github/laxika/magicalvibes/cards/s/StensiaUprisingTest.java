@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.a.AlchemistsRetrieval;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +21,7 @@ class StensiaUprisingTest extends BaseCardTest {
     void createsHumanTokenAtEndStep() {
         Permanent uprising = harness.addToBattlefieldAndReturn(player1, new StensiaUprising());
 
-        resolveEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Human")).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(uprising);
@@ -68,7 +66,7 @@ class StensiaUprisingTest extends BaseCardTest {
             harness.addToBattlefield(player1, new Mountain());
         }
 
-        resolveEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(uprising);
         assertThat(findPermanents(player1, "Human")).hasSize(1);
@@ -80,7 +78,7 @@ class StensiaUprisingTest extends BaseCardTest {
     void doesNotTriggerAtOpponentsEndStep() {
         harness.addToBattlefield(player1, new StensiaUprising());
 
-        resolveEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(findPermanents(player1, "Human")).isEmpty();
         assertThat(gd.stack).isEmpty();
@@ -92,7 +90,7 @@ class StensiaUprisingTest extends BaseCardTest {
         Permanent uprising = addUprisingWithElevenOtherPermanents();
         harness.addToBattlefield(player2, new Mountain());
 
-        resolveEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(uprising).hasSize(13);
@@ -121,7 +119,7 @@ class StensiaUprisingTest extends BaseCardTest {
     void damageUsesSeparateTriggerAndCanTargetCreature() {
         Permanent uprising = addUprisingWithElevenOtherPermanents();
 
-        resolveEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
         Permanent human = findPermanent(player1, "Human");
         harness.handleMayAbilityChosen(player1, true);
         harness.assertInGraveyard(player1, "Stensia Uprising");
@@ -162,16 +160,5 @@ class StensiaUprisingTest extends BaseCardTest {
             harness.addToBattlefield(player1, new Mountain());
         }
         return uprising;
-    }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player, TurnStep.END_STEP);
-    }
-
-    private void resolveEndStepTrigger(Player player) {
-        advanceToEndStep(player);
-        harness.passBothPriorities();
     }
 }

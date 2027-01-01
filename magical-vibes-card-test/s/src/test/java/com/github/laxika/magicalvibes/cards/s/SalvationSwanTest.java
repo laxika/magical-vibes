@@ -33,7 +33,8 @@ class SalvationSwanTest extends BaseCardTest {
         resolveTrigger(target);
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
         assertThat(returned.getId()).isNotEqualTo(originalId);
@@ -138,7 +139,8 @@ class SalvationSwanTest extends BaseCardTest {
 
         castSwan();
         resolveTrigger(target);
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         Permanent returned = findPermanent(player2, "Grizzly Bears");
@@ -154,7 +156,8 @@ class SalvationSwanTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Salvation Swan")));
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player1, "Salvation Swan");
         assertThat(findPermanent(player1, "Grizzly Bears").getCounterCount(CounterType.FLYING))
@@ -171,7 +174,8 @@ class SalvationSwanTest extends BaseCardTest {
         resolveTrigger(target);
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
         assertThat(findPermanent(player1, "Grizzly Bears").getCounterCount(CounterType.FLYING))
                 .isEqualTo(1);
     }
@@ -212,11 +216,6 @@ class SalvationSwanTest extends BaseCardTest {
     private void resolveTrigger(Permanent target) {
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
     }
 }

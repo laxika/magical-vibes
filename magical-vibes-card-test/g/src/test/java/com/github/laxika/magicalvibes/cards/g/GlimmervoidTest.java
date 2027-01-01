@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.w.WeldingJar;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -38,7 +36,7 @@ class GlimmervoidTest extends BaseCardTest {
     void sacrificesAtOpponentsEndStepWithNoArtifacts() {
         harness.addToBattlefield(player1, new Glimmervoid());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertNotOnBattlefield(player1, "Glimmervoid");
         harness.assertInGraveyard(player1, "Glimmervoid");
@@ -50,7 +48,7 @@ class GlimmervoidTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Glimmervoid());
         harness.addToBattlefield(player1, new WeldingJar());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertOnBattlefield(player1, "Glimmervoid");
         harness.assertOnBattlefield(player1, "Welding Jar");
@@ -62,7 +60,7 @@ class GlimmervoidTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Glimmervoid());
         harness.addToBattlefield(player2, new WeldingJar());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertNotOnBattlefield(player1, "Glimmervoid");
         harness.assertInGraveyard(player1, "Glimmervoid");
@@ -74,7 +72,7 @@ class GlimmervoidTest extends BaseCardTest {
     void conditionIsRecheckedOnResolution() {
         harness.addToBattlefield(player1, new Glimmervoid());
 
-        reachEndStep(player2);
+        advanceToEndStep(player2);
 
         harness.addToBattlefield(player1, new WeldingJar());
         harness.passBothPriorities();
@@ -103,7 +101,7 @@ class GlimmervoidTest extends BaseCardTest {
     void sacrificesAtControllersEndStep() {
         harness.addToBattlefield(player1, new Glimmervoid());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertNotOnBattlefield(player1, "Glimmervoid");
         harness.assertInGraveyard(player1, "Glimmervoid");
@@ -115,7 +113,7 @@ class GlimmervoidTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Glimmervoid());
         Permanent jar = harness.addToBattlefieldAndReturn(player1, new WeldingJar());
 
-        reachEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).isEmpty();
         harness.activateAbility(player1, 1, null, jar.getId());
@@ -124,16 +122,5 @@ class GlimmervoidTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Welding Jar");
         harness.assertOnBattlefield(player1, "Glimmervoid");
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        reachEndStep(activePlayer);
-        harness.passBothPriorities();
-    }
-
-    private void reachEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

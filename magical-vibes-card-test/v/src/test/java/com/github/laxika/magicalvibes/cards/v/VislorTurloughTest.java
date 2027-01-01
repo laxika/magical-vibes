@@ -95,7 +95,7 @@ class VislorTurloughTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
@@ -173,26 +173,19 @@ class VislorTurloughTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
         assertThat(als.attackRequirements(gd, findPermanent(player2, "Vislor Turlough")).size()).isEqualTo(1);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     /** How many requirements {@code creature} obeys by attacking {@code targetId} (CR 508.1d). */

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.o.OverlordOfTheBoilerbilges;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -45,7 +44,7 @@ class GlassworksShatteredYardTest extends BaseCardTest {
         int player2Life = gd.getLife(player2.getId());
         castRoom(1);
 
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(player1Life);
@@ -62,13 +61,6 @@ class GlassworksShatteredYardTest extends BaseCardTest {
                 .findFirst().orElseThrow();
     }
 
-    private void forceEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
     @Test
     void lockedShatteredYardDoesNotDealDamageAtYourEndStep() {
         Permanent target = addCreatureReady(player2, new OverlordOfTheBoilerbilges());
@@ -77,7 +69,7 @@ class GlassworksShatteredYardTest extends BaseCardTest {
         resolveAllTriggers();
         int opponentLife = gd.getLife(player2.getId());
 
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLife);
@@ -121,7 +113,7 @@ class GlassworksShatteredYardTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(target.getMarkedDamage()).isEqualTo(4);
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLife - 1);
     }
@@ -132,7 +124,7 @@ class GlassworksShatteredYardTest extends BaseCardTest {
         int controllerLife = gd.getLife(player1.getId());
         int opponentLife = gd.getLife(player2.getId());
 
-        forceEndStep(player2);
+        advanceToEndStep(player2);
         resolveAllTriggers();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(controllerLife);

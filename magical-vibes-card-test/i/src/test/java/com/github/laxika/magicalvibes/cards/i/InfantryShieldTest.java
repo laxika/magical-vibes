@@ -57,7 +57,7 @@ class InfantryShieldTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(warriorTokens(player1)).hasSize(2);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(warriorTokens(player1)).isEmpty();
     }
@@ -124,7 +124,7 @@ class InfantryShieldTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(warriorTokens(player1)).isEmpty();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
     }
 
@@ -142,7 +142,7 @@ class InfantryShieldTest extends BaseCardTest {
         assertThat(warriorTokens(player1)).hasSize(2);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.MENACE)).isFalse();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(warriorTokens(player1)).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
@@ -195,7 +195,7 @@ class InfantryShieldTest extends BaseCardTest {
                     .containsExactlyInAnyOrder(planeswalker.getId(), player2.getId());
         });
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(warriorTokens(player1)).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
@@ -213,13 +213,5 @@ class InfantryShieldTest extends BaseCardTest {
         return findPermanents(player, "Warrior").stream()
                 .filter(permanent -> permanent.getCard().isToken())
                 .toList();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

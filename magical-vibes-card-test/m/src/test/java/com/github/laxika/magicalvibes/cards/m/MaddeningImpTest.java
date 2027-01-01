@@ -30,12 +30,6 @@ class MaddeningImpTest extends BaseCardTest {
         return imp;
     }
 
-    private void runEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Forces the active player's creatures to attack this turn if able")
     void forcesActivePlayersCreaturesToAttack() {
@@ -65,7 +59,7 @@ class MaddeningImpTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        runEndStep();
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .doesNotContain(lazy, summoningSick)
@@ -154,7 +148,7 @@ class MaddeningImpTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
-        runEndStep();
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(tapped);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownBear);
@@ -169,7 +163,7 @@ class MaddeningImpTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         Permanent lateBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        runEndStep();
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(lateBear);
         harness.assertInGraveyard(player2, "Grizzly Bears");

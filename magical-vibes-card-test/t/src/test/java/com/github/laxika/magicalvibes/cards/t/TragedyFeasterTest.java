@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -249,12 +248,5 @@ class TragedyFeasterTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(feaster.getMarkedDamage()).isZero();
         harness.assertOnBattlefield(player2, "Prodigal Pyromancer");
-    }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.END_STEP);
     }
 }

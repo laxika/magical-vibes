@@ -86,11 +86,4 @@ class JiangYangguNeverAloneTest extends BaseCardTest {
             permanent.tap();
         }
     }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

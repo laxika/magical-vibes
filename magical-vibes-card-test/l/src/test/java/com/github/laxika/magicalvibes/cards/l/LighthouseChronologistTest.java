@@ -67,7 +67,7 @@ class LighthouseChronologistTest extends BaseCardTest {
     void extraTurnTriggerSurvivesLosingLevelCounters() {
         Permanent chronologist = addCreatureReady(player1, new LighthouseChronologist());
         chronologist.setCounterCount(CounterType.LEVEL, 7);
-        harness.withAutoStop(TurnStep.END_STEP, () -> advanceToEndStep(player2));
+        advanceToEndStep(player2);
         assertThat(gd.stack).hasSize(1);
 
         chronologist.setCounterCount(CounterType.LEVEL, 0);
@@ -183,19 +183,12 @@ class LighthouseChronologistTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        gs.advanceStep(gd);
-    }
-
     @Test
     @DisplayName("The active player's copy does nothing: \"if it's not your turn\" is checked again for the copy's controller")
     void activePlayersCopyGivesNoExtraTurn() {
         Permanent chronologist = addCreatureReady(player1, new LighthouseChronologist());
         chronologist.setCounterCount(CounterType.LEVEL, 7);
-        harness.withAutoStop(TurnStep.END_STEP, () -> advanceToEndStep(player2));
+        advanceToEndStep(player2);
         assertThat(gd.stack).hasSize(1);
 
         harness.setHand(player2, List.of(new ReturnTheFavor()));

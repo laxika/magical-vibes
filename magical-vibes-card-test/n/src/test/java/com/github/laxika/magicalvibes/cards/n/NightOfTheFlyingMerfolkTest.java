@@ -29,7 +29,7 @@ class NightOfTheFlyingMerfolkTest extends BaseCardTest {
         assertThat(saga.getCounterCount(CounterType.LORE)).isZero();
         assertThat(gd.stack).isEmpty();
 
-        triggerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1);
         assertThat(countPermanents(player1, "Merfolk")).isEqualTo(2);
@@ -44,7 +44,7 @@ class NightOfTheFlyingMerfolkTest extends BaseCardTest {
         Permanent untapped = addCreatureReady(player1, new GrizzlyBears());
         tapped.tap();
 
-        triggerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(tapped.getCounterCount(CounterType.FLYING)).isEqualTo(1);
         assertThat(untapped.getCounterCount(CounterType.FLYING)).isZero();
@@ -61,7 +61,7 @@ class NightOfTheFlyingMerfolkTest extends BaseCardTest {
 
         declareAttackers(List.of(1));
         resolveCombat();
-        triggerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -80,7 +80,7 @@ class NightOfTheFlyingMerfolkTest extends BaseCardTest {
         opposingCreature.tap();
         land.tap();
 
-        triggerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(ownCreature.getCounterCount(CounterType.FLYING)).isEqualTo(1);
         assertThat(opposingCreature.getCounterCount(CounterType.FLYING)).isZero();
@@ -97,7 +97,7 @@ class NightOfTheFlyingMerfolkTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        triggerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Night of the Flying Merfolk");
@@ -116,7 +116,7 @@ class NightOfTheFlyingMerfolkTest extends BaseCardTest {
 
         declareAttackers(List.of(1, 2));
         resolveCombat();
-        triggerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
@@ -134,13 +134,5 @@ class NightOfTheFlyingMerfolkTest extends BaseCardTest {
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isZero();
         assertThat(countPermanents(player1, "Merfolk")).isZero();
-    }
-
-    private void triggerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

@@ -168,9 +168,6 @@ class NavigatorsRuinTest extends BaseCardTest {
 
     private void beginRaidEndStep() {
         markAttackedThisTurn();
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToEndStep();
     }
 }

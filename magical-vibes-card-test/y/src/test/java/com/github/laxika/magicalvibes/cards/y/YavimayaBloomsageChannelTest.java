@@ -147,11 +147,4 @@ class YavimayaBloomsageChannelTest extends BaseCardTest {
     private Permanent addBloomsage() {
         return addCreatureReady(player1, new YavimayaBloomsageChannel());
     }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 }

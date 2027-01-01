@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.r.Revitalize;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,12 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({IndulgingPatrician.class, Revitalize.class})
 class IndulgingPatricianTest extends BaseCardTest {
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 
     @Test
     @DisplayName("Each opponent loses 3 life at your end step after gaining at least 3 life")

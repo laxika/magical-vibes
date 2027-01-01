@@ -46,7 +46,7 @@ class ZurgoThundersDecreeTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(warriorTokens(player1)).hasSize(2);
     }
@@ -58,7 +58,7 @@ class ZurgoThundersDecreeTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(warriorTokens(player1)).isEmpty();
     }
@@ -71,9 +71,9 @@ class ZurgoThundersDecreeTest extends BaseCardTest {
         List<Permanent> tokens = warriorTokens(player1);
         assertThat(tokens).hasSize(2);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.departures().toGraveyard(gd, zurgo);
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(warriorTokens(player1)).containsExactlyInAnyOrderElementsOf(tokens);
     }
@@ -86,7 +86,7 @@ class ZurgoThundersDecreeTest extends BaseCardTest {
         assertThat(warriorTokens(player1)).hasSize(2);
 
         harness.departures().toGraveyard(gd, zurgo);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(warriorTokens(player1)).isEmpty();
     }
@@ -101,7 +101,7 @@ class ZurgoThundersDecreeTest extends BaseCardTest {
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         assertThat(tokens).allSatisfy(token -> assertThat(gqs.cantBeSacrificed(gd, token)).isFalse());
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(tokens).allSatisfy(token -> assertThat(gqs.cantBeSacrificed(gd, token)).isTrue());
         assertThat(gqs.cantBeSacrificed(gd, zurgo)).isFalse();
         harness.forceActivePlayer(player2);
@@ -126,7 +126,7 @@ class ZurgoThundersDecreeTest extends BaseCardTest {
         Permanent token = findPermanents(player1, "Obsidian Battle-Axe").stream()
                 .filter(permanent -> permanent.getCard().isToken()).findFirst().orElseThrow();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gqs.cantBeSacrificed(gd, token)).isTrue();
         assertThat(gqs.cantBeSacrificed(gd, axe)).isFalse();
@@ -136,15 +136,5 @@ class ZurgoThundersDecreeTest extends BaseCardTest {
         return findPermanents(player, "Warrior").stream()
                 .filter(permanent -> permanent.getCard().isToken())
                 .toList();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            harness.passBothPriorities();
-            resolveAllTriggers();
-        });
     }
 }

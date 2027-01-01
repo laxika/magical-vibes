@@ -30,7 +30,7 @@ class RithLiberatedPrimevalTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         castFirecraft(target);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Dragon").stream()
                 .filter(permanent -> permanent.getCard().isToken())).hasSize(1);
@@ -44,7 +44,7 @@ class RithLiberatedPrimevalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Dragon").stream()
                 .filter(permanent -> permanent.getCard().isToken())).isEmpty();
@@ -75,7 +75,7 @@ class RithLiberatedPrimevalTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, target.getId());
         harness.assertInGraveyard(player2, "Flowstone Kavu");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Dragon")).isEmpty();
     }
@@ -91,7 +91,7 @@ class RithLiberatedPrimevalTest extends BaseCardTest {
         assertThat(target.getMarkedDamage()).isEqualTo(2);
         harness.castAndResolveInstant(player1, 0, target.getId());
         harness.assertInGraveyard(player2, "Flowstone Kavu");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Dragon")).hasSize(1);
     }
@@ -107,7 +107,7 @@ class RithLiberatedPrimevalTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Jaya, Fiery Negotiator");
         harness.castAndResolveInstant(player1, 0, target.getId());
         harness.assertInGraveyard(player2, "Jaya, Fiery Negotiator");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Dragon")).hasSize(1);
     }
@@ -119,7 +119,7 @@ class RithLiberatedPrimevalTest extends BaseCardTest {
         castFirecraft(target);
 
         harness.assertInGraveyard(player2, "Jaya, Fiery Negotiator");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Dragon")).isEmpty();
     }
@@ -130,7 +130,7 @@ class RithLiberatedPrimevalTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new FlowstoneKavu());
         castFirecraft(target);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Dragon")).isEmpty();
     }
@@ -141,7 +141,7 @@ class RithLiberatedPrimevalTest extends BaseCardTest {
         castFirecraft(target);
         harness.addToBattlefield(player1, new RithLiberatedPrimeval());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Dragon")).hasSize(1);
     }
@@ -154,7 +154,7 @@ class RithLiberatedPrimevalTest extends BaseCardTest {
         castFirecraft(first);
         castFirecraft(second);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Dragon")).hasSize(1);
     }
@@ -267,13 +267,5 @@ class RithLiberatedPrimevalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ExquisiteFirecraft()));
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castAndResolveSorcery(player1, 0, target.getId());
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

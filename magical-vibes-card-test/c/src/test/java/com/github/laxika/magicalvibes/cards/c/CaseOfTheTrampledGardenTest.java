@@ -50,7 +50,7 @@ class CaseOfTheTrampledGardenTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player1, new GrizzlyBears());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
     }
@@ -63,7 +63,7 @@ class CaseOfTheTrampledGardenTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player1, new GrizzlyBears());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -88,7 +88,7 @@ class CaseOfTheTrampledGardenTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         assertThat(casePermanent.isSolved()).isTrue();
         declareAttackers(List.of(1, 4));
 
@@ -113,7 +113,7 @@ class CaseOfTheTrampledGardenTest extends BaseCardTest {
         Permanent nonAttacker = addCreatureReady(player1, new GrizzlyBears());
 
         addCreatureReady(player1, new GrizzlyBears());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         assertThat(casePermanent.isSolved()).isTrue();
         declareAttackers(List.of(2));
 
@@ -162,7 +162,7 @@ class CaseOfTheTrampledGardenTest extends BaseCardTest {
         addCreatureReady(player2, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -209,7 +209,7 @@ class CaseOfTheTrampledGardenTest extends BaseCardTest {
         for (int i = 0; i < 3; i++) {
             addCreatureReady(player1, new GrizzlyBears());
         }
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         assertThat(casePermanent.isSolved()).isTrue();
         declareAttackers(List.of(1));
         harness.handlePermanentChosen(player1, attacker.getId());
@@ -231,7 +231,7 @@ class CaseOfTheTrampledGardenTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         assertThat(casePermanent.isSolved()).isTrue();
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, first.getId());
@@ -246,13 +246,5 @@ class CaseOfTheTrampledGardenTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, first, Keyword.TRAMPLE)).isFalse();
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(casePermanent.isSolved()).isTrue();
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

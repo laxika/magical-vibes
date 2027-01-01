@@ -142,13 +142,9 @@ class JonIrenicusTheExileTest extends BaseCardTest {
     }
 
     private void resolveTriggerAgainst(Player target) {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            harness.passUntil(TurnStep.END_STEP);
-            harness.handlePermanentChosen(player1, target.getId());
-            harness.passBothPriorities();
-        });
+        advanceToEndStep();
+        harness.handlePermanentChosen(player1, target.getId());
+        resolveAllTriggersInStep();
     }
 
     private List<Card> cards(int count) {

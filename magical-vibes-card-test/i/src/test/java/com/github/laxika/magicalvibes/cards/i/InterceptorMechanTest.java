@@ -59,7 +59,7 @@ class InterceptorMechanTest extends BaseCardTest {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new StationMonitor());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(mechan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -70,7 +70,7 @@ class InterceptorMechanTest extends BaseCardTest {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(mechan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -163,7 +163,7 @@ class InterceptorMechanTest extends BaseCardTest {
             harness.departures().toGraveyard(gd, second);
         });
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(mechan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -196,7 +196,7 @@ class InterceptorMechanTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         Permanent mechan = addReadyMechan();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(mechan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -210,12 +210,5 @@ class InterceptorMechanTest extends BaseCardTest {
 
     private Permanent addReadyMechan() {
         return harness.addToBattlefieldAndReturn(player1, new InterceptorMechan());
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

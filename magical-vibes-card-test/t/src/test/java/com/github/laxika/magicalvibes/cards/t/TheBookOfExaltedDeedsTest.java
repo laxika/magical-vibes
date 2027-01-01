@@ -278,8 +278,7 @@ class TheBookOfExaltedDeedsTest extends BaseCardTest {
     private Permanent addBookAndCreateAngel() {
         addBookReady(player1);
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
-        advanceToEndStep(player1);
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -288,12 +287,5 @@ class TheBookOfExaltedDeedsTest extends BaseCardTest {
 
     private Permanent addBookReady(Player player) {
         return harness.addToBattlefieldAndReturn(player, new TheBookOfExaltedDeeds());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

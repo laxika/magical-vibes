@@ -42,7 +42,8 @@ class TeferisTimeTwistTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Pouncing Lynx"));
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(null, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Pouncing Lynx");
         assertThat(returned.getId()).isNotEqualTo(originalId);
@@ -63,7 +64,8 @@ class TeferisTimeTwistTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, originalId);
         harness.assertNotOnBattlefield(player1, "Island");
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(null, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Island");
         assertThat(returned.getId()).isNotEqualTo(originalId);
@@ -93,7 +95,8 @@ class TeferisTimeTwistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0, original.getId());
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(null, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Gideon Blackblade");
         assertThat(gqs.isCreature(gd, returned)).isTrue();
@@ -111,7 +114,8 @@ class TeferisTimeTwistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0, original.getId());
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(null, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Gideon Blackblade");
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
@@ -152,7 +156,8 @@ class TeferisTimeTwistTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, originalId);
         harness.assertNotOnBattlefield(player1, "Kaya's Ghostform");
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(null, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
         // What the Aura enchants as it returns is its controller's choice (CR 303.4f); with one legal creature that is it.
 
         Permanent returned = findPermanent(player1, "Kaya's Ghostform");
@@ -174,7 +179,8 @@ class TeferisTimeTwistTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, originalId);
         harness.getPermanentRemovalService().removePermanentToExile(gd, creature);
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(null, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player1, "Kaya's Ghostform");
         harness.assertNotInGraveyard(player1, "Kaya's Ghostform");
@@ -193,7 +199,8 @@ class TeferisTimeTwistTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, List.of(ownCreature.getId(), opponentsCreature.getId()));
         harness.assertOnBattlefield(player1, "Pouncing Lynx");
         harness.castAndResolveInstant(player1, 0, opponentsCreature.getId());
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(null, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player1, "Pouncing Lynx");
         Permanent returned = findPermanent(player2, "Pouncing Lynx");
@@ -209,15 +216,11 @@ class TeferisTimeTwistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0, original.getId());
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(null, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Ugin's Conjurant");
         assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         harness.assertNotInGraveyard(player1, "Ugin's Conjurant");
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntilWithNoAttackers(null, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
     }
 }

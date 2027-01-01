@@ -176,11 +176,7 @@ class ObzedatGhostCouncilTest extends BaseCardTest {
     }
 
     private void exileAtEndStep(boolean accept) {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance to END_STEP, trigger goes on the stack
-        harness.passBothPriorities(); // resolve the trigger → may prompt
+        advanceToEndStepAndResolve(); // resolve the trigger → may prompt
         harness.handleMayAbilityChosen(player1, accept);
         harness.clearPriorityPassed();
     }

@@ -25,7 +25,7 @@ class KavaronSkywardenTest extends BaseCardTest {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skywarden.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -41,7 +41,7 @@ class KavaronSkywardenTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skywarden.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -50,7 +50,7 @@ class KavaronSkywardenTest extends BaseCardTest {
     void doesNotPutCounterWithoutVoidEvent() {
         Permanent skywarden = addReadySkywarden();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skywarden.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -61,7 +61,7 @@ class KavaronSkywardenTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skywarden.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -76,7 +76,7 @@ class KavaronSkywardenTest extends BaseCardTest {
             harness.departures().toGraveyard(gd, second);
         });
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skywarden.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -88,7 +88,7 @@ class KavaronSkywardenTest extends BaseCardTest {
                 .removePermanentToHand(gd, departed));
         Permanent skywarden = addReadySkywarden();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skywarden.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -147,13 +147,5 @@ class KavaronSkywardenTest extends BaseCardTest {
     private Permanent addReadySkywarden() {
         harness.setHand(player1, List.<Card>of());
         return addCreatureReady(player1, new KavaronSkywarden());
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

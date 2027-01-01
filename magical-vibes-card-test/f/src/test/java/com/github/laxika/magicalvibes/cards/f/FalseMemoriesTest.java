@@ -27,7 +27,8 @@ class FalseMemoriesTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(8);
         assertThat(gd.exiledCards).isEmpty();
 
-        resolveAtNextEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         for (int i = 0; i < 7; i++) {
@@ -44,7 +45,8 @@ class FalseMemoriesTest extends BaseCardTest {
     void exilesFewerThanSevenRemainingCards() {
         harness.setLibrary(player1, overmasters(3));
         castAndResolveFalseMemories();
-        resolveAtNextEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -62,7 +64,8 @@ class FalseMemoriesTest extends BaseCardTest {
         graveyard.add(addedBeforeEndStep);
         harness.setGraveyard(player1, graveyard);
 
-        resolveAtNextEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         int addedCardIndex = gd.playerGraveyards.get(player1.getId()).indexOf(addedBeforeEndStep);
@@ -140,17 +143,13 @@ class FalseMemoriesTest extends BaseCardTest {
         castAndResolveFalseMemories();
         harness.setGraveyard(player1, List.of());
 
-        resolveAtNextEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void resolveAtNextEndStep() {
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private void castAndResolveFalseMemories() {

@@ -23,7 +23,7 @@ class TeysaOpulentOligarchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TeysaOpulentOligarch());
         dealDamageToOpponent();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
     }
@@ -32,7 +32,7 @@ class TeysaOpulentOligarchTest extends BaseCardTest {
     void doesNotInvestigateWhenNoOpponentLostLifeThisTurn() {
         harness.addToBattlefield(player1, new TeysaOpulentOligarch());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Clue")).isEmpty();
     }
@@ -42,7 +42,7 @@ class TeysaOpulentOligarchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TeysaOpulentOligarch());
         castNoviceInspector();
         dealDamageToOpponent();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         List<Permanent> clues = List.copyOf(findPermanents(player1, "Clue"));
         assertThat(clues).hasSize(2);
@@ -50,7 +50,7 @@ class TeysaOpulentOligarchTest extends BaseCardTest {
         for (Permanent clue : clues) {
             int index = gd.playerBattlefields.get(player1.getId()).indexOf(clue);
             harness.activateAbility(player1, index, null, null);
-            resolveAllTriggers();
+            resolveAllTriggersInStep();
         }
 
         assertThat(findPermanents(player1, "Spirit")).hasSize(1);
@@ -62,7 +62,7 @@ class TeysaOpulentOligarchTest extends BaseCardTest {
         dealDamageToOpponent();
         dealDamageToOpponent();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
     }
@@ -75,7 +75,7 @@ class TeysaOpulentOligarchTest extends BaseCardTest {
         harness.castInstant(player1, 0, player1.getId());
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Clue")).isEmpty();
     }
@@ -196,13 +196,5 @@ class TeysaOpulentOligarchTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

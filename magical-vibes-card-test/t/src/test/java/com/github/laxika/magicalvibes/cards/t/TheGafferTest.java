@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.cards.t;
 
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
@@ -14,12 +12,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TheGaffer.class})
 class TheGafferTest extends BaseCardTest {
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 
     @Test
     @DisplayName("Draws a card at each end step after gaining at least 3 life")

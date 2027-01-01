@@ -21,7 +21,7 @@ class SolemnRecruitTest extends BaseCardTest {
         Permanent automaton = harness.addToBattlefieldAndReturn(player1, new AegisAutomaton());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, automaton));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(recruit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -31,7 +31,7 @@ class SolemnRecruitTest extends BaseCardTest {
     void doesNotGetCounterWithoutRevolt() {
         Permanent recruit = harness.addToBattlefieldAndReturn(player1, new SolemnRecruit());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(recruit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -43,7 +43,7 @@ class SolemnRecruitTest extends BaseCardTest {
         Permanent automaton = harness.addToBattlefieldAndReturn(player2, new AegisAutomaton());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, automaton));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(recruit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -59,7 +59,7 @@ class SolemnRecruitTest extends BaseCardTest {
             harness.getPermanentRemovalService().removePermanentToExile(gd, second);
         });
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(recruit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -71,7 +71,7 @@ class SolemnRecruitTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, automaton));
         Permanent recruit = harness.addToBattlefieldAndReturn(player1, new SolemnRecruit());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(recruit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -107,13 +107,5 @@ class SolemnRecruitTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(recruit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

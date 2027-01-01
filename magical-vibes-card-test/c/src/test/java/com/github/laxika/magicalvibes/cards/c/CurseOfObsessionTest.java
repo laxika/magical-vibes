@@ -122,11 +122,4 @@ class CurseOfObsessionTest extends BaseCardTest {
         advanceToUpkeep(activePlayer);
         harness.passUntil(activePlayer, TurnStep.DRAW);
     }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 }

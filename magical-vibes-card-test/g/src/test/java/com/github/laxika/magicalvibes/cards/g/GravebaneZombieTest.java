@@ -1934,7 +1934,7 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
@@ -2380,7 +2380,7 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FandanielTelophoroiAscian());
         harness.setGraveyard(player1, List.of(new Shock(), new Shock()));
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         harness.handleMayAbilityChosen(player2, true);
 
@@ -2404,7 +2404,7 @@ class GravebaneZombieTest extends BaseCardTest {
         Permanent fodder = harness.addToBattlefieldAndReturn(player1, new PanickedAltisaur());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fodder));
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         harness.handleMayAbilityChosen(player2, true);
         // The lone sacrifice candidate is picked so its death replacement is asked before it leaves.
@@ -2430,7 +2430,7 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BraidsArisenNightmare());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, bears.getId());
 
@@ -2655,14 +2655,6 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
     }
 

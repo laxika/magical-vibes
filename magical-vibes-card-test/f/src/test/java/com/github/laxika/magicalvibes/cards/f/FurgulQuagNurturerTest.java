@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SlimyDualleech;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +19,7 @@ class FurgulQuagNurturerTest extends BaseCardTest {
     void conjuresSlimyDualleechWithoutLeeches() {
         harness.addToBattlefield(player1, new FurgulQuagNurturer());
 
-        runToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Slimy Dualleech")).hasSize(1);
     }
@@ -32,7 +31,7 @@ class FurgulQuagNurturerTest extends BaseCardTest {
         Permanent firstLeech = harness.addToBattlefieldAndReturn(player1, new SlimyDualleech());
         Permanent secondLeech = harness.addToBattlefieldAndReturn(player1, new SlimyDualleech());
 
-        runToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, firstLeech)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, secondLeech)).isEqualTo(3);
@@ -52,13 +51,5 @@ class FurgulQuagNurturerTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
         assertThat(furgul.isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Grizzly Bears");
-    }
-
-    private void runToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

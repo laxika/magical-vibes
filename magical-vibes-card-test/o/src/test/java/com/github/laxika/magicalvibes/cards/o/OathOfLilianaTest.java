@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.l.LilianaTheLastHope;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -49,7 +48,7 @@ class OathOfLilianaTest extends BaseCardTest {
 
         harness.castPlaneswalker(player1, 0);
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Zombie")).hasSize(1);
         Permanent zombie = findPermanent(player1, "Zombie");
@@ -67,7 +66,7 @@ class OathOfLilianaTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Zombie")).isEmpty();
     }
@@ -107,7 +106,7 @@ class OathOfLilianaTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.enterBattlefieldAndReturn(player1, new LilianaTheLastHope());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(findPermanents(player1, "Zombie")).hasSize(1);
         assertThat(findPermanents(player2, "Zombie")).isEmpty();
@@ -125,7 +124,7 @@ class OathOfLilianaTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Zombie")).hasSize(1);
     }
@@ -138,15 +137,8 @@ class OathOfLilianaTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.enterBattlefieldAndReturn(player1, new LilianaTheLastHope());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Zombie")).hasSize(1);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

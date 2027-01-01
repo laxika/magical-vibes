@@ -27,7 +27,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         addAidAndRevoltSetup();
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -43,7 +43,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         var bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(instant, bears));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -59,7 +59,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         var instant = new Shock();
         harness.setLibrary(player1, List.of(instant));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -74,7 +74,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         var forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(forest);
@@ -94,7 +94,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         var forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
@@ -124,7 +124,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         var instant = new Shock();
         harness.setLibrary(player1, List.of(forest, instant));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleMayAbilityChosen(player1, false);
@@ -142,7 +142,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         var instant = new Shock();
         harness.setLibrary(player1, List.of(forest, instant));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -155,7 +155,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         addAidAndRevoltSetup();
         harness.setLibrary(player1, List.of());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -168,7 +168,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ZuranOrb());
         harness.setLibrary(player1, List.of(new ConsulateCrackdown()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
@@ -185,7 +185,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         var aura = new Conviction();
         harness.setLibrary(player1, List.of(aura));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(aura);
@@ -201,7 +201,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         var instant = new Shock();
         harness.setLibrary(player1, List.of(aura, instant));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.assertNotOnBattlefield(player1, "Conviction");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -218,7 +218,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         var instant = new Shock();
         harness.setLibrary(player1, List.of(new GrizzlyBears(), instant));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -239,7 +239,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AidFromTheCowl());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -254,7 +254,7 @@ class AidFromTheCowlTest extends BaseCardTest {
         var creature = gd.playerBattlefields.get(player2.getId()).getFirst();
         harness.setLibrary(player1, List.of(new Conviction()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -274,14 +274,6 @@ class AidFromTheCowlTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.activateAbility(player1, 1, 0, null, null);
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
         harness.passBothPriorities();
     }
 }

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.b.BorealCentaur;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -35,7 +34,7 @@ class MagmaticCoreTest extends BaseCardTest {
         Permanent firstCreature = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
         Permanent secondCreature = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
         harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
@@ -124,7 +123,7 @@ class MagmaticCoreTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
         Permanent noncreature = harness.addToBattlefieldAndReturn(player2, new MagmaticCore());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         PendingInteraction.MultiPermanentChoice targetChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -145,7 +144,7 @@ class MagmaticCoreTest extends BaseCardTest {
         Permanent core = harness.addToBattlefieldAndReturn(player1, new MagmaticCore());
         core.setCounterCount(CounterType.AGE, 3);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -158,7 +157,7 @@ class MagmaticCoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MagmaticCore());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -176,7 +175,7 @@ class MagmaticCoreTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
 
         PendingInteraction.MultiPermanentChoice choice =
@@ -202,7 +201,7 @@ class MagmaticCoreTest extends BaseCardTest {
             creatures.add(harness.addToBattlefieldAndReturn(player2, new BorealCentaur()));
         }
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -218,20 +217,12 @@ class MagmaticCoreTest extends BaseCardTest {
         core.setCounterCount(CounterType.AGE, 3);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(creature.getMarkedDamage()).isZero();
         harness.assertOnBattlefield(player1, "Magmatic Core");
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

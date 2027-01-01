@@ -1103,7 +1103,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new Shock(), new Shock()));
 
-        passToEndStepAndResolve();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player2, false);
 
         assertMasteryAskedLibraryOrExile();
@@ -1126,7 +1126,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FandanielTelophoroiAscian());
         harness.setGraveyard(player1, List.of(new Shock(), new Shock()));
 
-        passToEndStepAndResolve();
+        advanceToEndStepAndResolve();
 
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);
@@ -1151,7 +1151,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BraidsArisenNightmare());
         Permanent fodder = harness.addToBattlefieldAndReturn(player1, new RelicOfLegends());
 
-        passToEndStepAndResolve();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, fodder.getId());
 
@@ -1181,7 +1181,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
         Permanent fodder = harness.addToBattlefieldAndReturn(player1, new RelicOfLegends());
         harness.addToBattlefield(player2, new RelicOfLegends());
 
-        passToEndStepAndResolve();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, fodder.getId());
         harness.handleMayAbilityChosen(player2, false);
@@ -1198,15 +1198,6 @@ class LichsDuelMasteryTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Relic of Legends");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    /** Moves player 1's turn to its end step and resolves the first trigger there. */
-    private void passToEndStepAndResolve() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private void assertMasteryAskedLibraryOrExile() {

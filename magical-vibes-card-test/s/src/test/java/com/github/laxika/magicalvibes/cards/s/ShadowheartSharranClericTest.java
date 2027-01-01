@@ -31,7 +31,7 @@ class ShadowheartSharranClericTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
         assertThat(gd.getLife(player2.getId())).isEqualTo(19);
@@ -75,7 +75,7 @@ class ShadowheartSharranClericTest extends BaseCardTest {
         harness.setLife(player1, 13);
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(14);
         assertThat(gd.getLife(player2.getId())).isEqualTo(19);
@@ -115,7 +115,7 @@ class ShadowheartSharranClericTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
@@ -239,7 +239,7 @@ class ShadowheartSharranClericTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 12);
         harness.assertLife(player2, abilityIndex == 3 ? 18 : 19);
@@ -302,15 +302,6 @@ class ShadowheartSharranClericTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player1.getId());
-        harness.passBothPriorities();
-        resolveAllTriggers();
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.ensurePriority(activePlayer);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
         resolveAllTriggers();
     }

@@ -36,7 +36,8 @@ class OtherworldlyJourneyTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Isamaru, Hound of Konda"));
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Isamaru, Hound of Konda");
         assertThat(returned.getId()).isNotEqualTo(originalId);
@@ -60,7 +61,8 @@ class OtherworldlyJourneyTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(card -> card.getName().equals("Isamaru, Hound of Konda"));
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player2, "Isamaru, Hound of Konda");
         assertThat(returned.getId()).isNotEqualTo(originalId);
@@ -91,15 +93,11 @@ class OtherworldlyJourneyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Isamaru, Hound of Konda"));
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(findPermanent(player1, "Isamaru, Hound of Konda").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
                 .isEqualTo(3);
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     @Test
@@ -113,7 +111,8 @@ class OtherworldlyJourneyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castAndResolveInstant(player1, 0, stolen.getId());
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player1, "Isamaru, Hound of Konda");
         assertThat(findPermanent(player2, "Isamaru, Hound of Konda")
@@ -130,7 +129,8 @@ class OtherworldlyJourneyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castAndResolveInstant(player1, 0, original.getId());
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Isamaru, Hound of Konda");
         assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -177,7 +177,8 @@ class OtherworldlyJourneyTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Otherworldly Journey");
         harness.assertInGraveyard(player2, "Otherworldly Journey");
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(findPermanent(player1, "Isamaru, Hound of Konda")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

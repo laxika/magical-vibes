@@ -267,11 +267,4 @@ class AgentOfTreacheryTest extends BaseCardTest {
         castAndResolveCreature(third.getId());
         return third;
     }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.END_STEP);
-    }
 }

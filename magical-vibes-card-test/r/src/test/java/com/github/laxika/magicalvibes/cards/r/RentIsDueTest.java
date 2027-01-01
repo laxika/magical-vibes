@@ -46,7 +46,7 @@ class RentIsDueTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new MysteriosPhantasm());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new PeterParkersCamera());
 
-        resolveEndStepTriggerUnanswered();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
         harness.assertInGraveyard(player1, "Rent Is Due");
@@ -113,7 +113,7 @@ class RentIsDueTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new MysteriosPhantasm()));
 
-        resolveEndStepTriggerUnanswered();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
         harness.assertInGraveyard(player1, "Rent Is Due");
@@ -181,16 +181,8 @@ class RentIsDueTest extends BaseCardTest {
     }
 
     private void resolveEndStepTrigger(boolean accept) {
-        resolveEndStepTriggerUnanswered();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, accept);
-    }
-
-    private void resolveEndStepTriggerUnanswered() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     private Permanent addTreasureToken(Player player) {

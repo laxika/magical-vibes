@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -37,7 +36,7 @@ class PrairieDogTest extends BaseCardTest {
 
         gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castInstant(player1, 0, player2.getId()));
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(dog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -47,7 +46,7 @@ class PrairieDogTest extends BaseCardTest {
     void putsCounterWhenNoSpellWasCastFromHand() {
         Permanent dog = addPrairieDog();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(dog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -62,7 +61,7 @@ class PrairieDogTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(dog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -106,7 +105,7 @@ class PrairieDogTest extends BaseCardTest {
     @CardUsed(PrairieDog.class)
     void doesNotTriggerDuringOpponentsEndStep() {
         Permanent dog = addPrairieDog();
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         assertThat(dog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
@@ -133,7 +132,7 @@ class PrairieDogTest extends BaseCardTest {
         Permanent dog = addPrairieDog();
         activateCounterReplacement();
         activateCounterReplacement();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(dog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 
@@ -195,14 +194,6 @@ class PrairieDogTest extends BaseCardTest {
     private void activateCounterReplacement() {
         harness.addMana(player1, ManaColor.WHITE, 5);
         harness.activateAbility(player1, 0, null, null);
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
         harness.passBothPriorities();
     }
 }

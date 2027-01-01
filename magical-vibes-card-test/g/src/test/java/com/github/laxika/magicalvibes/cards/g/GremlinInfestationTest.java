@@ -30,7 +30,7 @@ class GremlinInfestationTest extends BaseCardTest {
         int player1Life = gd.getLife(player1.getId());
         int player2Life = gd.getLife(player2.getId());
 
-        runEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(player1Life);
         assertThat(gd.getLife(player2.getId())).isEqualTo(player2Life - 2);
@@ -43,7 +43,7 @@ class GremlinInfestationTest extends BaseCardTest {
         attachAura(player1, artifact);
         int player2Life = gd.getLife(player2.getId());
 
-        runEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(player2Life);
     }
@@ -88,7 +88,7 @@ class GremlinInfestationTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Gremlin Infestation").getAttachedTo()).isEqualTo(artifact.getId());
-        runEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.assertLife(player2, 18);
     }
 
@@ -124,7 +124,7 @@ class GremlinInfestationTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Fountain of Youth");
         harness.assertInGraveyard(player1, "Gremlin Infestation");
         assertThat(findPermanents(player1, "Gremlin")).isEmpty();
-        runEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.assertLife(player2, 20);
     }
 
@@ -213,13 +213,6 @@ class GremlinInfestationTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         harness.assertInGraveyard(player2, "Fountain of Youth");
         assertThat(findPermanents(player1, "Gremlin")).hasSize(1);
-    }
-
-    private void runEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     private Permanent attachAura(Player controller, Permanent artifact) {

@@ -23,7 +23,7 @@ class DawnstrikeVanguardTest extends BaseCardTest {
         first.tap();
         second.tap();
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(vanguard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -36,7 +36,7 @@ class DawnstrikeVanguardTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new BeamsawProspector());
         bear.tap();
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(vanguard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -50,7 +50,7 @@ class DawnstrikeVanguardTest extends BaseCardTest {
         vanguard.tap();
         bear.tap();
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(vanguard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -67,7 +67,7 @@ class DawnstrikeVanguardTest extends BaseCardTest {
         second.tap();
         opponent.tap();
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -84,7 +84,7 @@ class DawnstrikeVanguardTest extends BaseCardTest {
         own.tap();
         opponent.tap();
 
-        beginEndStep();
+        advanceToEndStep();
 
         assertThat(gd.stack).isEmpty();
         assertThat(own.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -99,7 +99,7 @@ class DawnstrikeVanguardTest extends BaseCardTest {
         first.tap();
         second.tap();
 
-        beginEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
         second.untap();
         harness.passBothPriorities();
@@ -116,7 +116,7 @@ class DawnstrikeVanguardTest extends BaseCardTest {
         first.tap();
         second.tap();
 
-        beginEndStep();
+        advanceToEndStep();
         Permanent newcomer = harness.addToBattlefieldAndReturn(player1, new BeamsawProspector());
         harness.passBothPriorities();
 
@@ -152,17 +152,5 @@ class DawnstrikeVanguardTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(24);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
-    }
-
-    private void beginEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-    }
-
-    private void resolveEndStep() {
-        beginEndStep();
-        harness.passBothPriorities();
     }
 }

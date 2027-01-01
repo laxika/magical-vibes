@@ -181,11 +181,4 @@ class ContortionistTroupeTest extends BaseCardTest {
         harness.passBothPriorities();
         return gd.playerBattlefields.get(player1.getId()).getLast();
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

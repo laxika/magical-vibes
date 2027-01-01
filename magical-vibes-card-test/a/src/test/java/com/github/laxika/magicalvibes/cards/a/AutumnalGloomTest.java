@@ -230,7 +230,8 @@ class AutumnalGloomTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DualShot()));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castAndResolveInstant(player1, 0, ancient.getId());
+        harness.castInstant(player1, 0, ancient.getId());
+        resolveAllTriggersInStep();
 
         assertThat(ancient.getMarkedDamage()).isEqualTo(1);
         harness.assertOnBattlefield(player1, "Ancient of the Equinox");
@@ -298,15 +299,8 @@ class AutumnalGloomTest extends BaseCardTest {
     private Permanent transformGloom() {
         harness.setGraveyard(player1, List.of(new DevilthornFox(), new Forest(), new DualShot(), new MagnifyingGlass()));
         Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
-        advanceToEndStep();
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve();
         assertThat(gloom.isTransformed()).isTrue();
         return gloom;
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

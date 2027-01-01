@@ -34,7 +34,7 @@ class SunderingSentinelTest extends BaseCardTest {
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
         assertThat(gd.perpetual(sentinel.getId()).intensity()).isEqualTo(3);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertNotOnBattlefield(player1, "Sundering Sentinel");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(sentinel);
 
@@ -59,7 +59,7 @@ class SunderingSentinelTest extends BaseCardTest {
         sentinel.setOwnerId(player2.getId());
         harness.addToBattlefield(player1, sentinel);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(sentinel);
 
         advanceToControllerUpkeep(player2);
@@ -76,7 +76,7 @@ class SunderingSentinelTest extends BaseCardTest {
         sentinel.setOwnerId(player2.getId());
         harness.addToBattlefield(player1, sentinel);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         advanceToControllerUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -127,14 +127,6 @@ class SunderingSentinelTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.WHITE, 2);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 
     private void advanceToControllerUpkeep(Player player) {

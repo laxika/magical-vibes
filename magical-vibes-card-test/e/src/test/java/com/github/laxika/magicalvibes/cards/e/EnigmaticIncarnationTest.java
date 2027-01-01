@@ -32,7 +32,7 @@ class EnigmaticIncarnationTest extends BaseCardTest {
         harness.addToBattlefield(player1, enchantment);
         harness.setLibrary(player1, List.of(foundCreature, wrongManaValue));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -56,7 +56,7 @@ class EnigmaticIncarnationTest extends BaseCardTest {
         harness.addToBattlefield(player1, incarnation);
         harness.addToBattlefield(player1, enchantment);
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -73,7 +73,7 @@ class EnigmaticIncarnationTest extends BaseCardTest {
         harness.addToBattlefield(player1, incarnation);
         harness.setLibrary(player1, List.of());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -104,7 +104,7 @@ class EnigmaticIncarnationTest extends BaseCardTest {
         harness.addToBattlefield(player1, enchantment);
         harness.setLibrary(player1, List.of(wrongManaValue, nonCreature));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -122,7 +122,7 @@ class EnigmaticIncarnationTest extends BaseCardTest {
         harness.addToBattlefield(player1, enchantment);
         harness.setLibrary(player1, List.of(creature));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(-1));
@@ -131,11 +131,5 @@ class EnigmaticIncarnationTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
         harness.assertNotOnBattlefield(player1, "Tectonic Giant");
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void moveToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
     }
 }

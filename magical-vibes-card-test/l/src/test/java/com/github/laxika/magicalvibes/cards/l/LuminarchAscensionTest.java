@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,7 @@ class LuminarchAscensionTest extends BaseCardTest {
     void opponentEndStepOffersQuestCounter() {
         Permanent ascension = addAscension();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -45,7 +44,7 @@ class LuminarchAscensionTest extends BaseCardTest {
     void decliningQuestCounterTriggerAddsNothing() {
         Permanent ascension = addAscension();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isZero();
@@ -65,7 +64,7 @@ class LuminarchAscensionTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, player1.getId());
         harness.assertLife(player1, 18);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isZero();
@@ -83,7 +82,7 @@ class LuminarchAscensionTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertLife(player1, 17);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isZero();
@@ -94,7 +93,7 @@ class LuminarchAscensionTest extends BaseCardTest {
     void ownEndStepDoesNotTrigger() {
         Permanent ascension = addAscension();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isZero();
@@ -139,7 +138,7 @@ class LuminarchAscensionTest extends BaseCardTest {
         harness.assertLife(player1, 18);
         Permanent ascension = addAscension();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isZero();
@@ -157,7 +156,7 @@ class LuminarchAscensionTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, player2.getId());
         harness.assertLife(player2, 18);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isEqualTo(1);
@@ -218,7 +217,7 @@ class LuminarchAscensionTest extends BaseCardTest {
     void fourthQuestCounterEnablesImmediateActivation() {
         Permanent ascension = addAscension();
         ascension.setCounterCount(CounterType.QUEST, 3);
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMayAbilityChosen(player1, true);
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isEqualTo(4);
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -251,15 +250,5 @@ class LuminarchAscensionTest extends BaseCardTest {
 
     private Permanent addAscension() {
         return addCreatureReady(player1, new LuminarchAscension());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        if (!gd.interaction.isAwaitingInput() && !gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
     }
 }

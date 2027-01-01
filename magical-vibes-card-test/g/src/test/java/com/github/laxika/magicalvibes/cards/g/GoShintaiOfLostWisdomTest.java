@@ -22,7 +22,7 @@ class GoShintaiOfLostWisdomTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GoShintaiOfLostWisdom());
         harness.addToBattlefield(player1, new HondenOfSeeingWinds());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         int librarySizeBefore = gd.playerDecks.get(player1.getId()).size();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
@@ -40,7 +40,7 @@ class GoShintaiOfLostWisdomTest extends BaseCardTest {
         giveManaSource(player2);
         harness.addToBattlefield(player1, new GoShintaiOfLostWisdom());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         int librarySizeBefore = gd.playerDecks.get(player1.getId()).size();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -55,7 +55,7 @@ class GoShintaiOfLostWisdomTest extends BaseCardTest {
         giveManaSource(player2);
         harness.addToBattlefield(player1, new GoShintaiOfLostWisdom());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -71,7 +71,7 @@ class GoShintaiOfLostWisdomTest extends BaseCardTest {
         giveManaSource(player1);
         giveManaSource(player2);
         harness.addToBattlefield(player1, new GoShintaiOfLostWisdom());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         int librarySizeBefore = gd.playerDecks.get(player2.getId()).size();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
@@ -96,7 +96,7 @@ class GoShintaiOfLostWisdomTest extends BaseCardTest {
         giveManaSource(player2);
         harness.addToBattlefield(player1, new GoShintaiOfLostWisdom());
         harness.addToBattlefield(player2, new GoShintaiOfLostWisdom());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         int librarySizeBefore = gd.playerDecks.get(player2.getId()).size();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
@@ -116,7 +116,7 @@ class GoShintaiOfLostWisdomTest extends BaseCardTest {
         giveManaSource(player1);
         giveManaSource(player2);
         harness.addToBattlefield(player1, new GoShintaiOfLostWisdom());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         int librarySizeBefore = gd.playerDecks.get(player2.getId()).size();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
@@ -151,7 +151,7 @@ class GoShintaiOfLostWisdomTest extends BaseCardTest {
         giveManaSource(player1);
         giveManaSource(player2);
         harness.addToBattlefield(player1, new GoShintaiOfLostWisdom());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         int librarySizeBefore = gd.playerDecks.get(player1.getId()).size();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -159,12 +159,5 @@ class GoShintaiOfLostWisdomTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

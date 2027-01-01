@@ -87,10 +87,7 @@ class ParkerLuckTest extends BaseCardTest {
     }
 
     private void chooseTargets() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, player1.getId());
         harness.handlePermanentChosen(player1, player2.getId());
     }

@@ -70,18 +70,10 @@ class LurkerInTheDeepTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, lurker)).isFalse();
 
         lurker.setCounterCount(CounterType.TIME, 1);
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(lurker.getCounterCount(CounterType.TIME)).isZero();
         assertThat(gqs.isCreature(gd, lurker)).isTrue();
-    }
-
-    private void advanceToOwnEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     @Test
@@ -185,7 +177,7 @@ class LurkerInTheDeepTest extends BaseCardTest {
 
         assertThat(lurker.getCounterCount(CounterType.TIME)).isEqualTo(3);
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(lurker.getCounterCount(CounterType.TIME)).isEqualTo(2);
         assertThat(gqs.isCreature(gd, lurker)).isFalse();
@@ -196,7 +188,7 @@ class LurkerInTheDeepTest extends BaseCardTest {
         Permanent lurker = addCreatureReady(player1, new LurkerInTheDeep());
         lurker.setCounterCount(CounterType.TIME, 3);
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(lurker.getCounterCount(CounterType.TIME)).isEqualTo(3);
         assertThat(gqs.isCreature(gd, lurker)).isTrue();

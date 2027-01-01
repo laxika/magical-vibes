@@ -47,7 +47,7 @@ class WakkaDevotedGuardianTest extends BaseCardTest {
         resolveCombat();
         assertThat(wakka.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(wakka.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -59,7 +59,7 @@ class WakkaDevotedGuardianTest extends BaseCardTest {
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player1, new WakkaDevotedGuardian());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -115,19 +115,11 @@ class WakkaDevotedGuardianTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, wakka.getId());
 
         assertThat(wakka.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(ally.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(wakka.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(opponent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

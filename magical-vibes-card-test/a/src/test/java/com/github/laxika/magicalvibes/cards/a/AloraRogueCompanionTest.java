@@ -36,7 +36,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         attackWithAlora(attacker);
 
         assertThat(gqs.hasCantBeBlocked(gd, attacker)).isTrue();
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId)
@@ -50,7 +50,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         attackWithAlora(attacker);
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Soldier")).isEqualTo(1);
     }
@@ -62,7 +62,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         attackWithAlora(attacker);
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player2, 16);
     }
@@ -74,7 +74,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         attackWithAlora(attacker);
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(1);
     }
@@ -86,7 +86,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         attackWithAlora(attacker);
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.perpetual(attacker.getCard().getId()).powerToughnessModifier())
                 .isEqualTo(new com.github.laxika.magicalvibes.model.CardPowerToughnessModifier(1, 1));
@@ -101,7 +101,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         Permanent secondOpponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
         attackWithAlora(attacker);
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -125,7 +125,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         assertThat(choice.validPlayerIds()).isEmpty();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(alora, attacker);
         assertThat(countPermanents(player1, "Soldier")).isZero();
@@ -143,7 +143,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player1, 0, alora.getId());
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(alora, attacker);
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId)
@@ -163,7 +163,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player1, 0, attacker.getId());
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player2, lifeAfterCombat);
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId)
@@ -176,7 +176,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         Permanent alora = specialize(0, new Plains());
         alora.setSummoningSick(false);
         attackWithAlora(alora);
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
         assertThat(countPermanents(player1, "Soldier")).isEqualTo(1);
 
         harness.forceActivePlayer(player1);
@@ -191,7 +191,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(alora.getCard().getId()))).isTrue();
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attackWithAlora(attacker);
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Soldier")).isEqualTo(2);
     }
@@ -202,12 +202,12 @@ class AloraRogueCompanionTest extends BaseCardTest {
         specialize(0, new Plains());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         attackWithAlora(bears);
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
         Permanent firstSoldier = findPermanent(player1, "Soldier");
         firstSoldier.setSummoningSick(false);
 
         attackWithAlora(firstSoldier);
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(firstSoldier);
         assertThat(countPermanents(player1, "Soldier")).isEqualTo(1);
@@ -221,7 +221,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         attackWithAlora(attacker);
-        returnAttackerAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -325,13 +325,6 @@ class AloraRogueCompanionTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(attacker.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
-        resolveAllTriggers();
-    }
-
-    private void returnAttackerAtEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
         resolveAllTriggers();
     }
 }

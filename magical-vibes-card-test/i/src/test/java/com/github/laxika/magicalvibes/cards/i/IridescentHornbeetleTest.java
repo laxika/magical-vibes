@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.v.VastwoodFortification;
 import com.github.laxika.magicalvibes.cards.v.VastwoodThicket;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -215,14 +214,6 @@ class IridescentHornbeetleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castCreature(player1, 0, target.getId());
         harness.passBothPriorities();
-        resolveAllTriggers();
-    }
-
-    private void advanceToEndStepAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
         resolveAllTriggers();
     }
 }

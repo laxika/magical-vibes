@@ -142,11 +142,7 @@ class ZiatoraTheIncineratorTest extends BaseCardTest {
     }
 
     private void resolveEndStepTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve(activePlayer);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(activePlayer.getId());

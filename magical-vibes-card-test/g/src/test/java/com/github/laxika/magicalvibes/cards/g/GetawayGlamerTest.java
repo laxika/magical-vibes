@@ -28,7 +28,7 @@ class GetawayGlamerTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
@@ -80,7 +80,7 @@ class GetawayGlamerTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Hill Giant");
         harness.assertInGraveyard(player2, "Grizzly Bears");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Hill Giant");
     }
@@ -121,7 +121,7 @@ class GetawayGlamerTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Hill Giant");
         harness.assertNotInGraveyard(player2, "Hill Giant");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Hill Giant");
     }
@@ -149,7 +149,7 @@ class GetawayGlamerTest extends BaseCardTest {
 
         cast(new int[]{0}, List.of(target.getId()), 2);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -184,14 +184,6 @@ class GetawayGlamerTest extends BaseCardTest {
     private void addMana(int totalMana) {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, totalMana - 1);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 
     private static Card token(String name) {

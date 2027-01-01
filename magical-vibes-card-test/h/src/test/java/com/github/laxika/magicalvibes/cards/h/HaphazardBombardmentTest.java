@@ -304,13 +304,6 @@ class HaphazardBombardmentTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player, new Forest());
     }
 
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance POSTCOMBAT_MAIN → END_STEP, triggers fire
-    }
-
     @Test
     @DisplayName("Fewer than four can't be chosen while four qualify, and the prompt carries that minimum")
     void cantChooseFewerThanFour() {

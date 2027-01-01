@@ -182,13 +182,6 @@ class ErietteOfTheCharmedAppleTest extends BaseCardTest {
         harness.assertLife(player2, 19);
     }
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private Permanent attachAura(Player controller, Permanent host) {
         Permanent aura = harness.addToBattlefieldAndReturn(controller, new HolyStrength());
         aura.setAttachedTo(host.getId());

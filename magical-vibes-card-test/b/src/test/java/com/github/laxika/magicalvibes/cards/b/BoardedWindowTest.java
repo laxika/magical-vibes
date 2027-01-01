@@ -29,13 +29,8 @@ class BoardedWindowTest extends BaseCardTest {
         return attacker;
     }
 
-    private void advanceToEndStepAndResolve(UUID activePlayerId) {
-        harness.forceActivePlayer(activePlayerId.equals(player1.getId()) ? player1 : player2);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
+    private void advanceToEndStepAndResolveFor(UUID activePlayerId) {
+        advanceToEndStepAndResolve(activePlayerId.equals(player1.getId()) ? player1 : player2);
     }
 
     @Test
@@ -73,7 +68,7 @@ class BoardedWindowTest extends BaseCardTest {
         Permanent window = addWindow();
         DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 4);
 
-        advanceToEndStepAndResolve(player2.getId());
+        advanceToEndStepAndResolveFor(player2.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(window);
     }
@@ -84,7 +79,7 @@ class BoardedWindowTest extends BaseCardTest {
         Permanent window = addWindow();
         DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
 
-        advanceToEndStepAndResolve(player2.getId());
+        advanceToEndStepAndResolveFor(player2.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(window);
     }
@@ -95,7 +90,7 @@ class BoardedWindowTest extends BaseCardTest {
         Permanent window = addWindow();
         DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
 
-        advanceToEndStepAndResolve(player2.getId());
+        advanceToEndStepAndResolveFor(player2.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(window);
     }
@@ -106,7 +101,7 @@ class BoardedWindowTest extends BaseCardTest {
         Permanent window = addWindow();
         DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 6);
 
-        advanceToEndStepAndResolve(player1.getId());
+        advanceToEndStepAndResolveFor(player1.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(window);
     }
@@ -141,7 +136,7 @@ class BoardedWindowTest extends BaseCardTest {
         DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 2);
         Permanent window = addWindow();
 
-        advanceToEndStepAndResolve(player2.getId());
+        advanceToEndStepAndResolveFor(player2.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(window);
         assertThat(gd.exiledCards).anySatisfy(entry ->
@@ -154,7 +149,7 @@ class BoardedWindowTest extends BaseCardTest {
         Permanent window = addWindow();
         harness.setLife(player1, 16);
 
-        advanceToEndStepAndResolve(player2.getId());
+        advanceToEndStepAndResolveFor(player2.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(window);
     }

@@ -35,19 +35,6 @@ class ScavengingGhoulTest extends BaseCardTest {
         assertThat(ghoul.getCounterCount(CounterType.CORPSE)).isEqualTo(1);
     }
 
-    private void advanceToEndStepAndResolve() {
-        advanceToEndStepAndResolve(player1);
-    }
-
-    private void advanceToEndStepAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities(); // resolve the trigger
-    }
-
     @Test
     @DisplayName("Gains a corpse counter at end step for each creature that died this turn")
     void gainsCorpseCountersForDeaths() {

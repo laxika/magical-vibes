@@ -33,7 +33,7 @@ class RibtrussRoasterTest extends BaseCardTest {
         Permanent roaster = findPermanent(player1, "Ribtruss Roaster");
         assertThat(roaster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Pest")).isEqualTo(2);
     }
@@ -44,7 +44,7 @@ class RibtrussRoasterTest extends BaseCardTest {
         Permanent fodder = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castRoaster();
         harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent pest = findPermanent(player1, "Pest");
         harness.setLife(player1, 20);
@@ -67,7 +67,7 @@ class RibtrussRoasterTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Ribtruss Roaster")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Pest")).isZero();
     }
@@ -79,7 +79,7 @@ class RibtrussRoasterTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(findPermanent(player1, "Ribtruss Roaster")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         assertThat(countPermanents(player1, "Pest")).isZero();
     }
 
@@ -133,7 +133,7 @@ class RibtrussRoasterTest extends BaseCardTest {
     void devouringPestTokensAddsCountersAndTriggersTheirLifeGain() {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new RibtrussRoaster());
         original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         List<Permanent> pests = findPermanents(player1, "Pest");
         harness.setLife(player1, 20);
         harness.forceActivePlayer(player1);
@@ -158,13 +158,5 @@ class RibtrussRoasterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

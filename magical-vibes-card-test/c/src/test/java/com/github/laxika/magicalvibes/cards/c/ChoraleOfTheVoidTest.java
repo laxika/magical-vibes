@@ -197,10 +197,8 @@ class ChoraleOfTheVoidTest extends BaseCardTest {
     }
 
     private void goToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        gs.advanceStep(gd);
+        advanceToEndStep();
         harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
     }
 }

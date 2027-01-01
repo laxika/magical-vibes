@@ -140,9 +140,6 @@ class TallymanOfNurgleTest extends BaseCardTest {
 
     private void runToEndStep() {
         harness.setLife(player1, 20);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve();
     }
 }

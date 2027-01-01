@@ -74,10 +74,8 @@ class ShireiShizosCaretakerTest extends BaseCardTest {
     }
 
     /** Advances from the precombat main phase to the end step, firing the delayed return. */
-    private void advanceToEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
+    private void acceptReturnAtEndStep(Player activePlayer) {
+        advanceToEndStepAndResolve(activePlayer);
         if (gd.interaction.isAwaitingInput()) {
             harness.handleMayAbilityChosen(player1, true);
         }
@@ -94,7 +92,7 @@ class ShireiShizosCaretakerTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Frostling");
 
-        advanceToEndStep();
+        acceptReturnAtEndStep(player1);
 
         harness.assertOnBattlefield(player1, "Frostling");
         harness.assertNotInGraveyard(player1, "Frostling");
@@ -129,7 +127,7 @@ class ShireiShizosCaretakerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
-        advanceToEndStep();
+        acceptReturnAtEndStep(player1);
 
         harness.assertNotOnBattlefield(player1, "Toshiro Umezawa");
         harness.assertInGraveyard(player1, "Toshiro Umezawa");
@@ -146,7 +144,7 @@ class ShireiShizosCaretakerTest extends BaseCardTest {
 
         herosDemiseAt(player1, player1, "Shirei, Shizo's Caretaker");
 
-        advanceToEndStep();
+        acceptReturnAtEndStep(player1);
 
         harness.assertNotOnBattlefield(player1, "Frostling");
         harness.assertInGraveyard(player1, "Frostling");
@@ -181,7 +179,7 @@ class ShireiShizosCaretakerTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Toshiro Umezawa");
 
-        advanceToEndStep();
+        acceptReturnAtEndStep(player1);
 
         harness.assertOnBattlefield(player1, "Toshiro Umezawa");
         harness.assertNotInGraveyard(player1, "Toshiro Umezawa");
@@ -202,7 +200,7 @@ class ShireiShizosCaretakerTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Frostling");
 
-        advanceToEndStep();
+        acceptReturnAtEndStep(player2);
 
         harness.assertOnBattlefield(player1, "Frostling");
         harness.assertNotInGraveyard(player1, "Frostling");
@@ -231,7 +229,7 @@ class ShireiShizosCaretakerTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Shirei, Shizo's Caretaker");
 
-        advanceToEndStep();
+        acceptReturnAtEndStep(player1);
 
         harness.assertNotOnBattlefield(player1, "Frostling");
         harness.assertInGraveyard(player1, "Frostling");
@@ -284,7 +282,7 @@ class ShireiShizosCaretakerTest extends BaseCardTest {
 
         herosDemiseAt(player1, player1, "Toshiro Umezawa");
         resolveAllTriggers();
-        advanceToEndStep();
+        acceptReturnAtEndStep(player1);
 
         harness.assertInGraveyard(player1, "Toshiro Umezawa");
         harness.assertNotOnBattlefield(player1, "Toshiro Umezawa");

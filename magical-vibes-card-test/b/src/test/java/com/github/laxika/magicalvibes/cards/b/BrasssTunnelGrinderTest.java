@@ -119,7 +119,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
     void doesNotTriggerWithoutDescendingEvenWithThreeCounters() {
         Permanent grinder = harness.addToBattlefieldAndReturn(player1, new BrasssTunnelGrinder());
         grinder.setCounterCount(CounterType.BORE, 3);
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(grinder.isTransformed()).isFalse();
@@ -130,7 +130,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
     void descendingAddsOnlyOneCounterBelowThreshold() {
         Permanent grinder = harness.addToBattlefieldAndReturn(player1, new BrasssTunnelGrinder());
         descend(player1);
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(grinder.getCounterCount(CounterType.BORE)).isEqualTo(1);
@@ -141,7 +141,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsEndStep() {
         Permanent grinder = harness.addToBattlefieldAndReturn(player1, new BrasssTunnelGrinder());
         descend(player1);
-        beginEndStep(player2);
+        advanceToEndStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(grinder.getCounterCount(CounterType.BORE)).isZero();
@@ -154,7 +154,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
         grinder.setCounterCount(CounterType.BORE, 3);
         harness.addToBattlefield(player2, new Solemnity());
         descend(player1);
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(grinder.isTransformed()).isTrue();
@@ -211,13 +211,6 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
         harness.castModalInstantWithModes(player1, 0, 1, new int[]{0}, target.getId(), List.of());
 
         assertThat(gd.stack).hasSize(1);
-    }
-
-    private void beginEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent addTransformedGrinder() {

@@ -37,7 +37,7 @@ class WhiteGloveGourmandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WhiteGloveGourmand());
         TurnHistoryFixtures.creatureDied(gd, player1.getId(), CardSubtype.HUMAN);
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Food")).hasSize(1);
@@ -49,17 +49,10 @@ class WhiteGloveGourmandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WhiteGloveGourmand());
         TurnHistoryFixtures.creatureDied(gd, player2.getId(), CardSubtype.HUMAN);
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
 
         assertThat(findPermanents(player1, "Food")).isEmpty();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 
     @Test
@@ -89,7 +82,7 @@ class WhiteGloveGourmandTest extends BaseCardTest {
             TurnHistoryFixtures.creatureDied(gd, player1.getId(), CardSubtype.HUMAN);
         }
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Food")).hasSize(1);

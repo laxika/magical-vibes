@@ -67,7 +67,7 @@ class InnocuousResearcherTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         forest.tap();
 
-        triggerEndStepAbility();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -89,7 +89,7 @@ class InnocuousResearcherTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         forest.tap();
 
-        triggerEndStepAbility();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(forest.isTapped()).isTrue();
@@ -129,7 +129,7 @@ class InnocuousResearcherTest extends BaseCardTest {
         ownLand.tap();
         opposingLand.tap();
 
-        triggerEndStepAbility();
+        advanceToEndStepAndResolve();
         harness.withAutoStop(TurnStep.END_STEP, () -> harness.handleMayAbilityChosen(player1, true));
 
         assertThat(ownLand.isTapped()).isFalse();
@@ -141,7 +141,7 @@ class InnocuousResearcherTest extends BaseCardTest {
     @DisplayName("Accepting with no lands still prevents casting after the Researcher leaves")
     void acceptingWithNoLandsStillPreventsCastingAfterSourceLeaves() {
         Permanent researcher = addReadyResearcher();
-        triggerEndStepAbility();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         gd.playerBattlefields.get(player1.getId()).remove(researcher);
 
@@ -162,7 +162,7 @@ class InnocuousResearcherTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
         harness.setHand(player2, List.of());
         Permanent researcher = addReadyResearcher();
-        triggerEndStepAbility();
+        advanceToEndStepAndResolve();
         harness.withAutoStop(TurnStep.END_STEP, () -> harness.handleMayAbilityChosen(player1, true));
         gd.playerBattlefields.get(player1.getId()).remove(researcher);
         harness.setHand(player1, List.of(new Shock()));
@@ -205,13 +205,5 @@ class InnocuousResearcherTest extends BaseCardTest {
 
     private Permanent addReadyResearcher() {
         return addCreatureReady(player1, new InnocuousResearcher());
-    }
-
-    private void triggerEndStepAbility() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

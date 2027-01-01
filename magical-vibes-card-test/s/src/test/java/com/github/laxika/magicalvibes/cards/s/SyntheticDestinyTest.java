@@ -37,7 +37,7 @@ class SyntheticDestinyTest extends BaseCardTest {
                 .contains("Grizzly Bears", "Llanowar Elves");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Air Elemental");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -56,7 +56,7 @@ class SyntheticDestinyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.addToBattlefield(player1, new LlanowarElves());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         harness.assertOnBattlefield(player1, "Llanowar Elves");
@@ -74,7 +74,7 @@ class SyntheticDestinyTest extends BaseCardTest {
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -107,7 +107,7 @@ class SyntheticDestinyTest extends BaseCardTest {
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         harness.assertOnBattlefield(player1, "Air Elemental");
@@ -149,7 +149,7 @@ class SyntheticDestinyTest extends BaseCardTest {
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.passBothPriorities();
 
         harness.assertLife(player1, lifeBefore - 2);
@@ -167,7 +167,7 @@ class SyntheticDestinyTest extends BaseCardTest {
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.passBothPriorities();
 
         harness.assertLife(player1, lifeBefore - 2);
@@ -185,7 +185,7 @@ class SyntheticDestinyTest extends BaseCardTest {
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.passBothPriorities();
 
         harness.assertLife(player1, lifeBefore - 2);
@@ -198,12 +198,5 @@ class SyntheticDestinyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SyntheticDestiny()));
         harness.addMana(player1, ManaColor.BLUE, 6);
         harness.setLibrary(player1, libraryCards);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

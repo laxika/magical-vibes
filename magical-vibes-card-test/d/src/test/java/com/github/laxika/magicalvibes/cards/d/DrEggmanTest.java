@@ -29,7 +29,7 @@ class DrEggmanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         harness.setHand(player2, List.of(discarded));
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -52,7 +52,7 @@ class DrEggmanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new DrEggman()));
         harness.setHand(player2, List.of(new DrEggman()));
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -97,7 +97,7 @@ class DrEggmanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new DrEggman()));
         harness.setHand(player2, List.of());
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
@@ -118,7 +118,7 @@ class DrEggmanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new DrEggman()));
         harness.setHand(player2, List.of(opponentCard));
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
@@ -139,7 +139,7 @@ class DrEggmanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new DrEggman()));
         harness.setHand(player2, List.of(opponentCard));
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         harness.handleListChoice(player2, putOption(
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)));
@@ -160,7 +160,7 @@ class DrEggmanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(construct));
         harness.setHand(player2, List.of(new DrEggman()));
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(construct);
         harness.handleListChoice(player2, putOption(
@@ -183,7 +183,7 @@ class DrEggmanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new DrEggman()));
         harness.setHand(player2, List.of(new DrEggman()));
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         harness.handleListChoice(player2, putOption(
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)));
@@ -206,7 +206,7 @@ class DrEggmanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new DrEggman()));
         harness.setHand(player2, List.of(new DrEggman()));
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
         harness.handleListChoice(player2, DrEggman.PUT_OPTION);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -225,12 +225,5 @@ class DrEggmanTest extends BaseCardTest {
         return choice.options().stream()
                 .filter(option -> !option.equals(DrEggman.DISCARD_OPTION))
                 .findFirst().orElseThrow();
-    }
-
-    private void resolveEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

@@ -155,10 +155,9 @@ class BloodFrenzyTest extends BaseCardTest {
     }
 
     private void drainEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
+        advanceToEndStep();
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
     }
 }

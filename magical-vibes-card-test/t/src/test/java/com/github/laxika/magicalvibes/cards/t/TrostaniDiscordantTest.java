@@ -53,7 +53,7 @@ class TrostaniDiscordantTest extends BaseCardTest {
         Permanent playerTwoCreature = harness.addToBattlefieldAndReturn(player1, new DevkarinDissident());
         setOwnerAndController(playerTwoCreature, player2, player1);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(playerOneCreature);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(playerTwoCreature);
@@ -150,7 +150,7 @@ class TrostaniDiscordantTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
@@ -182,10 +182,10 @@ class TrostaniDiscordantTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, creature.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
-        // Resolving the end step trigger lets the engine auto-pass through the cleanup step (where
-        // Act of Treason's effect ends) and the whole of Bob's turn, so control has been tested past both.
+        // Past the cleanup step, where Act of Treason's effect ends, and the whole of Bob's turn.
+        harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
         assertThat(gd.turnNumber).isGreaterThan(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
@@ -198,14 +198,6 @@ class TrostaniDiscordantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.castCreature(player1, 0);
-        resolveAllTriggers();
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
         resolveAllTriggers();
     }
 }

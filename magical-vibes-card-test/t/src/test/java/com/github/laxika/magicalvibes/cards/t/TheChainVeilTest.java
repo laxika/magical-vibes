@@ -292,10 +292,4 @@ class TheChainVeilTest extends BaseCardTest {
         perm.setSummoningSick(false);
         return perm;
     }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player, TurnStep.END_STEP);
-    }
 }

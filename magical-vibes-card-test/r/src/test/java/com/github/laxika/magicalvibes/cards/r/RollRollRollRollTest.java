@@ -40,7 +40,7 @@ class RollRollRollRollTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Grizzly Bears"));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -101,7 +101,7 @@ class RollRollRollRollTest extends BaseCardTest {
             harness.assertOnBattlefield(player1, "Roll-Roll-Roll-Roll");
         }
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanent(player1, "Forest");
         assertThat(returned.getId()).isNotEqualTo(land.getId());
@@ -122,7 +122,7 @@ class RollRollRollRollTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(card -> card.getName().equals("Grizzly Bears"));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -173,14 +173,6 @@ class RollRollRollRollTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
         harness.passBothPriorities();
     }
 

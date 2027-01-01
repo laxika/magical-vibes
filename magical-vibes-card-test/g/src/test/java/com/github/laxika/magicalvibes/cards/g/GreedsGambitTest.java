@@ -52,7 +52,7 @@ class GreedsGambitTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.setLife(player1, 20);
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -133,7 +133,7 @@ class GreedsGambitTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
 
-        moveToEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
 
         harness.assertLife(player1, 18);
@@ -212,12 +212,5 @@ class GreedsGambitTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Zulaport Cutthroat")).isZero();
         harness.assertLife(player1, 23);
         harness.assertLife(player2, 11);
-    }
-
-    private void moveToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

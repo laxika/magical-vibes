@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -68,7 +67,7 @@ class MissyTest extends BaseCardTest {
         var libraryBears = new AdricMathematicalGenius();
         harness.setLibrary(player1, List.of(libraryBears));
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -88,7 +87,7 @@ class MissyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Missy());
         harness.setLibrary(player1, List.of(new AdricMathematicalGenius()));
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
         harness.handleListChoice(player2, Missy.DRAW_OPTION);
 
         harness.assertInHand(player1, "Adric, Mathematical Genius");
@@ -168,7 +167,7 @@ class MissyTest extends BaseCardTest {
     void damageChoiceWithNoArtifactCreaturesDoesNothing() {
         harness.addToBattlefield(player1, new Missy());
         harness.setLibrary(player1, List.of(new Ponder()));
-        resolveEndStep();
+        advanceToEndStepAndResolve();
         harness.handleListChoice(player2, Missy.DAMAGE_OPTION);
 
         harness.assertLife(player2, 20);
@@ -182,7 +181,7 @@ class MissyTest extends BaseCardTest {
         Permanent cyberman = harness.addToBattlefieldAndReturn(player1, new AdricMathematicalGenius());
         cyberman.setFaceDown(2, 2, Set.of(CardType.ARTIFACT, CardType.CREATURE), Set.of(CardSubtype.CYBERMAN));
         cyberman.tap();
-        resolveEndStep();
+        advanceToEndStepAndResolve();
         harness.handleListChoice(player2, Missy.DAMAGE_OPTION);
 
         harness.assertLife(player2, 18);
@@ -195,7 +194,7 @@ class MissyTest extends BaseCardTest {
         gd.planechase = new PlanechaseState();
         gd.planechase.controllerId = player1.getId();
         gd.planechase.faceUp.add(new PlanarObject(new TheDoctorsTomb(), 1));
-        resolveEndStep();
+        advanceToEndStepAndResolve();
         harness.handleListChoice(player2, Missy.DRAW_OPTION);
 
         harness.assertInHand(player1, "Ponder");
@@ -203,13 +202,6 @@ class MissyTest extends BaseCardTest {
             assertThat(entry.getCard()).isInstanceOf(TheDoctorsTomb.class);
             assertThat(entry.getControllerId()).isEqualTo(player1.getId());
         });
-    }
-
-    private void resolveEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     @Test
@@ -241,7 +233,7 @@ class MissyTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Ponder()));
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
         harness.handleListChoice(player2, Missy.DRAW_OPTION);
         harness.assertInHand(player1, "Ponder");
         harness.assertLife(player2, 20);

@@ -50,7 +50,7 @@ class CaseOfTheShatteredPactTest extends BaseCardTest {
         addFiveColors();
         Permanent creature = addCreatureReady(player1, new RubblebeltMaverick());
 
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
 
         harness.forceActivePlayer(player1);
         harness.forceActivePlayer(player1);
@@ -74,7 +74,7 @@ class CaseOfTheShatteredPactTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UnscrupulousAgent());
         Permanent creature = addCreatureReady(player1, new RubblebeltMaverick());
 
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -110,7 +110,7 @@ class CaseOfTheShatteredPactTest extends BaseCardTest {
         Permanent casePermanent = harness.addToBattlefieldAndReturn(player1, new CaseOfTheShatteredPact());
         harness.addToBattlefield(player1, new LeylineOfTheGuildpact());
 
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
     }
@@ -125,7 +125,7 @@ class CaseOfTheShatteredPactTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GoblinMaskmaker());
         harness.addToBattlefield(player1, new Forest());
 
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -165,7 +165,7 @@ class CaseOfTheShatteredPactTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new RubblebeltMaverick());
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -195,7 +195,7 @@ class CaseOfTheShatteredPactTest extends BaseCardTest {
         Permanent casePermanent = harness.addToBattlefieldAndReturn(player1, new CaseOfTheShatteredPact());
         addFiveColors();
         Permanent creature = addCreatureReady(player1, new RubblebeltMaverick());
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -251,7 +251,7 @@ class CaseOfTheShatteredPactTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CaseOfTheShatteredPact());
         addFiveColors();
         Permanent creature = addCreatureReady(player1, new RubblebeltMaverick());
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
@@ -270,13 +270,6 @@ class CaseOfTheShatteredPactTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UnscrupulousAgent());
         harness.addToBattlefield(player1, new GoblinMaskmaker());
         harness.addToBattlefield(player1, new RubblebeltMaverick());
-    }
-
-    private void solveAtEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private void bounce(UUID permanentId) {

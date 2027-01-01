@@ -23,7 +23,7 @@ class InsatiableSkittermawTest extends BaseCardTest {
         Permanent departed = harness.addToBattlefieldAndReturn(player2, new InsatiableSkittermaw());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skittermaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -32,7 +32,7 @@ class InsatiableSkittermawTest extends BaseCardTest {
     void doesNotPutCounterWithoutVoidEvent() {
         Permanent skittermaw = addReadySkittermaw();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skittermaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -43,7 +43,7 @@ class InsatiableSkittermawTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skittermaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -60,7 +60,7 @@ class InsatiableSkittermawTest extends BaseCardTest {
         harness.castCreatureWithAlternateCost(player1, 0, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skittermaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -75,7 +75,7 @@ class InsatiableSkittermawTest extends BaseCardTest {
             harness.departures().toGraveyard(gd, second);
         });
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skittermaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -115,19 +115,12 @@ class InsatiableSkittermawTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, departed));
         Permanent skittermaw = addReadySkittermaw();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(skittermaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private Permanent addReadySkittermaw() {
         return harness.addToBattlefieldAndReturn(player1, new InsatiableSkittermaw());
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

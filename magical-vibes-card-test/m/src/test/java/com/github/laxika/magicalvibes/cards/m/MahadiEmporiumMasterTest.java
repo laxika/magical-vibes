@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,7 @@ class MahadiEmporiumMasterTest extends BaseCardTest {
         harness.castInstant(player1, 0, opposingCreature.getId());
         harness.passBothPriorities();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
     }
@@ -39,7 +38,7 @@ class MahadiEmporiumMasterTest extends BaseCardTest {
     void doesNotCreateTreasureWhenNoCreatureDiedThisTurn() {
         harness.addToBattlefield(player1, new MahadiEmporiumMaster());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
@@ -54,7 +53,7 @@ class MahadiEmporiumMasterTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Grizzly Bears");
 
         harness.addToBattlefield(player1, new MahadiEmporiumMaster());
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }
@@ -114,13 +113,5 @@ class MahadiEmporiumMasterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
-    }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

@@ -23,21 +23,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({WeddingAnnouncement.class, HamletCaptain.class, WeaverOfHarmony.class})
 class WeddingAnnouncementTest extends BaseCardTest {
 
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance to END_STEP, trigger fires
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("End step without attacking: invitation counter + Human token")
     void endStepCreatesTokenWhenNotAttacked() {
         Permanent announcement = harness.addToBattlefieldAndReturn(player1, new WeddingAnnouncement());
         int creaturesBefore = countCreatures(player1);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(announcement.getCounterCount(CounterType.INVITATION)).isEqualTo(1);
         assertThat(countCreatures(player1)).isEqualTo(creaturesBefore + 1);
@@ -48,7 +40,7 @@ class WeddingAnnouncementTest extends BaseCardTest {
     void createsOneOneWhiteHumanToken() {
         harness.addToBattlefield(player1, new WeddingAnnouncement());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         Permanent token = findPermanent(player1, "Human");
         assertThat(token.getCard().isToken()).isTrue();
@@ -69,7 +61,7 @@ class WeddingAnnouncementTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int creaturesBefore = countCreatures(player1);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(announcement.getCounterCount(CounterType.INVITATION)).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
@@ -83,7 +75,7 @@ class WeddingAnnouncementTest extends BaseCardTest {
         Permanent announcement = harness.addToBattlefieldAndReturn(player1, new WeddingAnnouncement());
         announcement.setCounterCount(CounterType.INVITATION, 2);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(announcement.isTransformed()).isTrue();
         assertThat(announcement.getCounterCount(CounterType.INVITATION)).isEqualTo(3);
@@ -109,7 +101,7 @@ class WeddingAnnouncementTest extends BaseCardTest {
     void festivityBoostsOwnCreatures() {
         Permanent festivity = harness.addToBattlefieldAndReturn(player1, new WeddingAnnouncement());
         festivity.setCounterCount(CounterType.INVITATION, 2);
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         Permanent captain = harness.addToBattlefieldAndReturn(player1, new HamletCaptain());
         Permanent opponentCaptain = harness.addToBattlefieldAndReturn(player2, new HamletCaptain());
@@ -129,7 +121,7 @@ class WeddingAnnouncementTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.withAutoStop(TurnStep.END_STEP, () -> {
-            resolveEndStepTrigger();
+            advanceToEndStepAndResolve();
 
             assertThat(announcement.getCounterCount(CounterType.INVITATION)).isEqualTo(1);
             assertThat(countPermanents(player1, "Human")).isEqualTo(1);
@@ -150,7 +142,7 @@ class WeddingAnnouncementTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new WeddingAnnouncement()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
         assertThat(countCreatures(player1)).isZero();
@@ -174,9 +166,9 @@ class WeddingAnnouncementTest extends BaseCardTest {
     void transformedFaceDoesNotProduceFurtherEndStepTriggers() {
         Permanent announcement = harness.addToBattlefieldAndReturn(player1, new WeddingAnnouncement());
         announcement.setCounterCount(CounterType.INVITATION, 2);
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(announcement.isTransformed()).isTrue();
         assertThat(announcement.getCounterCount(CounterType.INVITATION)).isEqualTo(3);
@@ -197,7 +189,7 @@ class WeddingAnnouncementTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         assertThat(announcement.isTransformed()).isFalse();
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(announcement.isTransformed()).isTrue();
         assertThat(announcement.getCounterCount(CounterType.INVITATION)).isEqualTo(5);

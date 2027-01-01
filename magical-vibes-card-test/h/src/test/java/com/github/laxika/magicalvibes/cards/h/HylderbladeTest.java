@@ -189,11 +189,4 @@ class HylderbladeTest extends BaseCardTest {
     private Permanent addBladeReady(Player player) {
         return addCreatureReady(player, new Hylderblade());
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

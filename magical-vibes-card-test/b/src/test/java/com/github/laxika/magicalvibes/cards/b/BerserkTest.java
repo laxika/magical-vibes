@@ -269,9 +269,8 @@ class BerserkTest extends BaseCardTest {
     }
 
     private void resolveEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
+        advanceToEndStep();
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
+        resolveAllTriggersInStep();
     }
 }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.ScrollOfTheMasters;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,7 +28,7 @@ class ArchfiendOfDepravityTest extends BaseCardTest {
         Permanent third = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
         Permanent noncreature = harness.addToBattlefieldAndReturn(player2, new ScrollOfTheMasters());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -54,7 +53,7 @@ class ArchfiendOfDepravityTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
         Permanent third = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(first);
@@ -69,7 +68,7 @@ class ArchfiendOfDepravityTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMultiplePermanentsChosen(player2, List.of());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -83,7 +82,7 @@ class ArchfiendOfDepravityTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArchfiendOfDepravity());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new FeralKrushok());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class))
                 .isNull();
@@ -96,7 +95,7 @@ class ArchfiendOfDepravityTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArchfiendOfDepravity());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(creature);
@@ -109,7 +108,7 @@ class ArchfiendOfDepravityTest extends BaseCardTest {
         Permanent archfiend = harness.addToBattlefieldAndReturn(player1, new ArchfiendOfDepravity());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new ScrollOfTheMasters());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(artifact);
@@ -126,7 +125,7 @@ class ArchfiendOfDepravityTest extends BaseCardTest {
         Permanent third = harness.addToBattlefieldAndReturn(player1, new FeralKrushok());
         harness.addToBattlefield(player2, new FeralKrushok());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMultiplePermanentsChosen(player2, List.of());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(archfiend, first, second, third);
@@ -166,17 +165,10 @@ class ArchfiendOfDepravityTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
         Permanent third = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMultiplePermanentsChosen(player2, List.of(first.getId(), second.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(alexios, first, second);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(third.getCard());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

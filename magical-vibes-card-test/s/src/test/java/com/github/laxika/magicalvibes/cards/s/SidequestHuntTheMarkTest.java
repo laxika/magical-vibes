@@ -64,7 +64,7 @@ class SidequestHuntTheMarkTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         destroyWithLightningBolt(player1, target);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
         assertThat(source.isTransformed()).isFalse();
@@ -77,7 +77,7 @@ class SidequestHuntTheMarkTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
         destroyWithLightningBolt(player1, target);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
@@ -91,7 +91,7 @@ class SidequestHuntTheMarkTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         destroyWithLightningBolt(player1, target);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(3);
         assertThat(source.isTransformed()).isTrue();
@@ -148,7 +148,7 @@ class SidequestHuntTheMarkTest extends BaseCardTest {
             harness.addToBattlefield(player1, createTreasureToken());
         }
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(3);
         assertThat(source.isTransformed()).isFalse();
@@ -161,7 +161,7 @@ class SidequestHuntTheMarkTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         destroyWithLightningBolt(player1, target);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
         assertThat(source.isTransformed()).isFalse();
@@ -176,7 +176,7 @@ class SidequestHuntTheMarkTest extends BaseCardTest {
         destroyWithLightningBolt(player1, first);
         destroyWithLightningBolt(player1, second);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }
@@ -239,14 +239,6 @@ class SidequestHuntTheMarkTest extends BaseCardTest {
         harness.setHand(caster, List.of(new LightningBolt()));
         harness.addMana(caster, ManaColor.RED, 1);
         harness.castAndResolveInstant(caster, 0, target.getId());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private Card createTreasureToken() {

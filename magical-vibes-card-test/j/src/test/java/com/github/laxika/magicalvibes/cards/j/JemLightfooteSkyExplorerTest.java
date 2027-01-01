@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PrecognitionField;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,7 +24,7 @@ class JemLightfooteSkyExplorerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.setLibrary(player1, List.of(new Shock()));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
@@ -41,7 +40,7 @@ class JemLightfooteSkyExplorerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
@@ -56,7 +55,7 @@ class JemLightfooteSkyExplorerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveFromLibraryTop(player1, player2.getId());
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
@@ -87,7 +86,7 @@ class JemLightfooteSkyExplorerTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
@@ -115,13 +114,5 @@ class JemLightfooteSkyExplorerTest extends BaseCardTest {
 
     private void addJem() {
         harness.addToBattlefield(player1, new JemLightfooteSkyExplorer());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

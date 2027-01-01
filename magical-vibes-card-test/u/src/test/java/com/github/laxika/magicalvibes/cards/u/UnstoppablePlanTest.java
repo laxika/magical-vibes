@@ -15,13 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({UnstoppablePlan.class, GrizzlyBears.class, AngelsFeather.class, Island.class})
 class UnstoppablePlanTest extends BaseCardTest {
 
-    private void advanceToEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Untaps all nonland permanents you control at the beginning of your end step")
     void untapsControlledNonlandPermanents() {
@@ -33,7 +26,7 @@ class UnstoppablePlanTest extends BaseCardTest {
         artifact.tap();
         land.tap();
 
-        advanceToEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(creature.isTapped()).isFalse();
         assertThat(artifact.isTapped()).isFalse();
@@ -65,7 +58,7 @@ class UnstoppablePlanTest extends BaseCardTest {
         opposingPlan.tap();
         gd.skipNextUntapSteps("Test", null, player2.getId(), opposingPlan.getId(), 1, null);
 
-        advanceToEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(plan.isTapped()).isFalse();
         assertThat(opposingPlan.isTapped()).isTrue();

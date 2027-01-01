@@ -45,7 +45,7 @@ class HeideggerShinraExecutiveTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Soldier")).hasSize(1);
     }
@@ -55,7 +55,7 @@ class HeideggerShinraExecutiveTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HeideggerShinraExecutive());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Soldier")).isEmpty();
     }
@@ -142,7 +142,7 @@ class HeideggerShinraExecutiveTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.getEffectivePower(gd, heidegger)).isEqualTo(3);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(findPermanents(player1, "Soldier")).isEmpty();
     }
@@ -173,13 +173,5 @@ class HeideggerShinraExecutiveTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntilWithNoAttackers(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

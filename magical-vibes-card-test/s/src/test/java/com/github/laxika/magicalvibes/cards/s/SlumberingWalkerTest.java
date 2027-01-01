@@ -41,7 +41,7 @@ class SlumberingWalkerTest extends BaseCardTest {
         addWalkerWithCounters();
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         chooseOnlyGraveyardTarget();
         harness.passBothPriorities();
@@ -58,7 +58,7 @@ class SlumberingWalkerTest extends BaseCardTest {
         addWalkerWithCounters();
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(findPermanent(player1, "Slumbering Walker")
@@ -72,7 +72,7 @@ class SlumberingWalkerTest extends BaseCardTest {
         addWalkerWithCounters();
         harness.setGraveyard(player1, List.of(new HillGiant()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(findPermanent(player1, "Slumbering Walker")
@@ -87,7 +87,7 @@ class SlumberingWalkerTest extends BaseCardTest {
         addWalkerWithCounters();
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new ChildOfNight()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         chooseGraveyardTargetNamed("Child of Night");
@@ -103,7 +103,7 @@ class SlumberingWalkerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SlumberingWalker());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction()).isNull();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -118,7 +118,7 @@ class SlumberingWalkerTest extends BaseCardTest {
         walker.setCounterCount(CounterType.STUN, 1);
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         chooseOnlyGraveyardTarget();
 
@@ -135,7 +135,7 @@ class SlumberingWalkerTest extends BaseCardTest {
         Permanent walker = addWalkerWithCounters();
         harness.setGraveyard(player1, List.of());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(walker.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
@@ -149,7 +149,7 @@ class SlumberingWalkerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(walker.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
@@ -200,7 +200,7 @@ class SlumberingWalkerTest extends BaseCardTest {
         Permanent walker = addWalkerWithCounters();
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         chooseOnlyGraveyardTarget();
         walker.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 7);
@@ -218,7 +218,7 @@ class SlumberingWalkerTest extends BaseCardTest {
         GrizzlyBears target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         chooseOnlyGraveyardTarget();
         harness.setGraveyard(player1, List.of());
@@ -227,14 +227,6 @@ class SlumberingWalkerTest extends BaseCardTest {
 
         assertThat(walker.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private Permanent addWalkerWithCounters() {

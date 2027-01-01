@@ -94,7 +94,7 @@ class ElegyAcolyteTest extends BaseCardTest {
     void nonlandLeavingAfterEndStepBeginsDoesNotTriggerVoidRetroactively() {
         addCreatureReady(player1, new ElegyAcolyte());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ElegyAcolyte());
-        goToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
@@ -108,7 +108,7 @@ class ElegyAcolyteTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ElegyAcolyte());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
-        goToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Robot")).hasSize(1);
         Permanent robot = findPermanent(player1, "Robot");
@@ -126,7 +126,7 @@ class ElegyAcolyteTest extends BaseCardTest {
     void doesNotCreateRobotWithoutVoidEvent() {
         addCreatureReady(player1, new ElegyAcolyte());
 
-        goToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Robot")).isEmpty();
     }
@@ -137,7 +137,7 @@ class ElegyAcolyteTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
 
-        goToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Robot")).hasSize(1);
     }
@@ -148,7 +148,7 @@ class ElegyAcolyteTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, land));
 
-        goToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Robot")).isEmpty();
     }
@@ -163,16 +163,8 @@ class ElegyAcolyteTest extends BaseCardTest {
 
         harness.castCreatureWithAlternateCost(player1, 0, List.of());
         harness.passBothPriorities();
-        goToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Robot")).hasSize(1);
-    }
-
-    private void goToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

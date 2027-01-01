@@ -45,7 +45,7 @@ class GhoulishImpetusTest extends BaseCardTest {
         destroyCreature(player2, dyingCreature);
         harness.assertInGraveyard(player1, "Ghoulish Impetus");
 
-        advanceToReturn();
+        advanceToEndStepAndResolve(player2);
 
         Permanent aura = findPermanent(player1, "Ghoulish Impetus");
         assertThat(aura.getAttachedTo()).isEqualTo(targetCreature.getId());
@@ -117,7 +117,7 @@ class GhoulishImpetusTest extends BaseCardTest {
         destroyCreature(player2, dying);
         harness.assertNotOnBattlefield(player1, "Ghoulish Impetus");
 
-        advanceToReturn();
+        advanceToEndStepAndResolve(player2);
         harness.handlePermanentChosen(player1, ownCreature.getId());
 
         assertThat(findPermanent(player1, "Ghoulish Impetus").getAttachedTo())
@@ -130,12 +130,12 @@ class GhoulishImpetusTest extends BaseCardTest {
         Permanent dying = addCreatureReady(player1, new GrizzlyBears());
         attachAura(player1, dying);
         destroyCreature(player2, dying);
-        advanceToReturn();
+        advanceToEndStepAndResolve(player2);
         harness.assertInGraveyard(player1, "Ghoulish Impetus");
         harness.assertNotOnBattlefield(player1, "Ghoulish Impetus");
 
         addCreatureReady(player2, new GrizzlyBears());
-        advanceToReturn();
+        advanceToEndStepAndResolve();
         harness.assertInGraveyard(player1, "Ghoulish Impetus");
         harness.assertNotOnBattlefield(player1, "Ghoulish Impetus");
     }
@@ -173,17 +173,10 @@ class GhoulishImpetusTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
         harness.handleCardChosen(player1, 0);
         harness.assertInGraveyard(player1, "Ghoulish Impetus");
-        advanceToReturn();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player1, "Ghoulish Impetus");
         harness.assertNotOnBattlefield(player1, "Ghoulish Impetus");
-    }
-
-    private void advanceToReturn() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 
     @Test
@@ -197,7 +190,7 @@ class GhoulishImpetusTest extends BaseCardTest {
         destroyCreature(player2, dyingCreature);
         harness.assertInGraveyard(player2, "Ghoulish Impetus");
 
-        advanceToReturn();
+        advanceToEndStepAndResolve(player2);
 
         harness.assertOnBattlefield(player1, "Ghoulish Impetus");
         harness.assertNotInGraveyard(player2, "Ghoulish Impetus");

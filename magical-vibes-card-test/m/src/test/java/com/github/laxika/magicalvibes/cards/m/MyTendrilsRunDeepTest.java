@@ -36,7 +36,7 @@ class MyTendrilsRunDeepTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(scheme);
@@ -50,7 +50,7 @@ class MyTendrilsRunDeepTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest()));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(scheme);
@@ -99,7 +99,7 @@ class MyTendrilsRunDeepTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(scheme);
@@ -113,7 +113,7 @@ class MyTendrilsRunDeepTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest()));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.faceDownCommandZoneCards).contains(scheme.getId());
@@ -139,12 +139,5 @@ class MyTendrilsRunDeepTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player, new Forest());
         }
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

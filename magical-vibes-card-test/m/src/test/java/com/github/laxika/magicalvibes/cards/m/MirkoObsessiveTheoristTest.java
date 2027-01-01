@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -211,11 +209,5 @@ class MirkoObsessiveTheoristTest extends BaseCardTest {
         assertThat(gd.exiledCards).anyMatch(entry -> entry.card().getId().equals(creature.getId()));
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(returned);
-    }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player, TurnStep.END_STEP);
     }
 }

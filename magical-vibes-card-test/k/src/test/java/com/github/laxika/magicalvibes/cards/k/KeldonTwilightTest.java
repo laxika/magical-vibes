@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.a.AncientSpider;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class KeldonTwilightTest extends BaseCardTest {
         Permanent sacrificed = addCreatureReady(player2, new AncientSpider());
         Permanent newlyControlled = harness.addToBattlefieldAndReturn(player2, new AncientSpider());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handlePermanentChosen(player2, sacrificed.getId());
@@ -41,7 +40,7 @@ class KeldonTwilightTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new AncientSpider());
 
         declareAttackers(player2, List.of(0));
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -54,7 +53,7 @@ class KeldonTwilightTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KeldonTwilight());
         Permanent newlyControlled = harness.addToBattlefieldAndReturn(player1, new AncientSpider());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -68,7 +67,7 @@ class KeldonTwilightTest extends BaseCardTest {
         Permanent sacrificed = addCreatureReady(player1, new AncientSpider());
         Permanent opponentCreature = addCreatureReady(player2, new AncientSpider());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(twilight);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(opponentCreature);
@@ -103,7 +102,7 @@ class KeldonTwilightTest extends BaseCardTest {
         Permanent first = addCreatureReady(player2, new AncientSpider());
         Permanent second = addCreatureReady(player2, new AncientSpider());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handlePermanentChosen(player2, first.getId());
         harness.passBothPriorities();
 
@@ -111,13 +110,5 @@ class KeldonTwilightTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(first.getCard(), second.getCard());
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

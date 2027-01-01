@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.d.DevoutHarpist;
 import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
@@ -43,7 +41,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         Permanent noncreature = harness.addToBattlefieldAndReturn(player1, new Crawlspace());
         harness.setLife(player1, 20);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(nonAttacker.isTapped()).isTrue();
         assertThat(attacker.isTapped()).isFalse();
@@ -61,7 +59,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(ownCreature.isTapped()).isFalse();
         assertThat(opposingCreature.isTapped()).isTrue();
@@ -77,7 +75,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         Permanent secondNonAttacker = addCreatureReady(player1, new DevoutHarpist());
         harness.setLife(player1, 20);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(firstNonAttacker.isTapped()).isTrue();
         assertThat(secondNonAttacker.isTapped()).isTrue();
@@ -95,7 +93,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         Permanent noncreature = harness.addToBattlefieldAndReturn(player1, new Crawlspace());
         harness.setLife(player1, 20);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(attacker.isTapped()).isFalse();
         assertThat(alreadyTapped.isTapped()).isTrue();
@@ -111,7 +109,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new DevoutHarpist());
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(creature.isTapped()).isTrue();
         assertThat(gd.getLife(player2.getId())).isEqualTo(19);
@@ -124,7 +122,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new DevoutHarpist());
         harness.setLife(player1, 20);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(creature.isTapped()).isTrue();
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
@@ -139,7 +137,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         untappedInResponse.tap();
         harness.setLife(player1, 20);
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         tappedInResponse.tap();
         untappedInResponse.untap();
         resolveAllTriggers();
@@ -156,7 +154,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new DevoutHarpist());
         harness.setLife(player1, 20);
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         gd.playerBattlefields.get(player1.getId()).remove(trumpet);
         gd.playerGraveyards.get(player1.getId()).add(trumpet.getCard());
         resolveAllTriggers();
@@ -175,7 +173,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         creature.setAttacking(false);
         harness.setLife(player1, 20);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(creature.isTapped()).isTrue();
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
@@ -192,7 +190,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         declareAttackers(List.of(1));
         assertThat(attacker.isTapped()).isFalse();
         resolveCombat();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(attacker.isTapped()).isFalse();
         assertThat(nonAttacker.isTapped()).isTrue();
@@ -208,24 +206,12 @@ class AngelsTrumpetTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new DevoutHarpist());
         harness.setLife(player1, 20);
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
 
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        beginEndStep(activePlayer);
-        resolveAllTriggers();
-    }
-
-    private void beginEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

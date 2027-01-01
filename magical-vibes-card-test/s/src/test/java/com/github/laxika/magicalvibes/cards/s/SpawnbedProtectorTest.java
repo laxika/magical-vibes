@@ -26,7 +26,7 @@ class SpawnbedProtectorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(eldrazi, bears));
         castSpawnbedProtector();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -45,7 +45,7 @@ class SpawnbedProtectorTest extends BaseCardTest {
     @DisplayName("Eldrazi Scions sacrifice for colorless mana")
     void scionsSacrificeForColorlessMana() {
         castSpawnbedProtector();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.passBothPriorities();
 
@@ -63,7 +63,7 @@ class SpawnbedProtectorTest extends BaseCardTest {
         SpawnbedProtector eldrazi = new SpawnbedProtector();
         harness.setGraveyard(player1, List.of(eldrazi));
         castSpawnbedProtector();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -80,7 +80,7 @@ class SpawnbedProtectorTest extends BaseCardTest {
         SpawnbedProtector eldrazi = new SpawnbedProtector();
         harness.setGraveyard(player1, List.of(eldrazi));
         castSpawnbedProtector();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.handleMultipleCardsChosen(player1, List.of(eldrazi.getId()));
         harness.setGraveyard(player1, List.of());
@@ -98,7 +98,7 @@ class SpawnbedProtectorTest extends BaseCardTest {
         SpawnbedProtector eldrazi = new SpawnbedProtector();
         harness.setGraveyard(player1, List.of(eldrazi));
         castSpawnbedProtector();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.handleMultipleCardsChosen(player1, List.of(eldrazi.getId()));
         harness.passBothPriorities();
@@ -129,7 +129,7 @@ class SpawnbedProtectorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first, second));
         harness.setGraveyard(player2, List.of(opponentsCard));
         castSpawnbedProtector();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -148,14 +148,6 @@ class SpawnbedProtectorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SpawnbedProtector()));
         harness.addMana(player1, ManaColor.COLORLESS, 7);
         harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
     }
 }

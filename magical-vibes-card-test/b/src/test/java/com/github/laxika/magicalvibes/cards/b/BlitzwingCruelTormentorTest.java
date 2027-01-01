@@ -166,10 +166,7 @@ class BlitzwingCruelTormentorTest extends BaseCardTest {
     }
 
     private void advanceToEndStepAndChooseOpponent() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToEndStep();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -19,7 +18,7 @@ class GoblinSpymasterTest extends BaseCardTest {
     void createsTokenOnOpponentsEndStep() {
         harness.addToBattlefield(player1, new GoblinSpymaster());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(tokenCount(player1)).isZero();
         assertThat(tokenCount(player2)).isEqualTo(1);
@@ -29,7 +28,7 @@ class GoblinSpymasterTest extends BaseCardTest {
     void doesNotTriggerOnControllersEndStep() {
         harness.addToBattlefield(player1, new GoblinSpymaster());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(tokenCount(player1)).isZero();
     }
@@ -39,7 +38,7 @@ class GoblinSpymasterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GoblinSpymaster());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         Permanent token = gd.playerBattlefields.get(player2.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())
@@ -60,7 +59,7 @@ class GoblinSpymasterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GoblinSpymaster());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         prepareDeclareAttackers(player1);
 
         gs.declareAttackers(gd, player1, List.of(), null, null);
@@ -72,13 +71,5 @@ class GoblinSpymasterTest extends BaseCardTest {
         return gd.playerBattlefields.get(player.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())
                 .count();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

@@ -34,18 +34,12 @@ class SolKanarTheTaintedTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new SolKanarTheTainted());
     }
 
-    private void beginEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
-
     @Test
     void drawsACard() {
         addSolKanar();
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DRAW);
         harness.passBothPriorities();
 
@@ -58,7 +52,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
         int controllerLifeBefore = gd.getLife(player1.getId());
         int opponentLifeBefore = gd.getLife(player2.getId());
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DRAIN);
         harness.passBothPriorities();
 
@@ -71,7 +65,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
         Permanent solKanar = addSolKanar();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new BenalishSleeper());
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DAMAGE);
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
@@ -85,7 +79,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
         addSolKanar();
         Permanent liliana = harness.enterBattlefieldAndReturn(player2, new LilianaOfTheVeil());
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DAMAGE);
         harness.handleMultiplePermanentsChosen(player1, List.of(liliana.getId()));
         harness.passBothPriorities();
@@ -99,7 +93,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
         Permanent solKanar = addSolKanar();
         Permanent sleeper = harness.addToBattlefieldAndReturn(player1, new BenalishSleeper());
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DAMAGE);
         harness.handleMultiplePermanentsChosen(player1, List.of(sleeper.getId()));
         harness.passBothPriorities();
@@ -113,7 +107,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
         Permanent source = addSolKanar();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SolKanarTheTainted());
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DAMAGE);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.withAutoStop(TurnStep.END_STEP, () -> harness.passBothPriorities());
@@ -127,7 +121,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
     void damageModeCannotTargetSolKanar() {
         Permanent solKanar = addSolKanar();
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DAMAGE);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, solKanar.getId()))
@@ -139,7 +133,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
         Permanent solKanar = addSolKanar();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new BenalishSleeper());
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DAMAGE);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -152,13 +146,13 @@ class SolKanarTheTaintedTest extends BaseCardTest {
     void damageModeCanBeChosenWithoutAnotherPermanentAndIsStillConsumed() {
         Permanent solKanar = addSolKanar();
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DAMAGE);
         harness.passBothPriorities();
 
         assertThat(gqs.findPermanentById(gd, solKanar.getId())).isNotNull();
 
-        beginEndStep();
+        advanceToEndStep();
         assertThatThrownBy(() -> harness.handleListChoice(player1, DAMAGE))
                 .isInstanceOf(IllegalArgumentException.class);
         harness.handleListChoice(player1, DRAIN);
@@ -169,11 +163,11 @@ class SolKanarTheTaintedTest extends BaseCardTest {
     void eachModeCanBeChosenOnlyOnce() {
         addSolKanar();
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DRAW);
         harness.passBothPriorities();
 
-        beginEndStep();
+        advanceToEndStep();
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, DRAW))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -185,7 +179,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
     void exileModeReturnsSolKanarUnderOpponentsControl() {
         Permanent solKanar = addSolKanar();
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, EXILE);
         harness.passBothPriorities();
 
@@ -199,11 +193,11 @@ class SolKanarTheTaintedTest extends BaseCardTest {
     void exileResetsModesAndNewControllerReceivesTheirBenefits() {
         Permanent original = addSolKanar();
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, DRAIN);
         harness.passBothPriorities();
 
-        beginEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, EXILE);
         harness.passBothPriorities();
 

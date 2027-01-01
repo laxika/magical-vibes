@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.d.DaringSaboteur;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +23,7 @@ class BellowingMaulerTest extends BaseCardTest {
         int player1Life = gd.getLife(player1.getId());
         int player2Life = gd.getLife(player2.getId());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player1Creature.getId());
@@ -44,7 +42,7 @@ class BellowingMaulerTest extends BaseCardTest {
         int player1Life = gd.getLife(player1.getId());
         int player2Life = gd.getLife(player2.getId());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         harness.assertLife(player1, player1Life - 4);
@@ -58,7 +56,7 @@ class BellowingMaulerTest extends BaseCardTest {
         Permanent token = harness.addToBattlefieldAndReturn(player2, creatureToken());
         int player2Life = gd.getLife(player2.getId());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -73,7 +71,7 @@ class BellowingMaulerTest extends BaseCardTest {
         int player1Life = gd.getLife(player1.getId());
         int player2Life = gd.getLife(player2.getId());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertNotOnBattlefield(player1, "Bellowing Mauler");
@@ -89,7 +87,7 @@ class BellowingMaulerTest extends BaseCardTest {
         int player1Life = gd.getLife(player1.getId());
         int player2Life = gd.getLife(player2.getId());
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -105,7 +103,7 @@ class BellowingMaulerTest extends BaseCardTest {
         int player1Life = gd.getLife(player1.getId());
         int player2Life = gd.getLife(player2.getId());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(mauler);
@@ -127,7 +125,7 @@ class BellowingMaulerTest extends BaseCardTest {
         int player1Life = gd.getLife(player1.getId());
         int player2Life = gd.getLife(player2.getId());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player2, false);
 
@@ -144,13 +142,5 @@ class BellowingMaulerTest extends BaseCardTest {
         token.setPower(1);
         token.setToughness(1);
         return token;
-    }
-
-    private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

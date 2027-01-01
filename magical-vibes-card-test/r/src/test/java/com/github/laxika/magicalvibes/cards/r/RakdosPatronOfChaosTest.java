@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -196,18 +195,11 @@ class RakdosPatronOfChaosTest extends BaseCardTest {
         assertThat(targetChoice.validIds()).containsExactly(target.getId());
 
         harness.handlePermanentChosen(player1, target.getId());
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
 
         PendingInteraction.MayAbilityChoice mayChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(mayChoice).isNotNull();
         assertThat(mayChoice.playerId()).isEqualTo(target.getId());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

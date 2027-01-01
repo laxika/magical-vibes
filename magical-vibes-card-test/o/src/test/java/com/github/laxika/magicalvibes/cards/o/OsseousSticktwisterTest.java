@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +35,7 @@ class OsseousSticktwisterTest extends BaseCardTest {
         enableDelirium();
         harness.setHand(player2, List.of(new Shock()));
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -55,7 +53,7 @@ class OsseousSticktwisterTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -74,7 +72,7 @@ class OsseousSticktwisterTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(land);
@@ -88,7 +86,7 @@ class OsseousSticktwisterTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Shock()));
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
         payUnlessAlternative(player2, null);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
@@ -105,7 +103,7 @@ class OsseousSticktwisterTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Shock()));
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
         harness.handleListChoice(player2, "Discard a card");
         harness.handleCardChosen(player2, 0);
 
@@ -138,7 +136,7 @@ class OsseousSticktwisterTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new OsseousSticktwister(), new Shock(), new Forest()));
         harness.setHand(player2, List.of());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
@@ -159,17 +157,5 @@ class OsseousSticktwisterTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         harness.setGraveyard(player1, List.of(
                 new Millstone(), new GrizzlyBears(), new Shock(), new Forest()));
-    }
-
-    private void resolveTrigger() {
-        advanceToEndStep(player1);
-        resolveAllTriggers();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

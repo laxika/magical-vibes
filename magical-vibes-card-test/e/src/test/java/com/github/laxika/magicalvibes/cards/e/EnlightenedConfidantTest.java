@@ -25,7 +25,7 @@ class EnlightenedConfidantTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         setUp(bears, 2);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(bears);
@@ -38,7 +38,7 @@ class EnlightenedConfidantTest extends BaseCardTest {
         Card giant = new HillGiant();
         setUp(giant, 2);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(giant);
@@ -51,7 +51,7 @@ class EnlightenedConfidantTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         setUp(bears, 5);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(bears);
@@ -68,7 +68,7 @@ class EnlightenedConfidantTest extends BaseCardTest {
         setUp(bears, 2);
         harness.setLibrary(player1, List.of(bears, giant, kept));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(2), List.of(0, 1)));
 
@@ -83,7 +83,7 @@ class EnlightenedConfidantTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         setUp(bears, 0);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(bears);
@@ -112,13 +112,5 @@ class EnlightenedConfidantTest extends BaseCardTest {
         if (lifeGained > 0) {
             LifeHistoryFixtures.gainedLife(gd, player1.getId(), lifeGained);
         }
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

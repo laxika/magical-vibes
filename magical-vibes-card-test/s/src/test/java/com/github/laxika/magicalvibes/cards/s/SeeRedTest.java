@@ -35,7 +35,7 @@ class SeeRedTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         attachAura(bears);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard() instanceof SeeRed);
@@ -50,7 +50,7 @@ class SeeRedTest extends BaseCardTest {
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
         resolveCombat();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof SeeRed);
@@ -76,7 +76,7 @@ class SeeRedTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         attachAura(creature);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card instanceof SeeRed);
@@ -139,13 +139,5 @@ class SeeRedTest extends BaseCardTest {
         Permanent aura = new Permanent(new SeeRed());
         aura.setAttachedTo(creature.getId());
         gd.playerBattlefields.get(player1.getId()).add(aura);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

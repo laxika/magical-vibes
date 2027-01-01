@@ -41,7 +41,7 @@ class CaseOfTheMarketMeleeTest extends BaseCardTest {
         first.setMarkedDamage(1);
         second.setMarkedDamage(1);
         third.setMarkedDamage(1);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
     }
@@ -70,7 +70,7 @@ class CaseOfTheMarketMeleeTest extends BaseCardTest {
         addReadyCreature(player1);
         addReadyCreature(player1);
         dealDamage(firstTarget, secondTarget, thirdTarget);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         assertThat(casePermanent.isSolved()).isTrue();
 
         declareAttackers(List.of(1, 2, 3));
@@ -110,16 +110,5 @@ class CaseOfTheMarketMeleeTest extends BaseCardTest {
 
     private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player) {
         return addCreatureReady(player, new GiantSpider());
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
-        while (!gd.stack.isEmpty() && !gd.interaction.isAwaitingInput()) {
-            harness.passBothPriorities();
-        }
     }
 }

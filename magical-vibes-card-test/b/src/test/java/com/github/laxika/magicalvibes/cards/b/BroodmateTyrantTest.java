@@ -157,10 +157,4 @@ class BroodmateTyrantTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getName().equals("Dragon"))
                 .toList();
     }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 }

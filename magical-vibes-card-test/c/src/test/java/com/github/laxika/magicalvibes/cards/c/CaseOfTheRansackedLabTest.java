@@ -40,7 +40,7 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
         Permanent casePermanent = harness.addToBattlefieldAndReturn(player1, new CaseOfTheRansackedLab());
 
         castShocks(4);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
     }
@@ -51,7 +51,7 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
         Permanent casePermanent = harness.addToBattlefieldAndReturn(player1, new CaseOfTheRansackedLab());
 
         castShocks(3);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -62,7 +62,7 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CaseOfTheRansackedLab());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         castShocks(4);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         harness.setHand(player1, List.of(new Shock()));
         harness.forceActivePlayer(player1);
@@ -82,7 +82,7 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CaseOfTheRansackedLab());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         castShocks(4);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.forceActivePlayer(player1);
@@ -173,7 +173,7 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
         castShocks(4);
         Permanent casePermanent = harness.addToBattlefieldAndReturn(player1, new CaseOfTheRansackedLab());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
     }
@@ -188,7 +188,7 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -225,7 +225,7 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
     void solvedCaseDrawsForSorceryBeforeSorceryResolves() {
         harness.addToBattlefield(player1, new CaseOfTheRansackedLab());
         castShocks(4);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
@@ -246,7 +246,7 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
     void solvedCaseDoesNotDrawForOpponentSpell() {
         harness.addToBattlefield(player1, new CaseOfTheRansackedLab());
         castShocks(4);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of(new Shock()));
@@ -262,7 +262,7 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
     void pendingDrawStillResolvesAfterSolvedCaseLeavesBattlefield() {
         Permanent casePermanent = harness.addToBattlefieldAndReturn(player1, new CaseOfTheRansackedLab());
         castShocks(4);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.setLibrary(player2, List.of());
         harness.setHand(player1, List.of(new Shock()));
@@ -289,13 +289,6 @@ class CaseOfTheRansackedLabTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.RED, 1);
             harness.castAndResolveInstant(player1, 0, player2.getId());
         }
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     @Test

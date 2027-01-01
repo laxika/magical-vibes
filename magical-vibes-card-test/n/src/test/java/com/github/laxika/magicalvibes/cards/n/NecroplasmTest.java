@@ -54,7 +54,7 @@ class NecroplasmTest extends BaseCardTest {
         Permanent opponentGuildmage = harness.addToBattlefieldAndReturn(player2, new GolgariGuildmage());
         Permanent opponentRecruit = harness.addToBattlefieldAndReturn(player2, new BorosRecruit());
 
-        triggerEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownGuildmage);
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -73,7 +73,7 @@ class NecroplasmTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        triggerEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(necroplasm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(guildmage);
@@ -85,7 +85,7 @@ class NecroplasmTest extends BaseCardTest {
         addNecroplasm(player1);
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        triggerEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(forest);
         harness.assertNotInGraveyard(player2, "Forest");
@@ -97,7 +97,7 @@ class NecroplasmTest extends BaseCardTest {
         addNecroplasm(player1).setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         Permanent guildmage = harness.addToBattlefieldAndReturn(player2, new GolgariGuildmage());
 
-        triggerEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(guildmage);
     }
@@ -139,7 +139,7 @@ class NecroplasmTest extends BaseCardTest {
         addNecroplasm(player1).setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         addNecroplasm(player2);
 
-        triggerEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertNotOnBattlefield(player1, "Necroplasm");
         harness.assertNotOnBattlefield(player2, "Necroplasm");
@@ -154,7 +154,7 @@ class NecroplasmTest extends BaseCardTest {
         Permanent guildmage = harness.addToBattlefieldAndReturn(player2, new GolgariGuildmage());
         Permanent recruit = harness.addToBattlefieldAndReturn(player2, new BorosRecruit());
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         necroplasm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.passBothPriorities();
 
@@ -168,7 +168,7 @@ class NecroplasmTest extends BaseCardTest {
         original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         Permanent guildmage = harness.addToBattlefieldAndReturn(player2, new GolgariGuildmage());
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, original));
         harness.setHand(player1, List.of());
         Permanent returned = harness.addToBattlefieldAndReturn(player1, card);
@@ -184,7 +184,7 @@ class NecroplasmTest extends BaseCardTest {
         Permanent faceDown = castFaceDownWillbender();
         addNecroplasm(player1);
 
-        triggerEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(faceDown);
         harness.assertInGraveyard(player2, "Willbender");
@@ -195,7 +195,7 @@ class NecroplasmTest extends BaseCardTest {
         Permanent faceDown = castFaceDownWillbender();
         addNecroplasm(player1).setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        triggerEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(faceDown);
     }
@@ -227,16 +227,5 @@ class NecroplasmTest extends BaseCardTest {
 
     private Permanent addNecroplasm(Player player) {
         return harness.addToBattlefieldAndReturn(player, new Necroplasm());
-    }
-
-    private void triggerEndStep(Player activePlayer) {
-        beginEndStep(activePlayer);
-        harness.passBothPriorities();
-    }
-
-    private void beginEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

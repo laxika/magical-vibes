@@ -76,7 +76,7 @@ class OverlordOfTheFloodpitsTest extends BaseCardTest {
     void ownEndStepRemovesExactlyOneTimeCounter() {
         Permanent overlord = castWithImpending();
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(overlord.getCounterCount(CounterType.TIME)).isEqualTo(3);
         assertThat(gqs.isCreature(gd, overlord)).isFalse();
@@ -86,7 +86,7 @@ class OverlordOfTheFloodpitsTest extends BaseCardTest {
     void timeCounterAddedAfterLastCounterRestoresImpendingRestriction() {
         Permanent overlord = castWithImpending();
         overlord.setCounterCount(CounterType.TIME, 1);
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
 
         overlord.setCounterCount(CounterType.TIME, 1);
@@ -109,7 +109,7 @@ class OverlordOfTheFloodpitsTest extends BaseCardTest {
         assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();
         overlord.setCounterCount(CounterType.TIME, 1);
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
         assertThat(overlord.getCounterCount(CounterType.TIME)).isEqualTo(1);
@@ -121,7 +121,7 @@ class OverlordOfTheFloodpitsTest extends BaseCardTest {
         Permanent overlord = castWithImpending();
         overlord.setCounterCount(CounterType.TIME, 1);
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
@@ -159,12 +159,5 @@ class OverlordOfTheFloodpitsTest extends BaseCardTest {
         harness.handleCardChosen(player1, discard.validIndices().getFirst());
 
         return findPermanent(player1, "Overlord of the Floodpits");
-    }
-
-    private void advanceToOwnEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

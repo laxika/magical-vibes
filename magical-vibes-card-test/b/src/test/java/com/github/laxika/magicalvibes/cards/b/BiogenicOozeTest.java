@@ -40,7 +40,7 @@ class BiogenicOozeTest extends BaseCardTest {
         Permanent ownNonOoze = addCreatureReady(player1, new SauroformHybrid());
         Permanent opponentOoze = addCreatureReady(player2, new BiogenicOoze());
 
-        runToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -106,7 +106,7 @@ class BiogenicOozeTest extends BaseCardTest {
         castBiogenicOoze();
         addCreatureReady(player1, new BiogenicOoze());
 
-        runToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Biogenic Ooze")).hasSize(2)
                 .allSatisfy(ooze -> assertThat(ooze.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
@@ -142,14 +142,6 @@ class BiogenicOozeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castCreature(player1, 0);
-        resolveAllTriggers();
-    }
-
-    private void runToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
         resolveAllTriggers();
     }
 }

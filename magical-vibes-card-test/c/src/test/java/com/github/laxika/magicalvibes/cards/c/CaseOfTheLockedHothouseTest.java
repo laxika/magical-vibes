@@ -42,7 +42,7 @@ class CaseOfTheLockedHothouseTest extends BaseCardTest {
         Permanent hothouse = harness.addToBattlefieldAndReturn(player1, new CaseOfTheLockedHothouse());
         addSevenLands();
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(hothouse.isSolved()).isTrue();
     }
@@ -66,7 +66,7 @@ class CaseOfTheLockedHothouseTest extends BaseCardTest {
     void allowsCreatureAndEnchantmentSpellsOnceSolved() {
         harness.addToBattlefield(player1, new CaseOfTheLockedHothouse());
         addSevenLands();
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         harness.setLibrary(player1, List.of(new NervousGardener(), new CaseOfTheUneatenFeast()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -89,7 +89,7 @@ class CaseOfTheLockedHothouseTest extends BaseCardTest {
     void doesNotAllowInstantSpellsFromTop() {
         harness.addToBattlefield(player1, new CaseOfTheLockedHothouse());
         addSevenLands();
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.setLibrary(player1, List.of(new Deduce()));
 
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
@@ -103,7 +103,7 @@ class CaseOfTheLockedHothouseTest extends BaseCardTest {
             harness.addToBattlefield(player1, new Forest());
         }
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(hothouse.isSolved()).isFalse();
     }
@@ -141,7 +141,7 @@ class CaseOfTheLockedHothouseTest extends BaseCardTest {
     void solvedCaseAllowsTwoTopLibraryLandPlaysButNotThree() {
         harness.addToBattlefield(player1, new CaseOfTheLockedHothouse());
         addSevenLands();
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -172,7 +172,7 @@ class CaseOfTheLockedHothouseTest extends BaseCardTest {
     void solvedCasePrivatelyShowsEvenAnUncastableTopCardWithoutPriority() {
         harness.addToBattlefield(player1, new CaseOfTheLockedHothouse());
         addSevenLands();
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.setLibrary(player1, List.of(new Deduce()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -194,7 +194,7 @@ class CaseOfTheLockedHothouseTest extends BaseCardTest {
     void solvedDesignationAndPermissionsRemainAfterLosingLands() {
         Permanent hothouse = harness.addToBattlefieldAndReturn(player1, new CaseOfTheLockedHothouse());
         addSevenLands();
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         gd.playerBattlefields.get(player1.getId()).removeLast();
         harness.setLibrary(player1, List.of(new NervousGardener()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -226,7 +226,7 @@ class CaseOfTheLockedHothouseTest extends BaseCardTest {
     void additionalLandAllowanceIsSharedBetweenHandAndLibrary() {
         harness.addToBattlefield(player1, new CaseOfTheLockedHothouse());
         addSevenLands();
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         harness.forceActivePlayer(player1);
@@ -245,7 +245,7 @@ class CaseOfTheLockedHothouseTest extends BaseCardTest {
     void creaturePermissionDoesNotOverrideTimingOrManaCost() {
         harness.addToBattlefield(player1, new CaseOfTheLockedHothouse());
         addSevenLands();
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.setLibrary(player1, List.of(new NervousGardener()));
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -263,15 +263,5 @@ class CaseOfTheLockedHothouseTest extends BaseCardTest {
         for (int i = 0; i < 7; i++) {
             harness.addToBattlefield(player1, new Forest());
         }
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            harness.passUntil(TurnStep.END_STEP);
-            resolveAllTriggers();
-        });
     }
 }

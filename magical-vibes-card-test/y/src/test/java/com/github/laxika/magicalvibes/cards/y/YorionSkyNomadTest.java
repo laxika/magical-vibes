@@ -57,7 +57,7 @@ class YorionSkyNomadTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(DelayedPermanentMoves.waitingExileReturns(gd)).hasSize(1);
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.assertNotOnBattlefield(player1, "Null Rod");
         harness.passBothPriorities();
 
@@ -115,7 +115,7 @@ class YorionSkyNomadTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.assertNotOnBattlefield(player1, "Almighty Brushwagg");
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Almighty Brushwagg");
@@ -164,16 +164,12 @@ class YorionSkyNomadTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(aura.getId()));
         harness.assertNotOnBattlefield(player1, "Pacifism");
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handlePermanentChosen(player1, yorion.getId());
         harness.assertOnBattlefield(player1, "Pacifism");
         assertThat(findPermanent(player1, "Pacifism").getAttachedTo()).isEqualTo(yorion.getId());
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
     }
 }

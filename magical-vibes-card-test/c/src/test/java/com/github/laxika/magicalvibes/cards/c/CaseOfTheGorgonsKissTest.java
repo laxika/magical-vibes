@@ -63,7 +63,7 @@ class CaseOfTheGorgonsKissTest extends BaseCardTest {
             harness.departures().toGraveyard(gd, second);
             harness.departures().toGraveyard(gd, third);
         });
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
         assertThat(gqs.isCreature(gd, casePermanent)).isTrue();
@@ -71,14 +71,6 @@ class CaseOfTheGorgonsKissTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, casePermanent)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, casePermanent, Keyword.DEATHTOUCH)).isTrue();
         assertThat(gqs.hasKeyword(gd, casePermanent, Keyword.LIFELINK)).isTrue();
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     @Test
@@ -104,7 +96,7 @@ class CaseOfTheGorgonsKissTest extends BaseCardTest {
             harness.departures().toGraveyard(gd, second);
         });
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
         assertThat(gqs.isCreature(gd, casePermanent)).isFalse();
@@ -153,7 +145,7 @@ class CaseOfTheGorgonsKissTest extends BaseCardTest {
             }
         }
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
         assertThat(gqs.isCreature(gd, casePermanent)).isTrue();

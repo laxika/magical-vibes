@@ -20,13 +20,6 @@ import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEa
 @CardUsed({PredatoryAdvantage.class, GrizzlyBears.class, Shock.class, WingedCoatl.class, TrueBeliever.class})
 class PredatoryAdvantageTest extends BaseCardTest {
 
-    private void advanceToEndStepTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities(); // resolve trigger
-    }
-
     private long lizardTokens(Player player) {
         return gd.playerBattlefields.get(player.getId()).stream()
                 .filter(p -> p.getCard().isToken() && p.getCard().getName().equals("Lizard"))
@@ -38,7 +31,7 @@ class PredatoryAdvantageTest extends BaseCardTest {
     void createsTokenOnOpponentEndStepWithoutCreatureSpell() {
         harness.addToBattlefield(player1, new PredatoryAdvantage());
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().isToken()
@@ -57,7 +50,7 @@ class PredatoryAdvantageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PredatoryAdvantage());
         castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(lizardTokens(player1)).isZero();
     }
@@ -68,7 +61,7 @@ class PredatoryAdvantageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PredatoryAdvantage());
         castEarlierThisTurn(gd, player2.getId(), new Shock());
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(lizardTokens(player1)).isEqualTo(1);
     }
@@ -78,7 +71,7 @@ class PredatoryAdvantageTest extends BaseCardTest {
     void noTokenOnControllersOwnEndStep() {
         harness.addToBattlefield(player1, new PredatoryAdvantage());
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(lizardTokens(player1)).isZero();
     }
@@ -89,7 +82,7 @@ class PredatoryAdvantageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PredatoryAdvantage());
         harness.enterBattlefieldAndReturn(player2, new WingedCoatl());
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(lizardTokens(player1)).isEqualTo(1);
         assertThat(lizardTokens(player2)).isZero();
@@ -104,7 +97,7 @@ class PredatoryAdvantageTest extends BaseCardTest {
         harness.castFromHand(player1, new WingedCoatl(), "{1}{G}{U}");
         harness.passBothPriorities();
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(lizardTokens(player1)).isEqualTo(1);
     }
@@ -148,7 +141,7 @@ class PredatoryAdvantageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PredatoryAdvantage());
         harness.addToBattlefield(player2, new TrueBeliever());
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(lizardTokens(player1)).isEqualTo(1);
     }

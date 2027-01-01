@@ -40,11 +40,6 @@ class KrovikanVampireTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.POSTCOMBAT_MAIN);
     }
 
-    private void advanceToEndStepAndResolve() {
-        harness.passUntil(player2, TurnStep.END_STEP);
-        harness.passBothPriorities();
-    }
-
     /**
      * Player 1 manifests a Pacifism and attacks with it into player 2's Krovikan Vampire, which kills it; the Pacifism
      * card goes to player 1's graveyard. Player 1 also controls a Grizzly Bears. Advances to the end step's trigger.
@@ -103,7 +98,8 @@ class KrovikanVampireTest extends BaseCardTest {
     @DisplayName("A creature the Vampire damages and kills returns under its controller at end step")
     void returnsDamagedCreatureUnderControlAtEndStep() {
         vampireKillsBearsInCombat();
-        advanceToEndStepAndResolve();
+        harness.passUntil(player2, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Balduvian Bears");
         harness.assertNotInGraveyard(player2, "Balduvian Bears");
@@ -159,7 +155,8 @@ class KrovikanVampireTest extends BaseCardTest {
     @DisplayName("Losing control of the Vampire makes its controller sacrifice the returned creature")
     void sacrificesReturnedCreatureOnControlLoss() {
         vampireKillsBearsInCombat();
-        advanceToEndStepAndResolve();
+        harness.passUntil(player2, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Balduvian Bears");
 
@@ -236,7 +233,8 @@ class KrovikanVampireTest extends BaseCardTest {
     @DisplayName("A returned creature is sacrificed when the Vampire leaves the battlefield")
     void sacrificesReturnedCreatureWhenVampireLeaves() {
         vampireKillsBearsInCombat();
-        advanceToEndStepAndResolve();
+        harness.passUntil(player2, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent vampire = findPermanent(player1, "Krovikan Vampire");
         harness.setHand(player1, List.of(new WordOfUndoing()));
@@ -254,7 +252,8 @@ class KrovikanVampireTest extends BaseCardTest {
     @DisplayName("The sacrifice trigger allows a response after control of the Vampire changes")
     void canBounceReturnedCreatureInResponseToSacrificeTrigger() {
         vampireKillsBearsInCombat();
-        advanceToEndStepAndResolve();
+        harness.passUntil(player2, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent vampire = findPermanent(player1, "Krovikan Vampire");
         Permanent bears = findPermanent(player1, "Balduvian Bears");
@@ -302,7 +301,8 @@ class KrovikanVampireTest extends BaseCardTest {
         addCreatureReady(player2, new FolkOfThePines());
         declareAttackersAndPrepareBlockers(player2, List.of(0));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
-        advanceToEndStepAndResolve();
+        harness.passUntil(player2, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player2, "Folk of the Pines");
         harness.assertNotOnBattlefield(player1, "Folk of the Pines");

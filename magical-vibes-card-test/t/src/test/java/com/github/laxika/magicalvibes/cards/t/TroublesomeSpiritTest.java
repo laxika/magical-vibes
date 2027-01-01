@@ -14,14 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({TroublesomeSpirit.class, WintermoonMesa.class, HazyHomunculus.class})
 class TroublesomeSpiritTest extends BaseCardTest {
 
-    private void advanceToEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Taps all lands you control at the beginning of your end step")
     void tapsControlledLands() {
@@ -31,7 +23,7 @@ class TroublesomeSpiritTest extends BaseCardTest {
         Permanent nonland = harness.addToBattlefieldAndReturn(player1, new HazyHomunculus());
         Permanent opponentLand = harness.addToBattlefieldAndReturn(player2, new WintermoonMesa());
 
-        advanceToEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(land.isTapped()).isTrue();
         assertThat(secondLand.isTapped()).isTrue();

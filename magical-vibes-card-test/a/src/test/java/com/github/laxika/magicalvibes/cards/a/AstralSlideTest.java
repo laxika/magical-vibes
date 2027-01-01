@@ -272,10 +272,4 @@ class AstralSlideTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, creature.getId());
     }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 }

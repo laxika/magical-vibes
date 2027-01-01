@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -23,7 +22,7 @@ class VinesoulSpiderTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(creature, forest));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
@@ -35,7 +34,7 @@ class VinesoulSpiderTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(creature));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
@@ -47,7 +46,7 @@ class VinesoulSpiderTest extends BaseCardTest {
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
@@ -61,7 +60,7 @@ class VinesoulSpiderTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(ownForest));
         harness.setLibrary(player1, List.of(opponentsForest));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(ownForest);
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
@@ -80,7 +79,7 @@ class VinesoulSpiderTest extends BaseCardTest {
         List<Card> library = List.of(firstCreature, firstLand, secondCreature, secondLand, thirdCreature);
         harness.setLibrary(player1, library);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         List<Card> graveyard = gd.playerGraveyards.get(player1.getId());
         assertThat(graveyard).hasSize(1);
@@ -94,7 +93,7 @@ class VinesoulSpiderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VinesoulSpider());
         harness.setLibrary(player1, List.of());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -154,16 +153,5 @@ class VinesoulSpiderTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(firstLand, secondLand);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            if (!gd.stack.isEmpty()) {
-                harness.passBothPriorities();
-            }
-        });
     }
 }

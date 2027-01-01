@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,7 +23,7 @@ class DoomedArtisanTest extends BaseCardTest {
     void endStepCreatesSculptureToken() {
         addCreatureReady(player1, new DoomedArtisan());
 
-        createSculptureAtEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent sculpture = findPermanent(player1, "Sculpture");
         assertThat(sculpture.getCard().hasType(CardType.ARTIFACT)).isTrue();
@@ -37,9 +36,9 @@ class DoomedArtisanTest extends BaseCardTest {
     void sculptureStatsUpdateDynamically() {
         addCreatureReady(player1, new DoomedArtisan());
 
-        createSculptureAtEndStep();
+        advanceToEndStepAndResolve();
         Permanent first = findPermanent(player1, "Sculpture");
-        createSculptureAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, first)).isEqualTo(2);
@@ -49,7 +48,7 @@ class DoomedArtisanTest extends BaseCardTest {
     @DisplayName("Sculptures you control can't attack or block")
     void sculpturesCannotAttackOrBlock() {
         addCreatureReady(player1, new DoomedArtisan());
-        createSculptureAtEndStep();
+        advanceToEndStepAndResolve();
         Permanent sculpture = findPermanent(player1, "Sculpture");
         sculpture.setSummoningSick(false);
 
@@ -77,7 +76,7 @@ class DoomedArtisanTest extends BaseCardTest {
     @DisplayName("The created token is a colorless Sculpture artifact creature")
     void createdTokenHasItsSpecifiedCharacteristics() {
         addCreatureReady(player1, new DoomedArtisan());
-        createSculptureAtEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent sculpture = findPermanent(player1, "Sculpture");
         assertThat(sculpture.getCard().isToken()).isTrue();
@@ -92,7 +91,7 @@ class DoomedArtisanTest extends BaseCardTest {
     void restrictionRemainsUntilLastArtisanLeaves() {
         Permanent first = addCreatureReady(player1, new DoomedArtisan());
         addCreatureReady(player1, new DoomedArtisan());
-        createSculptureAtEndStep();
+        advanceToEndStepAndResolve();
         Permanent sculpture = findPermanent(player1, "Sculpture");
         sculpture.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).remove(first);
@@ -106,7 +105,7 @@ class DoomedArtisanTest extends BaseCardTest {
     void opponentEndStepDoesNotTrigger() {
         addCreatureReady(player1, new DoomedArtisan());
 
-        createSculptureAtEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(countPermanents(player1, "Sculpture")).isZero();
         assertThat(countPermanents(player2, "Sculpture")).isZero();
@@ -118,7 +117,7 @@ class DoomedArtisanTest extends BaseCardTest {
         addCreatureReady(player1, new DoomedArtisan());
         addCreatureReady(player1, new DoomedArtisan());
 
-        createSculptureAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Sculpture")).hasSize(2).allSatisfy(sculpture -> {
             assertThat(gqs.getEffectivePower(gd, sculpture)).isEqualTo(2);
@@ -131,9 +130,9 @@ class DoomedArtisanTest extends BaseCardTest {
     void sculpturesCountOnlyTheirControllersSculptures() {
         addCreatureReady(player1, new DoomedArtisan());
         addCreatureReady(player2, new DoomedArtisan());
-        createSculptureAtEndStep();
-        createSculptureAtEndStep();
-        createSculptureAtEndStep(player2);
+        advanceToEndStepAndResolve();
+        advanceToEndStepAndResolve();
+        advanceToEndStepAndResolve(player2);
 
         for (Permanent sculpture : findPermanents(player1, "Sculpture")) {
             assertThat(gqs.getEffectivePower(gd, sculpture)).isEqualTo(2);
@@ -148,9 +147,9 @@ class DoomedArtisanTest extends BaseCardTest {
     @DisplayName("Sculptures shrink when another Sculpture leaves the battlefield")
     void sculptureStatsDecreaseWhenAnotherLeaves() {
         addCreatureReady(player1, new DoomedArtisan());
-        createSculptureAtEndStep();
+        advanceToEndStepAndResolve();
         Permanent first = findPermanent(player1, "Sculpture");
-        createSculptureAtEndStep();
+        advanceToEndStepAndResolve();
         Permanent second = findPermanents(player1, "Sculpture").get(1);
 
         gd.playerBattlefields.get(player1.getId()).remove(second);
@@ -163,7 +162,7 @@ class DoomedArtisanTest extends BaseCardTest {
     @DisplayName("Sculptures can attack and block after the last Artisan leaves")
     void sculpturesCanFightAfterArtisanLeaves() {
         Permanent artisan = addCreatureReady(player1, new DoomedArtisan());
-        createSculptureAtEndStep();
+        advanceToEndStepAndResolve();
         Permanent sculpture = findPermanent(player1, "Sculpture");
         sculpture.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).remove(artisan);
@@ -179,7 +178,7 @@ class DoomedArtisanTest extends BaseCardTest {
     void restrictionAppliesOnlyToControllersSculptures() {
         addCreatureReady(player1, new DoomedArtisan());
         Permanent opponentsArtisan = addCreatureReady(player2, new DoomedArtisan());
-        createSculptureAtEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         Permanent sculpture = findPermanent(player2, "Sculpture");
         sculpture.setSummoningSick(false);
         gd.playerBattlefields.get(player2.getId()).remove(opponentsArtisan);
@@ -205,19 +204,5 @@ class DoomedArtisanTest extends BaseCardTest {
         Permanent sculpture = findPermanent(player1, "Sculpture");
         assertThat(gqs.getEffectivePower(gd, sculpture)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, sculpture)).isEqualTo(1);
-    }
-
-    private void createSculptureAtEndStep() {
-        createSculptureAtEndStep(player1);
-    }
-
-    private void createSculptureAtEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        while (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
     }
 }

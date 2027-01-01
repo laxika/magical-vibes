@@ -75,7 +75,7 @@ class CogworkProgenitorTest extends BaseCardTest {
         Card sought = new CogworkProgenitor();
         harness.setLibrary(player1, List.of(sought));
 
-        beginEndStepTrigger();
+        advanceToEndStep();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, source));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
@@ -200,16 +200,8 @@ class CogworkProgenitorTest extends BaseCardTest {
     }
 
     private void beginEndStepMayChoice() {
-        beginEndStepTrigger();
-        resolveAllTriggers();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-    }
-
-    private void beginEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
     }
 
     private void assertModifiedSoughtCard(Card sought) {

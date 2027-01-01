@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,12 +15,6 @@ import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.entere
 
 @CardUsed({SmugglersShare.class, GrizzlyBears.class, Forest.class})
 class SmugglersShareTest extends BaseCardTest {
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 
     @Test
     void drawsAndCreatesTreasuresForEachQualifyingOpponent() {

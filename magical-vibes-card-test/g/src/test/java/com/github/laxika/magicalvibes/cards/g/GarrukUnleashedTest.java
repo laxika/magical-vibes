@@ -93,7 +93,7 @@ class GarrukUnleashedTest extends BaseCardTest {
         assertThat(garruk.getCounterCount(CounterType.LOYALTY)).isZero();
         assertThat(gd.emblems).hasSize(1);
 
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.LibrarySearch search =
@@ -113,7 +113,7 @@ class GarrukUnleashedTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        advanceIntoEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -163,7 +163,7 @@ class GarrukUnleashedTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
@@ -180,7 +180,7 @@ class GarrukUnleashedTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, -1);
 
@@ -216,13 +216,5 @@ class GarrukUnleashedTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
-    }
-
-    private void advanceIntoEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

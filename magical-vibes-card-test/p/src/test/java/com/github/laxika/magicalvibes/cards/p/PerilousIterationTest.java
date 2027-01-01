@@ -111,10 +111,6 @@ class PerilousIterationTest extends BaseCardTest {
     /** Moves to the end step of a later turn of player 1's, resolving what triggers there. */
     private void endStepOfYourNextTurn() {
         gd.turnNumber++;
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
+        advanceToEndStepAndResolve();
     }
 }

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -38,7 +37,7 @@ class KratosGodOfWarTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(player1, List.of(0));
         gs.declareBlockers(gd, player2, List.of());
         resolveCombat(player1);
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
     }
@@ -52,18 +51,10 @@ class KratosGodOfWarTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-    }
-
-    private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     @Test
@@ -73,7 +64,7 @@ class KratosGodOfWarTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 18);
     }
@@ -84,7 +75,7 @@ class KratosGodOfWarTest extends BaseCardTest {
         harness.addToBattlefield(player2, new KratosGodOfWar());
         harness.setLife(player1, 20);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 20);
     }
@@ -102,7 +93,7 @@ class KratosGodOfWarTest extends BaseCardTest {
 
         harness.assertLife(player2, 16);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 20);
     }
@@ -118,7 +109,7 @@ class KratosGodOfWarTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of());
         resolveCombat(player1);
         harness.addToBattlefield(player1, new GrizzlyBears());
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 19);
     }

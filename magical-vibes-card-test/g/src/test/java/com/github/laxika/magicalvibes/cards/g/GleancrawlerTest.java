@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.l.LastGasp;
 import com.github.laxika.magicalvibes.cards.p.Putrefy;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,7 +32,7 @@ class GleancrawlerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Elves of Deep Shadow"));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(diedThisTurn.getId()));
@@ -52,7 +51,7 @@ class GleancrawlerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Elves of Deep Shadow"));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .noneMatch(card -> card.getId().equals(diedThisTurn.getId()));
@@ -74,7 +73,7 @@ class GleancrawlerTest extends BaseCardTest {
         harness.forceStep(TurnStep.CLEANUP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .noneMatch(card -> card.getId().equals(diedLastTurn.getId()));
@@ -104,7 +103,7 @@ class GleancrawlerTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Elves of Deep Shadow"));
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player2, "Elves of Deep Shadow"));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(firstCreature.getId()))
@@ -128,7 +127,7 @@ class GleancrawlerTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Elves of Deep Shadow"));
         harness.addToBattlefield(player1, new Gleancrawler());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature);
@@ -141,7 +140,7 @@ class GleancrawlerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Gleancrawler());
         harness.addToBattlefield(player1, creature);
         harness.setHand(player1, List.of(new LastGasp()));
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -159,7 +158,7 @@ class GleancrawlerTest extends BaseCardTest {
         Card gleancrawler = new Gleancrawler();
         harness.addToBattlefield(player1, gleancrawler);
         harness.setHand(player1, List.of(new Putrefy()));
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -170,17 +169,5 @@ class GleancrawlerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(gleancrawler);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(gleancrawler);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        beginEndStep(activePlayer);
-        harness.passBothPriorities();
-    }
-
-    private void beginEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

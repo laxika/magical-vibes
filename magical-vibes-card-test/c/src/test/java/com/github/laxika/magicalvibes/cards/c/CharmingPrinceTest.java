@@ -61,7 +61,7 @@ class CharmingPrinceTest extends BaseCardTest {
         castPrince(FLICKER_MODE, target.getId());
 
         harness.assertNotOnBattlefield(player2, "Tuinvale Treefolk");
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Tuinvale Treefolk");
@@ -117,7 +117,7 @@ class CharmingPrinceTest extends BaseCardTest {
         castPrince(FLICKER_MODE, target.getId());
 
         harness.assertNotOnBattlefield(player1, "Tuinvale Treefolk");
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
         harness.assertNotOnBattlefield(player1, "Tuinvale Treefolk");
         assertThat(gd.stack).hasSize(1);
 
@@ -159,9 +159,5 @@ class CharmingPrinceTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, mode);
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

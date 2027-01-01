@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -102,7 +101,7 @@ class GlimmerpointStagTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Moriok Reaver");
 
         // Advance to end step
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         // Bears should be back on battlefield under owner's control
         harness.assertOnBattlefield(player2, "Moriok Reaver");
@@ -125,7 +124,7 @@ class GlimmerpointStagTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Moriok Reaver");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Moriok Reaver");
     }
@@ -169,7 +168,7 @@ class GlimmerpointStagTest extends BaseCardTest {
         // Resolve creature spell + ETB
         resolveAllTriggers();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returnedCreature = findPermanent(player1, "Moriok Reaver");
         assertThat(returnedCreature.isSummoningSick()).isTrue();
@@ -203,7 +202,7 @@ class GlimmerpointStagTest extends BaseCardTest {
         harness.castCreature(player1, 0, land.getId());
         resolveAllTriggers();
         harness.assertNotOnBattlefield(player2, "Plains");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanent(player2, "Plains");
         assertThat(returned.getId()).isNotEqualTo(land.getId());
@@ -223,7 +222,7 @@ class GlimmerpointStagTest extends BaseCardTest {
         resolveAllTriggers();
         harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Glimmerpoint Stag"));
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Moriok Reaver");
         harness.assertOnBattlefield(player2, "Moriok Reaver");
@@ -250,15 +249,9 @@ class GlimmerpointStagTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         resolveAllTriggers();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player2, "Moriok Reaver");
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target);
-    }
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

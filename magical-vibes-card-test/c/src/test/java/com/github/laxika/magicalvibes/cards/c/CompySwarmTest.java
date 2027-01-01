@@ -17,7 +17,7 @@ class CompySwarmTest extends BaseCardTest {
     void doesNotCreateACopyWhenNoCreatureDied() {
         harness.addToBattlefield(player1, new CompySwarm());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(tokenCopies()).isEmpty();
     }
@@ -27,7 +27,7 @@ class CompySwarmTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CompySwarm());
         TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(tokenCopies()).hasSize(1);
         assertThat(tokenCopies().getFirst().isTapped()).isTrue();
@@ -38,7 +38,7 @@ class CompySwarmTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CompySwarm());
         TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(tokenCopies()).hasSize(1);
         assertThat(harness.getGameQueryService().getEffectiveColors(gd, tokenCopies().getFirst()))
@@ -83,7 +83,7 @@ class CompySwarmTest extends BaseCardTest {
             harness.departures().destroy(gd, second);
         });
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(tokenCopies()).hasSize(1);
         assertThat(tokenCopies().getFirst().isTapped()).isTrue();
@@ -109,7 +109,7 @@ class CompySwarmTest extends BaseCardTest {
     void tokenCopyRetainsAbilityAndDoesNotTriggerInItsCreationStep() {
         harness.addToBattlefield(player1, new CompySwarm());
         TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         assertThat(tokenCopies()).hasSize(1);
         assertThat(gd.stack).isEmpty();
 
@@ -124,13 +124,6 @@ class CompySwarmTest extends BaseCardTest {
 
         assertThat(tokenCopies()).hasSize(3);
         assertThat(tokenCopies()).allMatch(Permanent::isTapped);
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private java.util.List<Permanent> tokenCopies() {

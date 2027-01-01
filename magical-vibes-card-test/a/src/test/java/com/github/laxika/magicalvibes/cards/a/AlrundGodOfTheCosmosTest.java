@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -57,7 +56,7 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         Card land = new Forest();
         harness.setLibrary(player1, List.of(creature, land));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "CREATURE");
@@ -117,7 +116,7 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         Card unrevealed = new BattlefieldRaptor();
         harness.setLibrary(player1, List.of(first, second, unrevealed));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, "CREATURE");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
@@ -135,7 +134,7 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         Card unrevealed = new Forest();
         harness.setLibrary(player1, List.of(first, second, unrevealed));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, "LAND");
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(first, second);
@@ -149,7 +148,7 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         Card only = new Forest();
         harness.setLibrary(player1, List.of(only));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, "LAND");
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(only);
@@ -162,7 +161,7 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AlrundGodOfTheCosmos());
         harness.setLibrary(player1, List.of());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, "LAND");
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -176,7 +175,7 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         Card top = new Forest();
         harness.setLibrary(player1, List.of(top));
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
@@ -249,14 +248,14 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         Card unrevealed = new Forest();
         harness.setLibrary(player1, List.of(instant, sorcery, unrevealed));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, "INSTANT");
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(instant);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(unrevealed, sorcery);
 
         harness.setLibrary(player1, List.of(sorcery, unrevealed));
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, "SORCERY");
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(instant, sorcery);
@@ -304,7 +303,7 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, hakka)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, hakka)).isEqualTo(3);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
@@ -319,7 +318,7 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         Card creature = new BattlefieldRaptor();
         harness.setLibrary(player1, List.of(artifactCreature, creature));
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleListChoice(player1, "ARTIFACT");
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(artifactCreature);
@@ -365,13 +364,5 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(1), List.of(0)));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second, top);
-    }
-
-    private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

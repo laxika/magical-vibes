@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class IxhelScionOfAtraxaTest extends BaseCardTest {
         gd.playerPoisonCounters.put(player2.getId(), 2);
         harness.addToBattlefield(player1, new IxhelScionOfAtraxa());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.findExiledCard(topCard.getId())).isNull();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard);
@@ -40,7 +39,7 @@ class IxhelScionOfAtraxaTest extends BaseCardTest {
         gd.playerPoisonCounters.put(player2.getId(), 3);
         harness.addToBattlefield(player1, new IxhelScionOfAtraxa());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         ExiledCardEntry exiled = gd.findExiledCard(topCard.getId());
         assertThat(exiled).isNotNull();
@@ -58,19 +57,10 @@ class IxhelScionOfAtraxaTest extends BaseCardTest {
         gd.playerPoisonCounters.put(player2.getId(), 3);
         harness.addToBattlefield(player1, new IxhelScionOfAtraxa());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         ExiledCardEntry exiled = gd.findExiledCard(topCard.getId());
         assertThat(exiled.faceDown()).isTrue();
         assertThat(exiled.exilerId()).isEqualTo(player1.getId());
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            gs.advanceStep(gd);
-            harness.passBothPriorities();
-        });
     }
 }

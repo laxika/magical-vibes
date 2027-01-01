@@ -184,12 +184,6 @@ class SproutbackTrudgeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
     }
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
     private void acceptCastOffer() {
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);

@@ -30,7 +30,7 @@ class ArvadWeatherlightSmugglerTest extends BaseCardTest {
 
         shock(firstBear.getId());
         shock(secondBear.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, arvad)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, arvad)).isEqualTo(3);
@@ -41,7 +41,7 @@ class ArvadWeatherlightSmugglerTest extends BaseCardTest {
     void doesNotTriggerWithoutCreatureDeath() {
         Permanent arvad = addCreatureReady(player1, new ArvadWeatherlightSmuggler());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, arvad)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, arvad)).isEqualTo(1);
@@ -55,7 +55,7 @@ class ArvadWeatherlightSmugglerTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
 
         shock(bear.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returnedArvad = harness.enterBattlefieldAndReturn(player1, arvad);
         assertThat(gqs.getEffectivePower(gd, returnedArvad)).isEqualTo(2);
@@ -104,7 +104,7 @@ class ArvadWeatherlightSmugglerTest extends BaseCardTest {
 
         shock(arvad.getId());
         harness.assertInGraveyard(player1, "Arvad, Weatherlight Smuggler");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returnedArvad = harness.enterBattlefieldAndReturn(player1, card);
         assertThat(gqs.getEffectivePower(gd, returnedArvad)).isEqualTo(2);
@@ -151,7 +151,7 @@ class ArvadWeatherlightSmugglerTest extends BaseCardTest {
         Permanent arvad = addCreatureReady(player1, card);
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
         shock(bear.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         shock(arvad.getId());
         harness.assertInGraveyard(player1, "Arvad, Weatherlight Smuggler");
@@ -169,7 +169,7 @@ class ArvadWeatherlightSmugglerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         shock(findPermanents(player1, "Soldier").getFirst().getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, arvad)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, arvad)).isEqualTo(2);
@@ -225,7 +225,7 @@ class ArvadWeatherlightSmugglerTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
 
         shock(bear.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(2);
@@ -237,13 +237,5 @@ class ArvadWeatherlightSmugglerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, targetId);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

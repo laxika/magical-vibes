@@ -51,7 +51,7 @@ class CuriousObsessionTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         attachAura(bears);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard() instanceof CuriousObsession);
@@ -66,7 +66,7 @@ class CuriousObsessionTest extends BaseCardTest {
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(other)));
         resolveCombat();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof CuriousObsession);
@@ -118,7 +118,7 @@ class CuriousObsessionTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertOnBattlefield(player1, "Curious Obsession");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertInGraveyard(player1, "Curious Obsession");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
@@ -133,7 +133,7 @@ class CuriousObsessionTest extends BaseCardTest {
         resolveCombat();
         attachAura(bears);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Curious Obsession");
         assertThat(gd.stack).isEmpty();
@@ -143,13 +143,5 @@ class CuriousObsessionTest extends BaseCardTest {
         Permanent aura = new Permanent(new CuriousObsession());
         aura.setAttachedTo(creature.getId());
         gd.playerBattlefields.get(player1.getId()).add(aura);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

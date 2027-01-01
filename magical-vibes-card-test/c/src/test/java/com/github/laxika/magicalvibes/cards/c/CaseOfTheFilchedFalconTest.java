@@ -35,7 +35,7 @@ class CaseOfTheFilchedFalconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Candlestick());
         harness.addToBattlefield(player1, new Candlestick());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
     }
@@ -46,7 +46,7 @@ class CaseOfTheFilchedFalconTest extends BaseCardTest {
         Permanent casePermanent = castCase();
         harness.addToBattlefield(player1, new Candlestick());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -57,7 +57,7 @@ class CaseOfTheFilchedFalconTest extends BaseCardTest {
         Permanent casePermanent = castCase();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Candlestick());
         harness.addToBattlefield(player1, new Candlestick());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -82,7 +82,7 @@ class CaseOfTheFilchedFalconTest extends BaseCardTest {
         castCase();
         harness.addToBattlefield(player1, new Candlestick());
         harness.addToBattlefield(player1, new Candlestick());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -116,7 +116,7 @@ class CaseOfTheFilchedFalconTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Candlestick());
         harness.addToBattlefield(player2, new Candlestick());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -164,7 +164,7 @@ class CaseOfTheFilchedFalconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Candlestick());
         harness.addToBattlefield(player1, new Candlestick());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Candlestick());
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -197,7 +197,7 @@ class CaseOfTheFilchedFalconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Candlestick());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Candlestick());
         harness.setLibrary(player2, List.of(new Candlestick(), new Candlestick(), new Candlestick()));
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -223,7 +223,7 @@ class CaseOfTheFilchedFalconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Candlestick());
         harness.addToBattlefield(player1, new Candlestick());
         harness.setLibrary(player1, List.of(new Candlestick()));
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 2, 0, null, null);
         harness.passBothPriorities();
@@ -247,7 +247,7 @@ class CaseOfTheFilchedFalconTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Candlestick());
         harness.addToBattlefield(player1, new Candlestick());
         harness.setLibrary(player1, List.of(new Candlestick()));
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -271,13 +271,5 @@ class CaseOfTheFilchedFalconTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         return findPermanent(player1, "Case of the Filched Falcon");
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

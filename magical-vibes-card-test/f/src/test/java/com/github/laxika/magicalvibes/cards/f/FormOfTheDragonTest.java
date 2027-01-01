@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.a.AvenFarseer;
 import com.github.laxika.magicalvibes.cards.t.TreetopScout;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,14 +17,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({FormOfTheDragon.class, TreetopScout.class, AvenFarseer.class})
 class FormOfTheDragonTest extends BaseCardTest {
-
-    private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
-    }
 
     // ===== Upkeep: 5 damage to any target =====
 
@@ -90,7 +81,7 @@ class FormOfTheDragonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FormOfTheDragon());
         harness.setLife(player1, 20);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 5);
     }
@@ -101,7 +92,7 @@ class FormOfTheDragonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FormOfTheDragon());
         harness.setLife(player1, 2);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 5);
     }
@@ -112,7 +103,7 @@ class FormOfTheDragonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FormOfTheDragon());
         harness.setLife(player1, 2);
 
-        harness.withAutoStop(TurnStep.END_STEP, () -> resolveEndStep(player1));
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 5);
         assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isEqualTo(3);
@@ -124,7 +115,7 @@ class FormOfTheDragonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FormOfTheDragon());
         harness.setLife(player1, 5);
 
-        harness.withAutoStop(TurnStep.END_STEP, () -> resolveEndStep(player1));
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 5);
         assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isZero();
@@ -137,7 +128,7 @@ class FormOfTheDragonTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 13);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 5);
         harness.assertLife(player2, 13);
@@ -150,7 +141,7 @@ class FormOfTheDragonTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 13);
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertLife(player1, 5);
         harness.assertLife(player2, 13);

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.ScrapworkMutt;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,7 @@ class PlatoonDispenserTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
@@ -44,7 +43,7 @@ class PlatoonDispenserTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
     }
@@ -117,7 +116,7 @@ class PlatoonDispenserTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
     }
@@ -194,13 +193,5 @@ class PlatoonDispenserTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Platoon Dispenser");
         harness.assertNotOnBattlefield(player1, "Platoon Dispenser");
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

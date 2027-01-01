@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.i.IronMyr;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -42,7 +41,7 @@ class LuxArtilleryTest extends BaseCardTest {
         Permanent steelWall = harness.addToBattlefieldAndReturn(player1, new SteelWall());
         steelWall.setCounterCount(CounterType.CHARGE, 30);
 
-        reachEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(10);
     }
@@ -54,7 +53,7 @@ class LuxArtilleryTest extends BaseCardTest {
         Permanent steelWall = harness.addToBattlefieldAndReturn(player1, new SteelWall());
         steelWall.setCounterCount(CounterType.CHARGE, 29);
 
-        reachEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
     }
@@ -98,7 +97,7 @@ class LuxArtilleryTest extends BaseCardTest {
         artillery.setCounterCount(CounterType.CHARGE, 20);
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 10);
 
-        reachEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player2, 10);
     }
@@ -111,7 +110,7 @@ class LuxArtilleryTest extends BaseCardTest {
         artillery.setCounterCount(CounterType.CHARGE, 20);
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 9);
 
-        reachEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player2, 20);
     }
@@ -121,15 +120,5 @@ class LuxArtilleryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-    }
-
-    private void reachEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            gs.advanceStep(gd);
-            resolveAllTriggers();
-        });
     }
 }

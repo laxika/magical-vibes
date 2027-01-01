@@ -25,7 +25,7 @@ class JadarGhoulcallerOfNephaliaTest extends BaseCardTest {
     void createsDecayedZombieWithoutAnotherDecayedCreature() {
         harness.addToBattlefield(player1, new JadarGhoulcallerOfNephalia());
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
 
         Permanent zombie = findPermanent(player1, "Zombie");
@@ -44,7 +44,7 @@ class JadarGhoulcallerOfNephaliaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new JadarGhoulcallerOfNephalia());
         createDecayedZombie(player1);
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
 
         assertThat(countPermanents(player1, "Zombie")).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
@@ -54,7 +54,7 @@ class JadarGhoulcallerOfNephaliaTest extends BaseCardTest {
     @DisplayName("Rechecks the condition when a decayed creature enters in response")
     void doesNotCreateWhenDecayedCreatureEntersInResponse() {
         harness.addToBattlefield(player1, new JadarGhoulcallerOfNephalia());
-        advanceToControllerEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
 
         createDecayedZombie(player1);
@@ -72,7 +72,7 @@ class JadarGhoulcallerOfNephaliaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new JadarGhoulcallerOfNephalia());
         createDecayedZombie(player2);
 
-        advanceToControllerEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Zombie")).isEqualTo(1);
@@ -95,11 +95,5 @@ class JadarGhoulcallerOfNephaliaTest extends BaseCardTest {
         harness.setHand(player, List.of(new RottenReunion()));
         harness.addMana(player, ManaColor.BLACK, 1);
         harness.castAndResolveInstant(player, 0);
-    }
-
-    private void advanceToControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

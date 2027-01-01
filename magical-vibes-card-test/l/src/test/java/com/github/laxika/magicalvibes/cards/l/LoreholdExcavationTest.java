@@ -29,7 +29,7 @@ class LoreholdExcavationTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(21);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -45,7 +45,7 @@ class LoreholdExcavationTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -83,7 +83,7 @@ class LoreholdExcavationTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
@@ -117,7 +117,7 @@ class LoreholdExcavationTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(land);
@@ -157,13 +157,5 @@ class LoreholdExcavationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Spirit")).isEqualTo(1);
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

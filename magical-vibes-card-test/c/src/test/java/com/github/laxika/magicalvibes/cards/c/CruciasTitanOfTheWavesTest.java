@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.v.VexyrIchTekiksHeir;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.Shock;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -67,7 +65,7 @@ class CruciasTitanOfTheWavesTest extends BaseCardTest {
         harness.setHand(player1, List.of(cardInHand));
         harness.setLibrary(player1, List.of(libraryCard));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(cardInHand);
@@ -85,7 +83,7 @@ class CruciasTitanOfTheWavesTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(greater));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
@@ -100,18 +98,10 @@ class CruciasTitanOfTheWavesTest extends BaseCardTest {
     }
 
     private void resolveEndStepTrigger(boolean acceptDiscard, String mode) {
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, acceptDiscard);
         harness.handleCardChosen(player1, 0);
         harness.handleListChoice(player1, mode);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     @Test

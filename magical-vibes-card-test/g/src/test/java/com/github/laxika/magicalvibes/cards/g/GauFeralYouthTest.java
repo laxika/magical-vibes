@@ -147,12 +147,6 @@ class GauFeralYouthTest extends BaseCardTest {
         return addCreatureReady(player1, new GauFeralYouth());
     }
 
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-    }
-
     private void cardLeavesGraveyard(Player player) {
         Card card = new Card();
         gd.rulesEvents.track(card, player.getId(), Zone.GRAVEYARD);

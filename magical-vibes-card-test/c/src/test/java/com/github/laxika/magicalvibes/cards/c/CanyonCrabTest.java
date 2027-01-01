@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.t.TakeTheFall;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -50,7 +49,7 @@ class CanyonCrabTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Island()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player1, 0);
@@ -70,7 +69,7 @@ class CanyonCrabTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -106,7 +105,7 @@ class CanyonCrabTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
 
         harness.playLand(player1, 0);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         harness.handleCardChosen(player1, 0);
@@ -123,7 +122,7 @@ class CanyonCrabTest extends BaseCardTest {
         harness.setHand(player1, List.of(held));
         harness.setLibrary(player1, List.of(libraryCard));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(held);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
@@ -141,7 +140,7 @@ class CanyonCrabTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertOnBattlefield(player1, "Canyon Crab");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -169,7 +168,7 @@ class CanyonCrabTest extends BaseCardTest {
 
         harness.castFromExile(player1, plotted.getId());
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(held, drawn);
         harness.handleCardChosen(player1, 1);
@@ -201,14 +200,5 @@ class CanyonCrabTest extends BaseCardTest {
 
     private Permanent addCrab() {
         return harness.addToBattlefieldAndReturn(player1, new CanyonCrab());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        if (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
     }
 }

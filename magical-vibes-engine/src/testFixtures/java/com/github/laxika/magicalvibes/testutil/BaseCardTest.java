@@ -456,6 +456,40 @@ public abstract class BaseCardTest {
         harness.passUntilWithNoAttackers(activePlayer, TurnStep.UPKEEP);
     }
 
+    /** Advances to {@link #player1}'s end step; see {@link #advanceToEndStep(Player)}. */
+    protected void advanceToEndStep() {
+        advanceToEndStep(player1);
+    }
+
+    /**
+     * Goes from {@code activePlayer}'s postcombat main phase, forced without the steps before it, to their end step.
+     * What triggers there is on the stack or asks its question, and nothing of it has resolved. An attack declaration
+     * that is still open is left with its step.
+     */
+    protected void advanceToEndStep(Player activePlayer) {
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.AttackerDeclaration) {
+            gd.interaction.clearAwaitingInput();
+        }
+        harness.forceActivePlayer(activePlayer);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(activePlayer, TurnStep.END_STEP);
+    }
+
+    /** Advances to {@link #player1}'s end step and stays there; see {@link #advanceToEndStepAndResolve(Player)}. */
+    protected void advanceToEndStepAndResolve() {
+        advanceToEndStepAndResolve(player1);
+    }
+
+    /**
+     * As {@link #advanceToEndStep(Player)}, and resolves what triggered. The game is still in the end step then: "until
+     * end of turn" has not ended, and nobody has discarded to their hand size.
+     */
+    protected void advanceToEndStepAndResolve(Player activePlayer) {
+        advanceToEndStep(activePlayer);
+        resolveAllTriggersInStep();
+    }
+
     /**
      * Declares the battlefield permanents at {@code attackerIndices} as attackers for {@code player},
      * forcing the active player and combat step first so the declaration is legal. The player controlling
@@ -600,6 +634,14 @@ public abstract class BaseCardTest {
                 && (!gd.stack.isEmpty() || !gd.pendingManaAbilityTriggers.isEmpty())) {
             harness.passBothPriorities();
         }
+    }
+
+    /**
+     * As {@link #resolveAllTriggers()}, and stays in the current step. Without this the game passes on by itself once the
+     * stack is empty and nobody can act, into the next turn if need be.
+     */
+    protected void resolveAllTriggersInStep() {
+        harness.withAutoStop(gd.currentStep, this::resolveAllTriggers);
     }
 
     /**

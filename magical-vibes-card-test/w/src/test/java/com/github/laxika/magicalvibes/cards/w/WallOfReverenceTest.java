@@ -23,16 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({WallOfReverence.class, GrizzlyBears.class, HillGiant.class, Unsummon.class})
 class WallOfReverenceTest extends BaseCardTest {
 
-    /**
-     * Advance to the controller's end step. The trigger targets as it is put onto the stack
-     * (CR 603.3d), so the target prompt comes first; the "may" prompt follows at resolution.
-     */
-    private void advanceToEndStepTargetPrompt() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("Accepting gains life equal to the chosen creature's power")
     void acceptGainsLifeEqualToTargetPower() {
@@ -40,7 +30,7 @@ class WallOfReverenceTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTargetPrompt();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities(); // resolve the MayEffect → may prompt
         harness.handleMayAbilityChosen(player1, true);
@@ -56,7 +46,7 @@ class WallOfReverenceTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTargetPrompt();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, giant.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -71,7 +61,7 @@ class WallOfReverenceTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTargetPrompt();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -86,7 +76,7 @@ class WallOfReverenceTest extends BaseCardTest {
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTargetPrompt();
+        advanceToEndStep();
 
         // Only creatures player1 controls are offered — the opponent's creature is excluded.
         PendingInteraction.PermanentChoice choice =
@@ -101,7 +91,7 @@ class WallOfReverenceTest extends BaseCardTest {
         Permanent wall = harness.addToBattlefieldAndReturn(player1, new WallOfReverence());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTargetPrompt();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, wall.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -131,7 +121,7 @@ class WallOfReverenceTest extends BaseCardTest {
         Permanent wall = harness.addToBattlefieldAndReturn(player1, new WallOfReverence());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTargetPrompt();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, wall.getId());
         wall.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         harness.passBothPriorities();
@@ -148,7 +138,7 @@ class WallOfReverenceTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, wall, powerModifier);
         harness.setLife(player1, 20);
 
-        advanceToEndStepTargetPrompt();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, wall.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -162,7 +152,7 @@ class WallOfReverenceTest extends BaseCardTest {
         Permanent wall = harness.addToBattlefieldAndReturn(player1, new WallOfReverence());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTargetPrompt();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, wall.getId());
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -182,7 +172,7 @@ class WallOfReverenceTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTargetPrompt();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, bears.getId());
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -200,7 +190,7 @@ class WallOfReverenceTest extends BaseCardTest {
         Permanent wall = harness.addToBattlefieldAndReturn(player1, new WallOfReverence());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTargetPrompt();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, wall.getId());
         gd.playerBattlefields.get(player1.getId()).remove(wall);
         gd.playerBattlefields.get(player2.getId()).add(wall);

@@ -51,7 +51,7 @@ class SidequestCardCollectionTest extends BaseCardTest {
                 new LoporritScout(), new LoporritScout(), new LoporritScout(), new LoporritScout(),
                 new LoporritScout(), new LoporritScout(), new LoporritScout(), new LoporritScout()));
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -65,7 +65,7 @@ class SidequestCardCollectionTest extends BaseCardTest {
                 new LoporritScout(), new LoporritScout(), new LoporritScout(), new LoporritScout(),
                 new LoporritScout(), new LoporritScout(), new LoporritScout()));
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(source.isTransformed()).isFalse();
     }
@@ -88,7 +88,7 @@ class SidequestCardCollectionTest extends BaseCardTest {
         Permanent source = addSidequest(player1);
         harness.setGraveyard(player1, graveyardCards(7));
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).isEmpty();
         harness.setGraveyard(player1, graveyardCards(8));
@@ -101,7 +101,7 @@ class SidequestCardCollectionTest extends BaseCardTest {
         Permanent source = addSidequest(player1);
         harness.setGraveyard(player1, graveyardCards(8));
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.setGraveyard(player1, graveyardCards(7));
         resolveAllTriggers();
@@ -115,7 +115,7 @@ class SidequestCardCollectionTest extends BaseCardTest {
         harness.setGraveyard(player1, graveyardCards(7));
         harness.setGraveyard(player2, graveyardCards(8));
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(source.isTransformed()).isFalse();
@@ -126,7 +126,7 @@ class SidequestCardCollectionTest extends BaseCardTest {
         Permanent source = addSidequest(player1);
         harness.setGraveyard(player1, graveyardCards(8));
 
-        beginEndStep(player2);
+        advanceToEndStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(source.isTransformed()).isFalse();
@@ -137,12 +137,12 @@ class SidequestCardCollectionTest extends BaseCardTest {
         Permanent source = addSidequest(player1);
         harness.setGraveyard(player1, graveyardCards(9));
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
         assertThat(source.isTransformed()).isTrue();
         assertThat(gqs.isCreature(gd, source)).isFalse();
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(source.isTransformed()).isTrue();
@@ -187,13 +187,6 @@ class SidequestCardCollectionTest extends BaseCardTest {
         return java.util.stream.IntStream.range(0, count)
                 .mapToObj(index -> (Card) new SidequestCardCollection())
                 .toList();
-    }
-
-    private void beginEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 
     private Permanent addSidequest(Player player) {

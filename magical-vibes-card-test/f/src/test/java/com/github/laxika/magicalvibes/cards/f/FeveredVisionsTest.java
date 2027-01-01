@@ -15,13 +15,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({FeveredVisions.class, GrizzlyBears.class})
 class FeveredVisionsTest extends BaseCardTest {
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
+    private void resolveEndStepTriggerUnasked(Player activePlayer) {
+        advanceToEndStep(activePlayer);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
     }
 
     @Test
@@ -30,7 +27,7 @@ class FeveredVisionsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FeveredVisions());
         harness.setHand(player1, List.of());
 
-        advanceToEndStep(player1);
+        resolveEndStepTriggerUnasked(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
@@ -42,7 +39,7 @@ class FeveredVisionsTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player2);
+        resolveEndStepTriggerUnasked(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(4);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
@@ -56,7 +53,7 @@ class FeveredVisionsTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         harness.setLife(player1, 20);
 
-        advanceToEndStep(player1);
+        resolveEndStepTriggerUnasked(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(5);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
@@ -69,7 +66,7 @@ class FeveredVisionsTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player2);
+        resolveEndStepTriggerUnasked(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(3);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);

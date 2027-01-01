@@ -27,7 +27,7 @@ class GyomeMasterChefTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new JunglebornPioneer());
         harness.passBothPriorities();
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Food")).isEqualTo(2);
     }
@@ -37,7 +37,7 @@ class GyomeMasterChefTest extends BaseCardTest {
         Permanent gyome = harness.addToBattlefieldAndReturn(player1, new GyomeMasterChef());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(gyome), null, target.getId());
@@ -53,7 +53,7 @@ class GyomeMasterChefTest extends BaseCardTest {
         Permanent gyome = harness.addToBattlefieldAndReturn(player1, new GyomeMasterChef());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.activateAbility(
@@ -68,7 +68,7 @@ class GyomeMasterChefTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.enterBattlefieldAndReturn(player1, new Forest());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Food")).isEqualTo(1);
         assertThat(countPermanents(player2, "Food")).isZero();
@@ -83,7 +83,7 @@ class GyomeMasterChefTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Food")).isEqualTo(1);
     }
@@ -92,7 +92,7 @@ class GyomeMasterChefTest extends BaseCardTest {
     void foodCanBeTappedAndSacrificedForThreeLife() {
         harness.addToBattlefield(player1, new GyomeMasterChef());
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         Permanent food = findPermanent(player1, "Food");
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -122,7 +122,7 @@ class GyomeMasterChefTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         target.tap();
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -132,13 +132,5 @@ class GyomeMasterChefTest extends BaseCardTest {
         assertThat(target.isTapped()).isTrue();
         harness.passUntil(player2, TurnStep.UPKEEP);
         assertThat(gqs.hasKeyword(gd, target, Keyword.INDESTRUCTIBLE)).isFalse();
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
     }
 }

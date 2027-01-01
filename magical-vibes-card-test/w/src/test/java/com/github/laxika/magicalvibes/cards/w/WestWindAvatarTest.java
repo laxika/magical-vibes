@@ -85,7 +85,7 @@ class WestWindAvatarTest extends BaseCardTest {
         GrizzlyBears drawnCard = new GrizzlyBears();
         harness.setLibrary(player1, List.of(drawnCard));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears.getCard(), drawnCard);
     }
@@ -97,7 +97,7 @@ class WestWindAvatarTest extends BaseCardTest {
         GrizzlyBears drawnCard = new GrizzlyBears();
         harness.setLibrary(player1, List.of(drawnCard));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(drawnCard);
@@ -149,7 +149,7 @@ class WestWindAvatarTest extends BaseCardTest {
         Forest drawnCard = new Forest();
         harness.setLibrary(player1, List.of(drawnCard));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
         harness.assertLife(player1, 23);
@@ -164,7 +164,7 @@ class WestWindAvatarTest extends BaseCardTest {
         Forest drawnCard = new Forest();
         harness.setLibrary(player1, List.of(drawnCard));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(drawnCard);
@@ -221,7 +221,7 @@ class WestWindAvatarTest extends BaseCardTest {
         Forest remainingCard = new Forest();
         harness.setLibrary(player1, List.of(drawnCard, remainingCard));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .containsExactly(firstForest.getCard(), secondForest.getCard(), drawnCard);
@@ -237,12 +237,5 @@ class WestWindAvatarTest extends BaseCardTest {
 
     private Permanent addReadyAvatar() {
         return addCreatureReady(player1, new WestWindAvatar());
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

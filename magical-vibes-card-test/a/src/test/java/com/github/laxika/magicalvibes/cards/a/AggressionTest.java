@@ -37,12 +37,9 @@ class AggressionTest extends BaseCardTest {
     }
 
     private void runEndStep(Player player) {
-        harness.forceActivePlayer(player);
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve(player);
     }
 
     @Test

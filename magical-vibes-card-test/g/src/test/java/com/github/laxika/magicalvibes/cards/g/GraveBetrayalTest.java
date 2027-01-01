@@ -40,11 +40,6 @@ class GraveBetrayalTest extends BaseCardTest {
         harness.passBothPriorities(); // Grave Betrayal's trigger resolves, scheduling the return
     }
 
-    private void advanceToEndStep() {
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("An opponent's dying creature returns under your control at the next end step with a +1/+1 counter")
     void returnsOpponentCreatureAtEndStepWithCounter() {
@@ -55,7 +50,8 @@ class GraveBetrayalTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(1);
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
@@ -69,7 +65,8 @@ class GraveBetrayalTest extends BaseCardTest {
     void returnedCreatureIsBlackZombie() {
         harness.addToBattlefield(player1, new GraveBetrayal());
         shockOpponentBearsToDeath();
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
         assertThat(PermanentGrants.colorsOf(gd, returned)).contains(CardColor.BLACK);
@@ -93,7 +90,8 @@ class GraveBetrayalTest extends BaseCardTest {
 
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
         harness.assertInGraveyard(player1, "Grizzly Bears");
     }
 
@@ -106,7 +104,8 @@ class GraveBetrayalTest extends BaseCardTest {
         // The card is exiled from the graveyard in response — nothing is there to return.
         gd.playerGraveyards.get(player2.getId()).clear();
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
     }
@@ -134,7 +133,8 @@ class GraveBetrayalTest extends BaseCardTest {
         shockOpponentBearsToDeath();
         gd.playerBattlefields.get(player1.getId()).clear();
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(findPermanent(player1, "Grizzly Bears").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
@@ -169,7 +169,8 @@ class GraveBetrayalTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, bearsPermanentId);
         harness.assertInGraveyard(player2, "Grizzly Bears");
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -182,7 +183,8 @@ class GraveBetrayalTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CorpsejackMenace());
         shockOpponentBearsToDeath();
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
         assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

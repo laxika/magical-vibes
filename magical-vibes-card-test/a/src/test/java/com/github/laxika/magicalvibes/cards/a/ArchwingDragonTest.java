@@ -19,12 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({ArchwingDragon.class, Cloudshift.class, DeathWind.class})
 class ArchwingDragonTest extends BaseCardTest {
 
-    private void advanceToEndStep(Player activePlayer) {
+    private void advanceToEndStepWithEmptyLibraries(Player activePlayer) {
         harness.setLibrary(player1, new ArrayList<>());
         harness.setLibrary(player2, new ArrayList<>());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
+        advanceToEndStep(activePlayer);
     }
 
     @Test
@@ -32,7 +30,7 @@ class ArchwingDragonTest extends BaseCardTest {
     void returnsSelfToHandAtEndStep() {
         harness.addToBattlefield(player1, new ArchwingDragon());
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
@@ -48,7 +46,7 @@ class ArchwingDragonTest extends BaseCardTest {
     void triggersOnOpponentEndStep() {
         harness.addToBattlefield(player1, new ArchwingDragon());
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyLibraries(player2);
 
         assertThat(gd.stack).hasSize(1);
 
@@ -67,7 +65,7 @@ class ArchwingDragonTest extends BaseCardTest {
         harness.addToBattlefield(player1, second);
         harness.setHand(player1, java.util.List.of());
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
@@ -85,7 +83,7 @@ class ArchwingDragonTest extends BaseCardTest {
         Permanent dragon = harness.addToBattlefieldAndReturn(player2, new ArchwingDragon());
         setOwnerAndController(dragon, player1, player2);
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyLibraries(player2);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -97,7 +95,7 @@ class ArchwingDragonTest extends BaseCardTest {
     @Test
     @DisplayName("A Dragon entering after the end step begins waits until the next end step")
     void enteringDuringEndStepDoesNotTriggerImmediately() {
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
         harness.enterBattlefieldAndReturn(player1, new ArchwingDragon());
 
         assertThat(gd.stack).isEmpty();
@@ -106,7 +104,7 @@ class ArchwingDragonTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Archwing Dragon");
         harness.assertNotInHand(player1, "Archwing Dragon");
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyLibraries(player2);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Archwing Dragon");
@@ -118,7 +116,7 @@ class ArchwingDragonTest extends BaseCardTest {
     @DisplayName("A Dragon that dies in response to its trigger stays in the graveyard")
     void dragonKilledInResponseStaysInGraveyard() {
         Permanent dragon = harness.addToBattlefieldAndReturn(player1, new ArchwingDragon());
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
         assertThat(gd.stack).hasSize(1);
         harness.setHand(player1, List.of(new DeathWind()));
         harness.addMana(player1, ManaColor.BLACK, 5);
@@ -139,7 +137,7 @@ class ArchwingDragonTest extends BaseCardTest {
     @DisplayName("A Dragon blinked in response to its trigger is a new object and stays on the battlefield")
     void dragonBlinkedInResponseIsNotReturned() {
         Permanent dragon = harness.addToBattlefieldAndReturn(player1, new ArchwingDragon());
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
         assertThat(gd.stack).hasSize(1);
         harness.setHand(player1, List.of(new Cloudshift()));
         harness.addMana(player1, ManaColor.WHITE, 1);

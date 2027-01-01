@@ -33,7 +33,7 @@ class TunnelTipsterTest extends BaseCardTest {
         Permanent tipster = findPermanent(player1, "Tunnel Tipster");
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         resolveAllTriggers();
@@ -45,7 +45,7 @@ class TunnelTipsterTest extends BaseCardTest {
     void doesNotPutCounterWithoutFaceDownCreatureEntry() {
         Permanent tipster = harness.addToBattlefieldAndReturn(player1, new TunnelTipster());
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -57,7 +57,7 @@ class TunnelTipsterTest extends BaseCardTest {
         castFaceDown(player1);
         castFaceDown(player1);
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -74,7 +74,7 @@ class TunnelTipsterTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent tipster = findPermanent(player1, "Tunnel Tipster");
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -86,7 +86,7 @@ class TunnelTipsterTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         castFaceDown(player2);
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -97,7 +97,7 @@ class TunnelTipsterTest extends BaseCardTest {
         Permanent tipster = harness.addToBattlefieldAndReturn(player1, new TunnelTipster());
         castFaceDown(player1);
 
-        beginEndStep(player2);
+        advanceToEndStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -112,7 +112,7 @@ class TunnelTipsterTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -129,7 +129,7 @@ class TunnelTipsterTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(radical);
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -146,7 +146,7 @@ class TunnelTipsterTest extends BaseCardTest {
         assertThat(radical.isFaceDown()).isFalse();
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -156,13 +156,13 @@ class TunnelTipsterTest extends BaseCardTest {
     void previousTurnsFaceDownEntryDoesNotCountAgain() {
         Permanent tipster = harness.addToBattlefieldAndReturn(player1, new TunnelTipster());
         castFaceDown(player1);
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
         harness.setHand(player2, List.of());
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(tipster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -214,7 +214,7 @@ class TunnelTipsterTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new TunnelTipster());
         castFaceDown(player1);
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
 
@@ -226,7 +226,7 @@ class TunnelTipsterTest extends BaseCardTest {
     void removedSourceDoesNotReceiveCounterWhenTriggerResolves() {
         Permanent tipster = harness.addToBattlefieldAndReturn(player1, new TunnelTipster());
         castFaceDown(player1);
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.setHand(player1, List.of(new Murder()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -247,11 +247,5 @@ class TunnelTipsterTest extends BaseCardTest {
         Permanent creature = gd.playerBattlefields.get(player.getId()).getLast();
         assertThat(creature.isFaceDown()).isTrue();
         return creature;
-    }
-
-    private void beginEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player, TurnStep.END_STEP);
     }
 }

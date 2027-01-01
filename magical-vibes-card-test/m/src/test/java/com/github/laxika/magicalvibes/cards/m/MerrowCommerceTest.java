@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.d.DeeptreadMerrow;
 import com.github.laxika.magicalvibes.cards.h.HillcomberGiant;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,17 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({MerrowCommerce.class, DeeptreadMerrow.class, HillcomberGiant.class})
 class MerrowCommerceTest extends BaseCardTest {
 
-    private void reachEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
-    private void resolveEndStepTrigger(Player activePlayer) {
-        reachEndStep(activePlayer);
-        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
-    }
-
     @Test
     @DisplayName("Untaps all Merfolk you control at the beginning of your end step")
     void untapsControlledMerfolk() {
@@ -33,7 +21,7 @@ class MerrowCommerceTest extends BaseCardTest {
         Permanent merfolk = harness.addToBattlefieldAndReturn(player1, new DeeptreadMerrow());
         merfolk.tap();
 
-        resolveEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(merfolk.isTapped()).isFalse();
     }
@@ -45,7 +33,7 @@ class MerrowCommerceTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillcomberGiant());
         giant.tap();
 
-        resolveEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(giant.isTapped()).isTrue();
     }
@@ -65,7 +53,7 @@ class MerrowCommerceTest extends BaseCardTest {
         nonMerfolk.tap();
         opposingMerfolk.tap();
 
-        resolveEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(commerce.isTapped()).isFalse();
         assertThat(firstMerfolk.isTapped()).isFalse();
@@ -79,7 +67,7 @@ class MerrowCommerceTest extends BaseCardTest {
     void checksControlledMerfolkWhenTriggerResolves() {
         harness.addToBattlefield(player1, new MerrowCommerce());
 
-        reachEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).hasSize(1);
         Permanent merfolk = harness.addToBattlefieldAndReturn(player1, new DeeptreadMerrow());
@@ -99,7 +87,7 @@ class MerrowCommerceTest extends BaseCardTest {
         Permanent merfolk = harness.addToBattlefieldAndReturn(player1, new DeeptreadMerrow());
         merfolk.tap();
 
-        reachEndStep(player2);
+        advanceToEndStep(player2);
 
         assertThat(merfolk.isTapped()).isTrue();
     }

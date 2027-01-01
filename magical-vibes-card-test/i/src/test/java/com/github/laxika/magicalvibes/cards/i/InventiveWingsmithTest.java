@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +24,7 @@ class InventiveWingsmithTest extends BaseCardTest {
     void putsFlyingCounterWhenNoSpellWasCastFromHand() {
         Permanent wingsmith = addWingsmith();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(wingsmith.getCounterCount(CounterType.FLYING)).isEqualTo(1);
     }
@@ -41,7 +39,7 @@ class InventiveWingsmithTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(wingsmith.getCounterCount(CounterType.FLYING)).isZero();
     }
@@ -56,7 +54,7 @@ class InventiveWingsmithTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveFromLibraryTop(player1, player2.getId());
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(wingsmith.getCounterCount(CounterType.FLYING)).isEqualTo(1);
     }
@@ -66,7 +64,7 @@ class InventiveWingsmithTest extends BaseCardTest {
         Permanent wingsmith = addWingsmith();
         wingsmith.setCounterCount(CounterType.FLYING, 1);
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(wingsmith.getCounterCount(CounterType.FLYING)).isEqualTo(1);
@@ -76,7 +74,7 @@ class InventiveWingsmithTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsEndStep() {
         Permanent wingsmith = addWingsmith();
 
-        beginEndStep(player2);
+        advanceToEndStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(wingsmith.getCounterCount(CounterType.FLYING)).isZero();
@@ -86,7 +84,7 @@ class InventiveWingsmithTest extends BaseCardTest {
     void handSpellInResponsePreventsCounterAtResolution() {
         Permanent wingsmith = addWingsmith();
         harness.setHand(player1, List.of(new Shock()));
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         assertThat(gd.stack).hasSize(1);
 
@@ -99,7 +97,7 @@ class InventiveWingsmithTest extends BaseCardTest {
     @Test
     void flyingCounterAddedInResponsePreventsAnotherCounter() {
         Permanent wingsmith = addWingsmith();
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         wingsmith.setCounterCount(CounterType.FLYING, 1);
 
@@ -112,7 +110,7 @@ class InventiveWingsmithTest extends BaseCardTest {
     void opponentsHandSpellDoesNotPreventCounter() {
         Permanent wingsmith = addWingsmith();
         harness.setHand(player2, List.of(new Shock()));
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         harness.addMana(player2, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player2, 0, player1.getId());
@@ -123,17 +121,5 @@ class InventiveWingsmithTest extends BaseCardTest {
 
     private Permanent addWingsmith() {
         return harness.addToBattlefieldAndReturn(player1, new InventiveWingsmith());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        beginEndStep(activePlayer);
-        harness.passBothPriorities();
-    }
-
-    private void beginEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

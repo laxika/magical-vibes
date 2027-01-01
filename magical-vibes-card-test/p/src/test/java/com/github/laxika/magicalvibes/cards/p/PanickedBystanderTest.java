@@ -224,15 +224,7 @@ class PanickedBystanderTest extends BaseCardTest {
 
     private void transformToBack(Permanent permanent) {
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
-        advanceToEndStep(player1);
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve();
         assertThat(permanent.isTransformed()).isTrue();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

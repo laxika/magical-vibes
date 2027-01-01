@@ -45,7 +45,8 @@ class GhostwayTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GhostWarden());
 
         castGhostway(player1);
-        advanceToEndStep(player1);
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Ghost Warden");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -73,7 +74,8 @@ class GhostwayTest extends BaseCardTest {
                 .extracting(card -> card.getName())
                 .containsExactly("Ghost Warden");
 
-        advanceToEndStep(player2);
+        harness.passUntil(player2, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Ghost Warden");
         harness.assertNotOnBattlefield(player2, "Ghost Warden");
@@ -130,7 +132,8 @@ class GhostwayTest extends BaseCardTest {
         original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         castGhostway(player1);
-        advanceToEndStep(player1);
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(returned.getId()).isNotEqualTo(original.getId());
@@ -159,10 +162,5 @@ class GhostwayTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.castFromHand(caster, new Ghostway(), "{2}{W}");
         harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
     }
 }

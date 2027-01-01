@@ -39,7 +39,7 @@ class KuonTest extends BaseCardTest {
             harness.castAndResolveSorcery(player1, 0, target.getId());
         }
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         assertThat(kuon.isFlipped()).isTrue();
@@ -62,7 +62,7 @@ class KuonTest extends BaseCardTest {
             harness.castAndResolveSorcery(player1, 0, target.getId());
         }
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
 
         assertThat(kuon.isFlipped()).isFalse();
     }
@@ -106,7 +106,7 @@ class KuonTest extends BaseCardTest {
             harness.castAndResolveSorcery(player1, 0, target.getId());
         }
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         assertThat(kuon.isFlipped()).isFalse();
@@ -153,7 +153,7 @@ class KuonTest extends BaseCardTest {
             harness.castAndResolveSorcery(player1, 0, target.getId());
         }
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Kuon's Essence");
@@ -201,9 +201,5 @@ class KuonTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Kuon's Essence");
         assertThat(kuon.isFlipped()).isTrue();
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

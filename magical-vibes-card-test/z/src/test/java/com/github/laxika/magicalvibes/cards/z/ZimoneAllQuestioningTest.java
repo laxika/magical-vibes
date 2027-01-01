@@ -21,7 +21,7 @@ class ZimoneAllQuestioningTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new Forest());
         harness.enterBattlefieldAndReturn(player1, new Forest());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent primo = findPermanent(player1, "Primo, the Indivisible");
         assertThat(primo.getCard().isToken()).isTrue();
@@ -39,7 +39,7 @@ class ZimoneAllQuestioningTest extends BaseCardTest {
             harness.enterBattlefieldAndReturn(player1, new Forest());
         }
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Primo, the Indivisible");
     }
@@ -69,7 +69,7 @@ class ZimoneAllQuestioningTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new Forest());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Primo, the Indivisible");
     }
@@ -81,7 +81,7 @@ class ZimoneAllQuestioningTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.enterBattlefieldAndReturn(player2, new Forest());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Primo, the Indivisible");
     }
@@ -91,7 +91,7 @@ class ZimoneAllQuestioningTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ZimoneAllQuestioning());
         harness.enterBattlefieldAndReturn(player1, new Forest());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Primo, the Indivisible");
     }
@@ -126,13 +126,5 @@ class ZimoneAllQuestioningTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         harness.assertNotOnBattlefield(player1, "Primo, the Indivisible");
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

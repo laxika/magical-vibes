@@ -43,7 +43,7 @@ class EerieInterludeTest extends BaseCardTest {
                 .extracting(card -> card.getName())
                 .containsExactlyInAnyOrder("Grizzly Bears", "Grizzly Bears");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -92,7 +92,7 @@ class EerieInterludeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, controlledId);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -109,7 +109,7 @@ class EerieInterludeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, targets);
 
         assertThat(countPermanents(player1, "Devilthorn Fox")).isZero();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(countPermanents(player1, "Devilthorn Fox")).isEqualTo(100);
     }
 
@@ -145,7 +145,7 @@ class EerieInterludeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanent(player1, "Devilthorn Fox");
         assertThat(returned.getId()).isNotEqualTo(creature.getId());
@@ -166,7 +166,7 @@ class EerieInterludeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
 
         harness.castAndResolveInstant(player1, 0, targets);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Spirit")).isZero();
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -201,17 +201,10 @@ class EerieInterludeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
 
         harness.castAndResolveInstant(player1, 0, geist.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanent(player1, "Uninvited Geist");
         assertThat(returned.isTransformed()).isFalse();
         assertThat(returned.getId()).isNotEqualTo(geist.getId());
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

@@ -79,7 +79,7 @@ class ArgentSphinxTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Argent Sphinx");
 
         // Advance to end step naturally (POSTCOMBAT_MAIN -> END_STEP triggers handler)
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         // Sphinx should be back on the battlefield
         harness.assertOnBattlefield(player1, "Argent Sphinx");
@@ -98,7 +98,7 @@ class ArgentSphinxTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returnedSphinx = findPermanent(player1, "Argent Sphinx");
         assertThat(returnedSphinx.isSummoningSick()).isTrue();
@@ -114,7 +114,7 @@ class ArgentSphinxTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Argent Sphinx");
         harness.assertNotOnBattlefield(player2, "Argent Sphinx");
@@ -188,7 +188,7 @@ class ArgentSphinxTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Argent Sphinx");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Argent Sphinx");
         harness.assertNotOnBattlefield(player2, "Argent Sphinx");
@@ -205,7 +205,7 @@ class ArgentSphinxTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Argent Sphinx");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertOnBattlefield(player1, "Argent Sphinx");
     }
 
@@ -222,7 +222,7 @@ class ArgentSphinxTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Argent Sphinx");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(findPermanent(player1, "Argent Sphinx").isTapped()).isFalse();
     }
 
@@ -296,7 +296,7 @@ class ArgentSphinxTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Argent Sphinx");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Argent Sphinx");
     }
@@ -309,12 +309,5 @@ class ArgentSphinxTest extends BaseCardTest {
         harness.addToBattlefield(player, new Memnite());
         harness.addToBattlefield(player, new Memnite());
         harness.addToBattlefield(player, new Memnite());
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

@@ -70,7 +70,7 @@ class CaseFileAuditorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Shock(), new GrizzlyBears(), enchantment,
                 new Forest(), new Plains(), new Swamp()));
 
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
         harness.passBothPriorities();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -249,13 +249,5 @@ class CaseFileAuditorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Gravecrawler());
         harness.addToBattlefield(player1, new GoblinPiker());
         harness.addToBattlefield(player1, new GrizzlyBears());
-    }
-
-    private void solveAtEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

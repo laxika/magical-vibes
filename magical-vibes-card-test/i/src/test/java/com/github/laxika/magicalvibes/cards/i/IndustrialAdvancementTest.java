@@ -30,7 +30,7 @@ class IndustrialAdvancementTest extends BaseCardTest {
         harness.addToBattlefield(player1, sacrificed);
         harness.setLibrary(player1, List.of(found, rest));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -58,7 +58,7 @@ class IndustrialAdvancementTest extends BaseCardTest {
         harness.addToBattlefield(player1, sacrificed);
         harness.setLibrary(player1, List.of(topCard));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -81,7 +81,7 @@ class IndustrialAdvancementTest extends BaseCardTest {
         harness.addToBattlefield(player1, sacrificed);
         harness.setLibrary(player1, List.of(first, second, third));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -103,7 +103,7 @@ class IndustrialAdvancementTest extends BaseCardTest {
         harness.addToBattlefield(player1, sacrificed);
         harness.setLibrary(player1, List.of(first, second, untouched));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -126,7 +126,7 @@ class IndustrialAdvancementTest extends BaseCardTest {
         harness.addToBattlefield(player1, sacrificed);
         harness.setLibrary(player1, List.of(found));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(found.getId()));
@@ -146,7 +146,7 @@ class IndustrialAdvancementTest extends BaseCardTest {
         harness.addToBattlefield(player1, sacrificed);
         harness.setLibrary(player1, List.of());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -168,11 +168,5 @@ class IndustrialAdvancementTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-    }
-
-    private void moveToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

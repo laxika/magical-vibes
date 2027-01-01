@@ -34,7 +34,7 @@ class ThirstingAxeTest extends BaseCardTest {
         Permanent axe = addAxeReady(player1);
         axe.setAttachedTo(creature.getId());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Thirsting Axe");
@@ -49,7 +49,7 @@ class ThirstingAxeTest extends BaseCardTest {
         creature.setAttacking(true);
 
         resolveCombat();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Thirsting Axe");
@@ -68,7 +68,7 @@ class ThirstingAxeTest extends BaseCardTest {
         blockAttackerAt(blocker, 0);
 
         resolveCombat();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Thirsting Axe");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -93,7 +93,7 @@ class ThirstingAxeTest extends BaseCardTest {
         addAxeReady(player1);
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Thirsting Axe");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -123,7 +123,7 @@ class ThirstingAxeTest extends BaseCardTest {
         Permanent axe = addAxeReady(player1);
         axe.setAttachedTo(creature.getId());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Thirsting Axe");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -140,7 +140,7 @@ class ThirstingAxeTest extends BaseCardTest {
         resolveCombat();
         Permanent axe = addAxeReady(player1);
         axe.setAttachedTo(creature.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Thirsting Axe");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -159,19 +159,11 @@ class ThirstingAxeTest extends BaseCardTest {
 
         resolveCombat();
         axe.setAttachedTo(newBearer.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker).doesNotContain(newBearer);
         harness.assertOnBattlefield(player1, "Thirsting Axe");
         harness.assertInGraveyard(player1, "Grizzly Bears");
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     private Permanent addAxeReady(Player player) {

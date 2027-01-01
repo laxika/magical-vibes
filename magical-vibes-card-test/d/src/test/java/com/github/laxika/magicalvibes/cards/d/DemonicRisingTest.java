@@ -26,7 +26,7 @@ class DemonicRisingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DemonicRising());
         harness.addToBattlefield(player1, new FarbogExplorer());
 
-        runToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent demon = findDemon();
         assertThat(demon).isNotNull();
@@ -44,7 +44,7 @@ class DemonicRisingTest extends BaseCardTest {
     void noTriggerWithZeroCreatures() {
         harness.addToBattlefield(player1, new DemonicRising());
 
-        beginEndStep();
+        advanceToEndStep();
 
         assertThat(findDemon()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -57,7 +57,7 @@ class DemonicRisingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FarbogExplorer());
         harness.addToBattlefield(player1, new FarbogExplorer());
 
-        beginEndStep();
+        advanceToEndStep();
 
         assertThat(findDemon()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -71,7 +71,7 @@ class DemonicRisingTest extends BaseCardTest {
         harness.addToBattlefield(player2, new FarbogExplorer());
         harness.addToBattlefield(player2, new FarbogExplorer());
 
-        runToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findDemon()).isNotNull();
     }
@@ -97,7 +97,7 @@ class DemonicRisingTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new FarbogExplorer());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new FarbogExplorer());
 
-        beginEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
 
         harness.setHand(player1, List.of(new PeelFromReality()));
@@ -119,7 +119,7 @@ class DemonicRisingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DemonicRising());
         harness.addToBattlefield(player1, new FarbogExplorer());
 
-        beginEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
         assertThat(findDemon()).isNotNull();
@@ -136,26 +136,13 @@ class DemonicRisingTest extends BaseCardTest {
     void creatureEnteringAfterEndStepDoesNotTrigger() {
         harness.addToBattlefield(player1, new DemonicRising());
 
-        beginEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).isEmpty();
         harness.addToBattlefield(player1, new FarbogExplorer());
         harness.passBothPriorities();
 
         assertThat(findDemon()).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void runToEndStep() {
-        beginEndStep();
-        if (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
-    }
-
-    private void beginEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
     }
 
     private Permanent findDemon() {

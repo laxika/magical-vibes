@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,12 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RegalBloodlord.class, Revitalize.class})
 class RegalBloodlordTest extends BaseCardTest {
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.forceActivePlayer(activePlayer);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 
     @Test
     @DisplayName("Creates a 1/1 black flying Bat token at end step if you gained life this turn")

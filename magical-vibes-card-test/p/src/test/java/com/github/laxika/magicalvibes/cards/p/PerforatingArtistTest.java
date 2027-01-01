@@ -150,10 +150,4 @@ class PerforatingArtistTest extends BaseCardTest {
     private void markAttackedThisTurn() {
         CombatHistoryFixtures.attacked(gd, player1.getId());
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
 }

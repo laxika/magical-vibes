@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -141,7 +140,7 @@ class QuicksilverFountainTest extends BaseCardTest {
         floodLand(forest);
         opponentIsland.setCounterCount(CounterType.FLOOD, 2);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(forest.getCounterCount(CounterType.FLOOD)).isZero();
         assertThat(opponentIsland.getCounterCount(CounterType.FLOOD)).isZero();
@@ -155,7 +154,7 @@ class QuicksilverFountainTest extends BaseCardTest {
         Permanent nonIslandLand = harness.addToBattlefieldAndReturn(player2, new Forest());
         floodLand(floodedForest);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(floodedForest.getCounterCount(CounterType.FLOOD)).isEqualTo(1);
         assertThat(nonIslandLand.getCounterCount(CounterType.FLOOD)).isZero();
@@ -187,7 +186,7 @@ class QuicksilverFountainTest extends BaseCardTest {
         fountain.setCounterCount(CounterType.FLOOD, 2);
         island.setCounterCount(CounterType.FLOOD, 3);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(island.getCounterCount(CounterType.FLOOD)).isZero();
         assertThat(fountain.getCounterCount(CounterType.FLOOD)).isEqualTo(2);
@@ -200,7 +199,7 @@ class QuicksilverFountainTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         floodLand(forest);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(forest.getCounterCount(CounterType.FLOOD)).isZero();
         assertThat(gqs.effectiveLandTypes(gd, forest)).containsExactly(CardSubtype.FOREST);
@@ -217,7 +216,7 @@ class QuicksilverFountainTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         floodLand(forest);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(forest.getCounterCount(CounterType.FLOOD)).isZero();
         assertThat(gqs.effectiveLandTypes(gd, forest)).containsExactly(CardSubtype.FOREST);
@@ -248,7 +247,7 @@ class QuicksilverFountainTest extends BaseCardTest {
         forest.setCounterCount(CounterType.FLOOD, 1);
 
         assertThat(gqs.effectiveLandTypes(gd, forest)).containsExactly(CardSubtype.FOREST);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(forest.getCounterCount(CounterType.FLOOD)).isEqualTo(1);
     }
 
@@ -270,14 +269,6 @@ class QuicksilverFountainTest extends BaseCardTest {
     private void floodLand(Permanent land) {
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, land.getId());
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
         harness.passBothPriorities();
     }
 }

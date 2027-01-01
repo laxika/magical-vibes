@@ -79,7 +79,7 @@ class QuestForUlasTempleTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         harness.setHand(player1, List.of(octopus, bears));
 
-        runEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -149,7 +149,7 @@ class QuestForUlasTempleTest extends BaseCardTest {
         Card octopus = new GiantOctopus();
         harness.setHand(player1, List.of(octopus));
 
-        runEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         harness.assertNotOnBattlefield(player1, "Giant Octopus");
@@ -187,7 +187,7 @@ class QuestForUlasTempleTest extends BaseCardTest {
         Card second = new GiantOctopus();
         harness.setHand(player1, List.of(first, second));
 
-        runEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).validIndices())
                 .containsExactly(0, 1);
@@ -224,7 +224,7 @@ class QuestForUlasTempleTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         harness.setHand(player1, List.of(bears, new Forest()));
 
-        runEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -249,14 +249,6 @@ class QuestForUlasTempleTest extends BaseCardTest {
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.UPKEEP);
-        harness.passBothPriorities();
-    }
-
-    private void runEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
         harness.passBothPriorities();
     }
 

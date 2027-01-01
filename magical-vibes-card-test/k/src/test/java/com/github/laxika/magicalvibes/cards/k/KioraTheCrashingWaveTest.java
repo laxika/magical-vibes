@@ -87,7 +87,7 @@ class KioraTheCrashingWaveTest extends BaseCardTest {
         assertThat(kiora.getCounterCount(CounterType.LOYALTY)).isZero();
         assertThat(gd.emblems).hasSize(1);
 
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         List<Permanent> krakens = findPermanents(player1, "Kraken");
         assertThat(krakens).hasSize(1);
@@ -106,7 +106,7 @@ class KioraTheCrashingWaveTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        advanceIntoEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(findPermanents(player1, "Kraken")).isEmpty();
     }
@@ -191,14 +191,6 @@ class KioraTheCrashingWaveTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         resolveAllTriggers();
         assertThat(findPermanents(player1, "Kraken")).hasSize(2);
-    }
-
-    private void advanceIntoEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     private Permanent addReadyKiora(Player player, int loyalty) {

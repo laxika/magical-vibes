@@ -72,7 +72,7 @@ class VizierOfDefermentTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Pouncing Cheetah");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Pouncing Cheetah");
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -143,7 +143,7 @@ class VizierOfDefermentTest extends BaseCardTest {
 
         castVizierToMayPrompt(player1, attacker.getId());
         harness.handleMayAbilityChosen(player1, true);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Pouncing Cheetah");
         Permanent returned = findPermanent(player2, "Pouncing Cheetah");
@@ -204,12 +204,5 @@ class VizierOfDefermentTest extends BaseCardTest {
     private void declareBlock() {
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
     }
 }

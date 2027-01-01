@@ -32,7 +32,7 @@ class DefilingDaemogothTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(22);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(22);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(14);
@@ -54,7 +54,7 @@ class DefilingDaemogothTest extends BaseCardTest {
 
         harness.assertLife(player1, 21);
         harness.assertLife(player2, 15);
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.assertLife(player2, 14);
     }
 
@@ -64,7 +64,7 @@ class DefilingDaemogothTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
@@ -80,7 +80,7 @@ class DefilingDaemogothTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, creature.getId());
         harness.addToBattlefield(player1, new DefilingDaemogoth());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player1, 25);
         harness.assertLife(player2, 15);
@@ -158,7 +158,7 @@ class DefilingDaemogothTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 21);
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 16);
@@ -177,13 +177,5 @@ class DefilingDaemogothTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

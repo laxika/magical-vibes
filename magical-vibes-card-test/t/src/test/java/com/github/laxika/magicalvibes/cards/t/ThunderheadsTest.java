@@ -65,11 +65,7 @@ class ThunderheadsTest extends BaseCardTest {
     private void advanceToNextEndStep() {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
+        advanceToEndStepAndResolve();
     }
 
     @Test

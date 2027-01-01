@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -24,7 +23,7 @@ class CactuarTest extends BaseCardTest {
     void returnsItselfWhenItDidNotEnterThisTurn() {
         harness.addToBattlefield(player1, new Cactuar());
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -38,7 +37,7 @@ class CactuarTest extends BaseCardTest {
     void doesNotReturnWhenItEnteredThisTurn() {
         harness.enterBattlefieldAndReturn(player1, new Cactuar());
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Cactuar");
@@ -50,7 +49,7 @@ class CactuarTest extends BaseCardTest {
     void doesNotTriggerAtOpponentsEndStep() {
         harness.addToBattlefield(player1, new Cactuar());
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyLibraries(player2);
 
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Cactuar");
@@ -62,7 +61,7 @@ class CactuarTest extends BaseCardTest {
         Permanent earlier = harness.addToBattlefieldAndReturn(player1, new Cactuar());
         Permanent fresh = harness.enterBattlefieldAndReturn(player1, new Cactuar());
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -82,7 +81,7 @@ class CactuarTest extends BaseCardTest {
                 player2.getId(), new GainControlOfTargetEffect(Duration.PERMANENT), cactuar.getId(),
                 null, null, Duration.PERMANENT, 0));
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyLibraries(player2);
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -92,11 +91,9 @@ class CactuarTest extends BaseCardTest {
         harness.assertNotInHand(player2, "Cactuar");
     }
 
-    private void advanceToEndStep(Player activePlayer) {
+    private void advanceToEndStepWithEmptyLibraries(Player activePlayer) {
         harness.setLibrary(player1, new ArrayList<>());
         harness.setLibrary(player2, new ArrayList<>());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
+        advanceToEndStep(activePlayer);
     }
 }

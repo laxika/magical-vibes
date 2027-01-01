@@ -21,7 +21,7 @@ class ThalisseReverentMediumTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ThalisseReverentMedium());
         castRaiseTheAlarm();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Spirit")).hasSize(2);
     }
@@ -30,7 +30,7 @@ class ThalisseReverentMediumTest extends BaseCardTest {
     void createsNoSpiritsWhenNoTokensWereCreatedThisTurn() {
         harness.addToBattlefield(player1, new ThalisseReverentMedium());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Spirit")).isEmpty();
     }
@@ -40,7 +40,7 @@ class ThalisseReverentMediumTest extends BaseCardTest {
         castRaiseTheAlarm();
         harness.addToBattlefield(player1, new ThalisseReverentMedium());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Spirit")).hasSize(2);
     }
@@ -80,7 +80,7 @@ class ThalisseReverentMediumTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player2, 0);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player2, "Soldier")).hasSize(2);
         assertThat(findPermanents(player1, "Spirit")).isEmpty();
@@ -90,7 +90,7 @@ class ThalisseReverentMediumTest extends BaseCardTest {
     void doesNotCountTokensFromPreviousTurn() {
         harness.addToBattlefield(player1, new ThalisseReverentMedium());
         castRaiseTheAlarm();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(findPermanents(player1, "Spirit")).hasSize(2);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
@@ -113,7 +113,7 @@ class ThalisseReverentMediumTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Reckless Amplimancer")).hasSize(2);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Spirit")).isEmpty();
     }
@@ -123,12 +123,5 @@ class ThalisseReverentMediumTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

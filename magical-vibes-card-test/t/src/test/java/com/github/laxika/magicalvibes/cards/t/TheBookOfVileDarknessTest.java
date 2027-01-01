@@ -352,11 +352,4 @@ class TheBookOfVileDarknessTest extends BaseCardTest {
         card.addTrigger(Triggers.enters(ObjectRelation.THIS), new DrawCardEffect(1));
         return card;
     }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 }

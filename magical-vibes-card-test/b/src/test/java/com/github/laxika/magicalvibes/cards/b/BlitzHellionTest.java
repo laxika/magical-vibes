@@ -16,12 +16,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({BlitzHellion.class, ControlMagic.class})
 class BlitzHellionTest extends BaseCardTest {
 
-    private void advanceToEndStep(Player activePlayer) {
+    private void advanceToEndStepWithEmptyLibraries(Player activePlayer) {
         harness.setLibrary(player1, List.of());
         harness.setLibrary(player2, List.of());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
+        advanceToEndStep(activePlayer);
     }
 
     @Test
@@ -29,7 +27,7 @@ class BlitzHellionTest extends BaseCardTest {
     void shufflesIntoOwnerLibraryAtEndStep() {
         harness.addToBattlefield(player1, new BlitzHellion());
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
@@ -46,7 +44,7 @@ class BlitzHellionTest extends BaseCardTest {
     void triggersOnOpponentEndStep() {
         harness.addToBattlefield(player1, new BlitzHellion());
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyLibraries(player2);
 
         // End-step trigger fires even though its controller is not the active player.
         assertThat(gd.stack).hasSize(1);
@@ -67,7 +65,7 @@ class BlitzHellionTest extends BaseCardTest {
         control.setAttachedTo(hellion.getId());
         harness.runStateBasedActions();
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyLibraries(player2);
         assertThat(gd.stack).hasSize(1);
         harness.withAutoStop(TurnStep.END_STEP, () -> harness.passBothPriorities());
 
@@ -81,7 +79,7 @@ class BlitzHellionTest extends BaseCardTest {
     void doesNotShuffleHellionThatLeftBattlefield() {
         BlitzHellion card = new BlitzHellion();
         Permanent hellion = harness.addToBattlefieldAndReturn(player1, card);
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         harness.inMutationScope(() ->
                 harness.getPermanentRemovalService().removePermanentToHand(gd, hellion));
@@ -97,7 +95,7 @@ class BlitzHellionTest extends BaseCardTest {
     void oldTriggerDoesNotShuffleReturnedHellion() {
         BlitzHellion card = new BlitzHellion();
         Permanent hellion = harness.addToBattlefieldAndReturn(player1, card);
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         harness.inMutationScope(() ->
                 harness.getPermanentRemovalService().removePermanentToHand(gd, hellion));

@@ -182,12 +182,6 @@ class CaptainNghathrodTest extends BaseCardTest {
         gd.playerGraveyards.get(player.getId()).add(card);
     }
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
     @Test
     @org.junit.jupiter.api.DisplayName("The opponent's card it put onto the battlefield goes to its owner's graveyard as it dies")
     void returnedCardDiesToItsOwnersGraveyard() {

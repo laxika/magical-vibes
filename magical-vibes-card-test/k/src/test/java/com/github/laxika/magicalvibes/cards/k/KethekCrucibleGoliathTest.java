@@ -43,7 +43,7 @@ class KethekCrucibleGoliathTest extends BaseCardTest {
 
         Permanent sacrificed = findPermanent(player1, "Azure Drake");
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -70,7 +70,7 @@ class KethekCrucibleGoliathTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
         List<Card> library = gd.playerDecks.get(player1.getId());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -92,7 +92,7 @@ class KethekCrucibleGoliathTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
         List<Card> library = gd.playerDecks.get(player1.getId());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
 
         // The sacrifice is impossible, so it can't be chosen (CR 608.2d).
@@ -114,7 +114,7 @@ class KethekCrucibleGoliathTest extends BaseCardTest {
         LlanowarElves libraryCard = new LlanowarElves();
         harness.setLibrary(player1, List.of(libraryCard));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
 
         // The only other creature can't be sacrificed, so the sacrifice isn't offered (CR 608.2d).
@@ -136,7 +136,7 @@ class KethekCrucibleGoliathTest extends BaseCardTest {
         FountainOfYouth unrevealed = new FountainOfYouth();
         harness.setLibrary(player1, List.of(legendary, found, unrevealed));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -156,7 +156,7 @@ class KethekCrucibleGoliathTest extends BaseCardTest {
         FountainOfYouth noncreature = new FountainOfYouth();
         harness.setLibrary(player1, List.of(tooExpensive, noncreature));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -174,7 +174,7 @@ class KethekCrucibleGoliathTest extends BaseCardTest {
         harness.addToBattlefield(player1, sacrificed);
         harness.setLibrary(player1, List.of());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -206,7 +206,7 @@ class KethekCrucibleGoliathTest extends BaseCardTest {
         LlanowarElves elves = new LlanowarElves();
         harness.setLibrary(player1, List.of(elves));
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -214,11 +214,5 @@ class KethekCrucibleGoliathTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Azure Drake");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(elves);
         harness.assertNotOnBattlefield(player1, "Llanowar Elves");
-    }
-
-    private void moveToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

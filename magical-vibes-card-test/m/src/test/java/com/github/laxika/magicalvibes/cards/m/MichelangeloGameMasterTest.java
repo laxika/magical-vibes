@@ -23,7 +23,7 @@ class MichelangeloGameMasterTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, forest));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(michelangelo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -33,7 +33,7 @@ class MichelangeloGameMasterTest extends BaseCardTest {
     void doesNotGetCounterWithoutPermanentLeaving() {
         Permanent michelangelo = harness.addToBattlefieldAndReturn(player1, new MichelangeloGameMaster());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(michelangelo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -45,7 +45,7 @@ class MichelangeloGameMasterTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, forest));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(michelangelo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -60,7 +60,7 @@ class MichelangeloGameMasterTest extends BaseCardTest {
             harness.getPermanentRemovalService().removePermanentToHand(gd, second);
         });
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(michelangelo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -71,7 +71,7 @@ class MichelangeloGameMasterTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, forest));
         Permanent michelangelo = harness.addToBattlefieldAndReturn(player1, new MichelangeloGameMaster());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(michelangelo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -136,12 +136,5 @@ class MichelangeloGameMasterTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(michelangelo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

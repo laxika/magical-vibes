@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -74,7 +73,7 @@ class TianaShipsCaretakerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Holy Strength");
         harness.assertNotInHand(player1, "Holy Strength");
-        beginNextEndStep();
+        advanceToEndStep();
         harness.assertInGraveyard(player1, "Holy Strength");
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -104,7 +103,7 @@ class TianaShipsCaretakerTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        beginNextEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -158,7 +157,7 @@ class TianaShipsCaretakerTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        beginNextEndStep();
+        advanceToEndStep();
         harness.assertInGraveyard(player1, "Short Sword");
         harness.assertNotInHand(player1, "Short Sword");
         harness.passBothPriorities();
@@ -205,19 +204,13 @@ class TianaShipsCaretakerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.getPermanentRemovalService().removeCardFromGraveyardById(gd,
                 gd.playerGraveyards.get(player1.getId()).getFirst().getId());
-        beginNextEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
             harness.passBothPriorities();
         }
         harness.assertNotInHand(player1, "Short Sword");
-    }
-
-    private void beginNextEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.forceActivePlayer(player1);
-        gs.advanceStep(gd);
     }
 
     @Test
@@ -260,7 +253,7 @@ class TianaShipsCaretakerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        beginNextEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -299,7 +292,7 @@ class TianaShipsCaretakerTest extends BaseCardTest {
             harness.handleMayAbilityChosen(player1, true);
             harness.passBothPriorities();
         }
-        beginNextEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
@@ -323,7 +316,7 @@ class TianaShipsCaretakerTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Short Sword");
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        beginNextEndStep();
+        advanceToEndStep();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);

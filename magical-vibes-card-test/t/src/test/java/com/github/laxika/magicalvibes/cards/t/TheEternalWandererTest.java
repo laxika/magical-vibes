@@ -39,10 +39,10 @@ class TheEternalWandererTest extends BaseCardTest {
         assertThat(wanderer.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 
@@ -158,7 +158,7 @@ class TheEternalWandererTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Prophetic Prism");
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.assertOnBattlefield(player1, "Prophetic Prism");
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(card -> card instanceof Forest);
     }
@@ -176,10 +176,10 @@ class TheEternalWandererTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(wanderer);
         gd.playerGraveyards.get(player1.getId()).add(wanderer.getCard());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         Permanent returned = findPermanent(player2, "Grizzly Bears");
         assertThat(returned.getId()).isNotEqualTo(bears.getId());
@@ -199,7 +199,7 @@ class TheEternalWandererTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, samurai.getId());
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertNotOnBattlefield(player1, "Samurai");
         harness.assertNotOnBattlefield(player2, "Samurai");
@@ -256,13 +256,5 @@ class TheEternalWandererTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return permanent;
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

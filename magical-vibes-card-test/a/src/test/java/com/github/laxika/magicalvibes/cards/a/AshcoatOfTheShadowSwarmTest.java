@@ -74,7 +74,7 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstRat, secondRat, nonRat));
         harness.setLibrary(player1, List.of(new Forest(), new Shock(), new Forest(), new Shock()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -97,7 +97,7 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(rat));
         harness.setLibrary(player1, List.of(new Forest(), new Shock(), new Forest(), new Shock()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
@@ -117,7 +117,7 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(firstRat, secondRat, thirdRat, land));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(firstRat.getId(), secondRat.getId()));
 
@@ -136,7 +136,7 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstRat, secondRat));
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleOfferedCardsChosen(player1);
 
@@ -156,7 +156,7 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstRat, secondRat));
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleOfferedCardsChosen(player1, 0);
 
@@ -226,7 +226,7 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(rat));
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
@@ -250,19 +250,11 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(elf, rat));
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.cards()).extracting(Card::getId).containsExactly(elf.getId());
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

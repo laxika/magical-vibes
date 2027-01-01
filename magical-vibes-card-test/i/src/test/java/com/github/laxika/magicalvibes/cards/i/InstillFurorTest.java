@@ -50,7 +50,7 @@ class InstillFurorTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new Watchwolf());
         attachAura(player1, creature);
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyHands(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
         harness.assertInGraveyard(player1, "Watchwolf");
@@ -64,7 +64,7 @@ class InstillFurorTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(creature)));
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyHands(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
     }
@@ -75,10 +75,10 @@ class InstillFurorTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new Watchwolf());
         attachAura(player1, creature);
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyHands(player1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyHands(player2);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
     }
 
@@ -127,7 +127,7 @@ class InstillFurorTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, creature.getId());
         harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN, harness::passBothPriorities);
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyHands(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
         assertThat(findPermanent(player1, "Instill Furor").getAttachedTo()).isEqualTo(creature.getId());
@@ -139,7 +139,7 @@ class InstillFurorTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new Watchwolf());
         attachAura(player1, creature);
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyHands(player2);
 
         harness.assertInGraveyard(player2, "Watchwolf");
         harness.assertInGraveyard(player1, "Instill Furor");
@@ -153,12 +153,9 @@ class InstillFurorTest extends BaseCardTest {
         return aura;
     }
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
+    private void advanceToEndStepWithEmptyHands(Player activePlayer) {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
+        advanceToEndStepAndResolve(activePlayer);
     }
 }

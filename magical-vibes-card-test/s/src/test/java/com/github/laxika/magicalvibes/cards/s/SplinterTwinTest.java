@@ -181,12 +181,6 @@ class SplinterTwinTest extends BaseCardTest {
                 .findFirst().orElseThrow();
     }
 
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("Esix's substitute is exiled at the next end step but doesn't get the copy's haste")
     void esixSubstituteKeepsTheEndStepExile() {

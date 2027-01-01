@@ -59,7 +59,7 @@ class GadrakTheCrownScourgeTest extends BaseCardTest {
         harness.castInstant(player2, 0, token.getId());
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }
@@ -86,7 +86,7 @@ class GadrakTheCrownScourgeTest extends BaseCardTest {
         harness.castInstant(player1, 0, opposing.getId());
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
         assertThat(findPermanents(player2, "Treasure")).isEmpty();
@@ -101,7 +101,7 @@ class GadrakTheCrownScourgeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.addToBattlefield(player1, new GadrakTheCrownScourge());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }
@@ -110,7 +110,7 @@ class GadrakTheCrownScourgeTest extends BaseCardTest {
     void createsNoTreasureWhenNoCreaturesDied() {
         harness.addToBattlefield(player1, new GadrakTheCrownScourge());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
@@ -153,14 +153,6 @@ class GadrakTheCrownScourgeTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player, new MazemindTome());
         }
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     private Card createTokenCreature() {

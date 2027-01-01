@@ -14,13 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed(SphinxSovereign.class)
 class SphinxSovereignTest extends BaseCardTest {
 
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities(); // resolve trigger
-    }
-
     @Test
     @DisplayName("Untapped at end step: controller gains 3 life, opponent unaffected")
     void untappedGainsThreeLife() {
@@ -28,7 +21,7 @@ class SphinxSovereignTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(23);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -42,7 +35,7 @@ class SphinxSovereignTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);

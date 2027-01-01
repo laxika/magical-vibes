@@ -27,7 +27,7 @@ class CaseOfThePilferedProofTest extends BaseCardTest {
     @DisplayName("A Detective that enters under your control gets a +1/+1 counter")
     void detectiveEnteringGetsCounter() {
         addThreeDetectives();
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
 
         harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new CaseFileAuditor()));
@@ -45,7 +45,7 @@ class CaseOfThePilferedProofTest extends BaseCardTest {
     @DisplayName("The solved Case adds a Clue when a token is created")
     void solvedCaseAddsClueToTokenCreation() {
         addThreeDetectives();
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
 
         castInspector(player1);
 
@@ -68,7 +68,7 @@ class CaseOfThePilferedProofTest extends BaseCardTest {
     void eachSolvedCaseAddsItsOwnClue() {
         addThreeDetectives();
         harness.addToBattlefield(player1, new CaseOfThePilferedProof());
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
         assertThat(findPermanents(player1, "Case of the Pilfered Proof"))
                 .allMatch(Permanent::isSolved);
 
@@ -80,7 +80,7 @@ class CaseOfThePilferedProofTest extends BaseCardTest {
     @Test
     void solvedCaseAddsClueWhenTokenCopyIsCreated() {
         addThreeDetectives();
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
         Permanent detective = findPermanent(player1, "Cold Case Cracker");
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -99,7 +99,7 @@ class CaseOfThePilferedProofTest extends BaseCardTest {
     @Test
     void solvedCaseDoesNotModifyOpponentsTokenCreationOrDetective() {
         addThreeDetectives();
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
 
         castInspector(player2);
 
@@ -145,7 +145,7 @@ class CaseOfThePilferedProofTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ColdCaseCracker());
         harness.addToBattlefield(player1, new ColdCaseCracker());
 
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanent(player1, "Case of the Pilfered Proof").isSolved()).isFalse();
     }
@@ -178,7 +178,7 @@ class CaseOfThePilferedProofTest extends BaseCardTest {
     @Test
     void solvedCaseStaysSolvedAfterDetectivesLeave() {
         addThreeDetectives();
-        solveAtEndStep();
+        advanceToEndStepAndResolve();
         gd.playerBattlefields.get(player1.getId()).removeIf(p -> p.getCard() instanceof ColdCaseCracker);
 
         castInspector(player1);
@@ -201,12 +201,5 @@ class CaseOfThePilferedProofTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ColdCaseCracker());
         harness.addToBattlefield(player1, new ColdCaseCracker());
         harness.addToBattlefield(player1, new ColdCaseCracker());
-    }
-
-    private void solveAtEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

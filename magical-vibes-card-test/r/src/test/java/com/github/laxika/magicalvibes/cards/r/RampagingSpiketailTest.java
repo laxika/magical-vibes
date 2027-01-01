@@ -43,7 +43,7 @@ class RampagingSpiketailTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         castWithTarget(bears);
-        advanceToEndStep();
+        endTurn();
 
         assertThat(PermanentGrants.powerBoostOf(gd, bears)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, bears)).isZero();
@@ -163,7 +163,7 @@ class RampagingSpiketailTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
     }
 
-    private void advanceToEndStep() {
+    private void endTurn() {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();

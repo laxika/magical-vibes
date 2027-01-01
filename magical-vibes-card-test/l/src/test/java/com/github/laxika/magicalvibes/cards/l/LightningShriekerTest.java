@@ -16,13 +16,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({LightningShrieker.class})
 class LightningShriekerTest extends BaseCardTest {
 
-    private void advanceToEndStep(Player activePlayer) {
+    private void advanceToEndStepWithEmptyLibraries(Player activePlayer) {
         harness.setLibrary(player1, new ArrayList<>());
         harness.setLibrary(player2, new ArrayList<>());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
+        advanceToEndStep(activePlayer);
     }
 
     @Test
@@ -33,7 +30,7 @@ class LightningShriekerTest extends BaseCardTest {
         Permanent shrieker = harness.addToBattlefieldAndReturn(player1, card);
         setOwnerAndController(shrieker, player2, player1);
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyLibraries(player2);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
@@ -53,7 +50,7 @@ class LightningShriekerTest extends BaseCardTest {
         LightningShrieker card = new LightningShrieker();
         harness.addToBattlefield(player1, card);
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.stack).hasSize(1);
         harness.assertOnBattlefield(player1, "Lightning Shrieker");
@@ -74,7 +71,7 @@ class LightningShriekerTest extends BaseCardTest {
         harness.addToBattlefield(player1, first);
         harness.addToBattlefield(player1, second);
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
         assertThat(gd.stack).hasSize(2);
         Permanent latePermanent = harness.enterBattlefieldAndReturn(player1, lateArrival);
         assertThat(gd.stack).hasSize(2);
@@ -90,7 +87,7 @@ class LightningShriekerTest extends BaseCardTest {
     void doesNotShuffleCreatureThatLeftBattlefield() {
         LightningShrieker card = new LightningShrieker();
         Permanent shrieker = harness.addToBattlefieldAndReturn(player1, card);
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.inMutationScope(() ->
@@ -107,7 +104,7 @@ class LightningShriekerTest extends BaseCardTest {
     void oldTriggerDoesNotShuffleReturnedCreature() {
         LightningShrieker card = new LightningShrieker();
         Permanent shrieker = harness.addToBattlefieldAndReturn(player1, card);
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.inMutationScope(() ->

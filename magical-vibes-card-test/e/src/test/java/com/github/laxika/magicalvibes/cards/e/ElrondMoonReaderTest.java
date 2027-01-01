@@ -37,7 +37,7 @@ class ElrondMoonReaderTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .containsExactly(elrond);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .hasSize(3)
@@ -142,7 +142,7 @@ class ElrondMoonReaderTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bear);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getCard).containsExactly(bearCard);
@@ -249,12 +249,5 @@ class ElrondMoonReaderTest extends BaseCardTest {
     private void addElrondMana(int activations) {
         harness.addMana(player1, ManaColor.COLORLESS, 5 * activations);
         harness.addMana(player1, ManaColor.BLUE, 2 * activations);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

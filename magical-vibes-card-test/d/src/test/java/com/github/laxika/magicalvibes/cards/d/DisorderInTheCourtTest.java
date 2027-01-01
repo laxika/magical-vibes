@@ -36,7 +36,7 @@ class DisorderInTheCourtTest extends BaseCardTest {
                 .containsExactly("Grizzly Bears", "Grizzly Bears");
         assertThat(findPermanents(player1, "Clue")).hasSize(2);
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(2)
@@ -83,7 +83,7 @@ class DisorderInTheCourtTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
         assertThat(findPermanents(player2, "Clue")).isEmpty();
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
         harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(findPermanents(player2, "Grizzly Bears")).hasSize(1).allMatch(Permanent::isTapped);
@@ -106,7 +106,7 @@ class DisorderInTheCourtTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(1);
         assertThat(findPermanents(player1, "Clue")).hasSize(2);
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
         harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(findPermanents(player2, "Grizzly Bears")).hasSize(1).allMatch(Permanent::isTapped);
@@ -149,7 +149,7 @@ class DisorderInTheCourtTest extends BaseCardTest {
 
         harness.castInstantForX(player1, 0, 1, List.of(creature.getId()));
         harness.passBothPriorities();
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
 
         assertThat(findPermanents(player2, "Grizzly Bears")).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(creature.getCard());
@@ -188,9 +188,5 @@ class DisorderInTheCourtTest extends BaseCardTest {
         if (x > 0) {
             harness.addMana(player1, ManaColor.COLORLESS, x);
         }
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntil(TurnStep.END_STEP);
     }
 }

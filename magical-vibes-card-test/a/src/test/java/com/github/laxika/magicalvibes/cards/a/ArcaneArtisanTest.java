@@ -110,7 +110,7 @@ class ArcaneArtisanTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
-        advanceThroughEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
     }
 
@@ -130,7 +130,7 @@ class ArcaneArtisanTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artisan));
         resolveAllTriggers();
-        advanceThroughEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
     }
@@ -156,7 +156,7 @@ class ArcaneArtisanTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firstArtisan));
         resolveAllTriggers();
-        advanceThroughEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player2, "Grizzly Bears")).containsExactly(nontokenBears);
         harness.assertOnBattlefield(player2, "Elvish Visionary");
@@ -166,12 +166,5 @@ class ArcaneArtisanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, artisanIndex, null, player2.getId());
-    }
-
-    private void advanceThroughEndStepTrigger() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

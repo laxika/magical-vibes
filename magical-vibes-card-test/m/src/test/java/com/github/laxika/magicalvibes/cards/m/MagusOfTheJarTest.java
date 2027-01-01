@@ -66,7 +66,7 @@ class MagusOfTheJarTest extends BaseCardTest {
         harness.setHand(player1, replacementHand1);
         harness.setHand(player2, replacementHand2);
 
-        advanceToEndStep(player2);
+        advanceToCleanup(player2);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .extracting(Card::getId)
@@ -114,7 +114,7 @@ class MagusOfTheJarTest extends BaseCardTest {
 
         List<Card> drawn1 = List.copyOf(gd.playerHands.get(player1.getId()));
         List<Card> drawn2 = List.copyOf(gd.playerHands.get(player2.getId()));
-        advanceToEndStep(player1);
+        advanceToCleanup(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -141,7 +141,7 @@ class MagusOfTheJarTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(7).doesNotContain(original2);
         assertThat(gd.exiledCards).hasSize(2);
 
-        advanceToEndStep(player2);
+        advanceToCleanup(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(original1);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(original2);
@@ -171,7 +171,7 @@ class MagusOfTheJarTest extends BaseCardTest {
         assertThat(gd.exiledCards).hasSize(2);
         harness.passUntil(TurnStep.CLEANUP);
 
-        advanceToEndStep(player2);
+        advanceToCleanup(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(original1);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(original2);
@@ -182,11 +182,8 @@ class MagusOfTheJarTest extends BaseCardTest {
         addCreatureReady(player1, new MagusOfTheJar());
     }
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
+    private void advanceToCleanup(Player activePlayer) {
+        advanceToEndStep(activePlayer);
         harness.passUntil(TurnStep.CLEANUP);
     }
 

@@ -40,13 +40,6 @@ class TombstoneStairwellTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void advanceToEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Each player creates a Tombspawn for each creature card in their own graveyard")
     void createsTombspawnPerCreatureCardInGraveyard() {
@@ -98,7 +91,7 @@ class TombstoneStairwellTest extends BaseCardTest {
         advanceToOpponentUpkeep();
         assertThat(countPermanents(player1, "Tombspawn")).isEqualTo(2);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve(player2);
 
         assertThat(countPermanents(player1, "Tombspawn")).isZero();
         assertThat(countPermanents(player2, "Tombspawn")).isZero();
@@ -197,7 +190,7 @@ class TombstoneStairwellTest extends BaseCardTest {
         harness.setHand(player2, List.of(new WithstandDeath()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player2, 0, tombspawn.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve(player2);
         assertThat(findPermanents(player1, "Tombspawn")).containsExactly(tombspawn);
 
         // Cleanup gives no priority, so the next turn's upkeep is the first stop after "until end of turn" ended.
@@ -250,7 +243,7 @@ class TombstoneStairwellTest extends BaseCardTest {
         // 1 x 2 Tombspawn, plus Queen Allenal's Soldier.
         assertThat(countPermanents(player1, "Tombspawn")).isEqualTo(2);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve(player2);
 
         assertThat(countPermanents(player1, "Tombspawn")).isZero();
     }
@@ -280,7 +273,7 @@ class TombstoneStairwellTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Tombspawn")).isEqualTo(2);
         assertThat(countPermanents(player2, "Tombspawn")).isEqualTo(2);
-        advanceToEndStep();
+        advanceToEndStepAndResolve(player2);
         assertThat(countPermanents(player1, "Tombspawn")).isZero();
         assertThat(countPermanents(player2, "Tombspawn")).isZero();
     }

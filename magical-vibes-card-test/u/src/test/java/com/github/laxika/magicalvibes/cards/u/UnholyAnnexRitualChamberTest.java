@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -30,7 +29,7 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
 
         int player1LifeBefore = gd.getLife(player1.getId());
         int player2LifeBefore = gd.getLife(player2.getId());
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(draw);
@@ -56,7 +55,7 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
 
         int player1LifeBefore = gd.getLife(player1.getId());
         int player2LifeBefore = gd.getLife(player2.getId());
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(draw);
@@ -85,7 +84,7 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
         int ownLife = gd.getLife(player1.getId());
         int opponentLife = gd.getLife(player2.getId());
 
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize);
@@ -102,7 +101,7 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
         int ownLife = gd.getLife(player1.getId());
         int opponentLife = gd.getLife(player2.getId());
 
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(draw);
@@ -139,7 +138,7 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
         int ownLife = gd.getLife(player1.getId());
         int opponentLife = gd.getLife(player2.getId());
 
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(draw);
@@ -156,7 +155,7 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
         int ownLife = gd.getLife(player1.getId());
         int opponentLife = gd.getLife(player2.getId());
 
-        forceEndStep(player2);
+        advanceToEndStep(player2);
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(draw);
@@ -174,7 +173,7 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
         int ownLife = gd.getLife(player1.getId());
         int opponentLife = gd.getLife(player2.getId());
 
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(draw);
@@ -189,7 +188,7 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
         castRoom(0);
         int ownLife = gd.getLife(player1.getId());
         int opponentLife = gd.getLife(player2.getId());
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.addToBattlefield(player1, new DoomsdayExcruciator());
 
@@ -208,7 +207,7 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
         castRoom(0);
         int ownLife = gd.getLife(player1.getId());
         int opponentLife = gd.getLife(player2.getId());
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(demon);
         gd.playerGraveyards.get(player1.getId()).add(demon.getCard());
@@ -226,7 +225,7 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(draw));
         Permanent room = castRoom(0);
         int ownLife = gd.getLife(player1.getId());
-        forceEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(room);
         gd.playerGraveyards.get(player1.getId()).add(room.getCard());
@@ -244,12 +243,5 @@ class UnholyAnnexRitualChamberTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
         return findPermanent(player1, "Unholy Annex // Ritual Chamber");
-    }
-
-    private void forceEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

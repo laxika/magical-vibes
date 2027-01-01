@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.b.Badgermole;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +23,7 @@ class KataraBendingProdigyTest extends BaseCardTest {
         Permanent katara = harness.addToBattlefieldAndReturn(player1, new KataraBendingProdigy());
         katara.tap();
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(katara.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -35,7 +33,7 @@ class KataraBendingProdigyTest extends BaseCardTest {
     void doesNotGetCounterAtEndStepWhileUntapped() {
         Permanent katara = harness.addToBattlefieldAndReturn(player1, new KataraBendingProdigy());
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(katara.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -88,7 +86,7 @@ class KataraBendingProdigyTest extends BaseCardTest {
     void untappingBeforeResolutionPreventsCounter() {
         Permanent katara = harness.addToBattlefieldAndReturn(player1, new KataraBendingProdigy());
         katara.tap();
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
 
         katara.untap();
@@ -101,7 +99,7 @@ class KataraBendingProdigyTest extends BaseCardTest {
     @DisplayName("Tapping Katara after the end step begins does not create a trigger")
     void tappingAfterEndStepBeginsDoesNotTrigger() {
         Permanent katara = harness.addToBattlefieldAndReturn(player1, new KataraBendingProdigy());
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).isEmpty();
 
         katara.tap();
@@ -116,7 +114,7 @@ class KataraBendingProdigyTest extends BaseCardTest {
         Permanent katara = harness.addToBattlefieldAndReturn(player1, new KataraBendingProdigy());
         katara.tap();
 
-        beginEndStep(player2);
+        advanceToEndStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(katara.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -155,7 +153,7 @@ class KataraBendingProdigyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
-        resolveEndStep();
+        advanceToEndStepAndResolve();
         assertThat(katara.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
@@ -176,17 +174,5 @@ class KataraBendingProdigyTest extends BaseCardTest {
         assertThat(tappedCreature.isTapped()).isTrue();
         assertThat(opposingCreature.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void beginEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
-    private void resolveEndStep() {
-        beginEndStep(player1);
-        harness.passBothPriorities();
     }
 }

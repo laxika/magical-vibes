@@ -68,7 +68,7 @@ class RagostDeftGastronautTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fountain);
         assertThat(ragost.isTapped()).isTrue();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(ragost.isTapped()).isFalse();
     }
@@ -85,7 +85,7 @@ class RagostDeftGastronautTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(ragost.isTapped()).isTrue();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(ragost.isTapped()).isTrue();
     }
@@ -107,7 +107,7 @@ class RagostDeftGastronautTest extends BaseCardTest {
 
         assertThat(fountain.isTapped()).isTrue();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gameLogContains("Ragost, Deft Gastronaut untaps.")).isTrue();
     }
@@ -125,7 +125,7 @@ class RagostDeftGastronautTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertLife(player2, 21);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(ragost.isTapped()).isTrue();
     }
@@ -137,7 +137,7 @@ class RagostDeftGastronautTest extends BaseCardTest {
         Permanent fountain = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
         prepareMainPhase();
         ragost.tap();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(ragost.isTapped()).isTrue();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -167,7 +167,7 @@ class RagostDeftGastronautTest extends BaseCardTest {
         harness.assertLife(player1, 18);
         ragost.tap();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(ragost.isTapped()).isFalse();
     }
@@ -207,13 +207,5 @@ class RagostDeftGastronautTest extends BaseCardTest {
 
     private Permanent addRagost() {
         return addCreatureReady(player1, new RagostDeftGastronaut());
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

@@ -186,12 +186,6 @@ class TheRavenManTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
     }
 
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-    }
-
     private Permanent createBirdAfterOpponentDiscard() {
         Permanent raven = addReadyRaven();
         harness.setHand(player2, List.of(new YavimayaSojourner()));
@@ -201,8 +195,7 @@ class TheRavenManTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
 
-        advanceToEndStep();
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve();
         return findPermanent(player1, "Bird");
     }
 }

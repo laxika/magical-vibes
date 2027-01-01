@@ -56,7 +56,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
         atraxa.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         gd.playerPoisonCounters.put(player2.getId(), 1);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(atraxa.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -75,7 +75,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
         gd.playerPoisonCounters.put(player2.getId(), 2);
         gd.playerRadCounters.put(player2.getId(), 3);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(opposing.getId(), player2.getId()));
 
         assertThat(own.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -92,7 +92,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
     void resolvesWithoutAChoiceWhenNobodyHasCounters() {
         harness.addToBattlefield(player1, new AtraxaPraetorsVoice());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -105,7 +105,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AtraxaPraetorsVoice());
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId()));
@@ -121,7 +121,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 2);
         gd.playerExperienceCounters.put(player1.getId(), 3);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId()));
 
         assertThat(gd.playerPoisonCounters.get(player1.getId())).isEqualTo(2);
@@ -140,7 +140,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
         gd.playerPoisonCounters.put(player1.getId(), 1);
         gd.playerPoisonCounters.put(player2.getId(), 2);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMultiplePermanentsChosen(player1,
                 List.of(own.getId(), opposing.getId(), player1.getId(), player2.getId()));
 
@@ -189,13 +189,5 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(atraxa.getId()));
 
         assertThat(atraxa.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

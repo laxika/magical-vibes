@@ -18,12 +18,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({MarkOfTheOni.class, GnarledMass.class, YukoraThePrisoner.class, MirrorGallery.class})
 class MarkOfTheOniTest extends BaseCardTest {
 
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-    }
-
     private Permanent castOn(Permanent target) {
         harness.setHand(player1, List.of(new MarkOfTheOni()));
         harness.addMana(player1, ManaColor.BLACK, 5);

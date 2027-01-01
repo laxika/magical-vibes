@@ -34,13 +34,9 @@ class InsubordinationTest extends BaseCardTest {
     }
 
     private void runEndStep(Player player) {
-        harness.forceActivePlayer(player);
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.END_STEP);
-        resolveAllTriggers();
+        advanceToEndStepAndResolve(player);
     }
 
     @Test

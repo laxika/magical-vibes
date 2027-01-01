@@ -145,11 +145,4 @@ class OathOfChandraTest extends BaseCardTest {
         harness.castFromHand(player, new GideonOfTheTrials(), "{1}{W}{W}");
         harness.passBothPriorities();
     }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

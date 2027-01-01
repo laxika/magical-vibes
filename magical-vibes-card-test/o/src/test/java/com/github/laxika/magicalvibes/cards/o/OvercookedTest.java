@@ -23,7 +23,8 @@ class OvercookedTest extends BaseCardTest {
     void createsFoodWithoutCelebration() {
         addOvercooked();
 
-        advanceToEndStepAndResolve();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(findPermanents(player1, "Food")).hasSize(1);
         assertThat(findPermanents(player1, "Food Fight")).isEmpty();
@@ -38,7 +39,8 @@ class OvercookedTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        advanceToEndStepAndResolve();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(findPermanents(player1, "Food Fight")).hasSize(1);
         assertThat(findPermanents(player1, "Food")).isEmpty();
@@ -50,7 +52,8 @@ class OvercookedTest extends BaseCardTest {
         addOvercooked();
         harness.enterBattlefieldAndReturn(player1, new Forest());
 
-        advanceToEndStepAndResolve();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(findPermanents(player1, "Food")).hasSize(1);
         assertThat(findPermanents(player1, "Food Fight")).isEmpty();
@@ -78,7 +81,8 @@ class OvercookedTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.enterBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStepAndResolve();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(findPermanents(player1, "Food")).hasSize(1);
         assertThat(findPermanents(player1, "Food Fight")).isEmpty();
@@ -136,7 +140,8 @@ class OvercookedTest extends BaseCardTest {
         addOvercooked();
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToEndStepAndResolve();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(findPermanents(player1, "Food Fight")).singleElement()
                 .satisfies(permanent -> assertThat(permanent.getCard().isToken()).isFalse());
@@ -150,7 +155,8 @@ class OvercookedTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToEndStepAndResolve();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(findPermanents(player1, "Food")).hasSize(1);
         assertThat(findPermanents(player1, "Food Fight")).isEmpty();
@@ -161,11 +167,6 @@ class OvercookedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castEnchantment(player1, 0);
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStepAndResolve() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
     }
 }

@@ -144,7 +144,7 @@ class ColfenorsUrnTest extends BaseCardTest {
     void changingControllerAfterTriggerPreventsSacrificeAndReturn() {
         Permanent urn = addUrn();
         exileWithUrn(urn, 3);
-        fireEndStep();
+        advanceToEndStep();
         setOwnerAndController(urn, player1, player2);
         recordControlEffect(urn, player2);
         harness.passBothPriorities();
@@ -158,7 +158,7 @@ class ColfenorsUrnTest extends BaseCardTest {
     void missingUrnPreventsReturn() {
         Permanent urn = addUrn();
         exileWithUrn(urn, 3);
-        fireEndStep();
+        advanceToEndStep();
         gd.playerBattlefields.get(player1.getId()).remove(urn);
         harness.passBothPriorities();
 
@@ -194,7 +194,7 @@ class ColfenorsUrnTest extends BaseCardTest {
             Permanent urn = addUrn();
             exileWithUrn(urn, 3);
 
-            fireEndStep();
+            advanceToEndStep();
 
             assertThat(gd.stack).hasSize(1);
             harness.passBothPriorities();
@@ -210,7 +210,7 @@ class ColfenorsUrnTest extends BaseCardTest {
             Permanent urn = addUrn();
             exileWithUrn(urn, 2);
 
-            fireEndStep();
+            advanceToEndStep();
 
             assertThat(gd.stack).isEmpty();
             harness.assertOnBattlefield(player1, "Colfenor's Urn");
@@ -232,12 +232,6 @@ class ColfenorsUrnTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             gd.addToExile(player1.getId(), new GiantSpider(), urn.getId());
         }
-    }
-
-    private void fireEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        gs.advanceStep(gd);
     }
     private void recordControlEffect(Permanent permanent, com.github.laxika.magicalvibes.model.Player controller) {
         gd.addFloatingEffect(new FloatingContinuousEffect(

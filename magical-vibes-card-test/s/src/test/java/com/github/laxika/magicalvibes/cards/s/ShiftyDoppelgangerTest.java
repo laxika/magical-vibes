@@ -35,7 +35,7 @@ class ShiftyDoppelgangerTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, duskImp, Keyword.HASTE)).isTrue();
         assertThat(gd.exiledCards).anyMatch(entry -> entry.card().getName().equals("Shifty Doppelganger"));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Dusk Imp");
         harness.assertInGraveyard(player1, "Dusk Imp");
@@ -91,7 +91,7 @@ class ShiftyDoppelgangerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player1, 0, duskImp.getId());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Dusk Imp");
         harness.assertNotOnBattlefield(player1, "Shifty Doppelganger");
@@ -123,7 +123,7 @@ class ShiftyDoppelgangerTest extends BaseCardTest {
         activateAndChooseCreature();
 
         stealCreature(player2, findPermanent(player1, "Dusk Imp"));
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Dusk Imp");
         harness.assertNotOnBattlefield(player1, "Shifty Doppelganger");
@@ -169,7 +169,7 @@ class ShiftyDoppelgangerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player1, "Dusk Imp");
         harness.assertOnBattlefield(player1, "Shifty Doppelganger");
@@ -199,13 +199,5 @@ class ShiftyDoppelgangerTest extends BaseCardTest {
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLUE, 1);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
     }
 }

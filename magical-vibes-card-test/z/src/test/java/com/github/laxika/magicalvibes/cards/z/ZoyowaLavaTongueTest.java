@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -39,7 +38,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Abrade()));
         harness.setLibrary(player2, List.of());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -58,7 +57,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         harness.addToBattlefield(player2, new PanickedAltisaur());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -76,7 +75,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         harness.addToBattlefield(player2, new PanickedAltisaur());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
 
         harness.handleListChoice(player2, "Be dealt 3 damage");
 
@@ -93,7 +92,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -129,7 +128,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -194,7 +193,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new PanickedAltisaur());
 
-        resolveTrigger();
+        advanceToEndStepAndResolve();
         harness.handleListChoice(player2, "Sacrifice a permanent");
         harness.handlePermanentChosen(player2, land.getId());
 
@@ -223,16 +222,5 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
     private void descend(Player player) {
         Permanent fodder = harness.addToBattlefieldAndReturn(player, new PanickedAltisaur());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, fodder));
-    }
-
-    private void resolveTrigger() {
-        advanceToEndStep(player1);
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

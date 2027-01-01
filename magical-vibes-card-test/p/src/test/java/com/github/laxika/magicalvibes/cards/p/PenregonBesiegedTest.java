@@ -26,7 +26,7 @@ class PenregonBesiegedTest extends BaseCardTest {
                 creature("Larger Toughness", 4, 4));
         harness.addToBattlefield(player1, new PenregonBesieged());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, leastToughness)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, leastToughness)).isEqualTo(1);
@@ -44,7 +44,7 @@ class PenregonBesiegedTest extends BaseCardTest {
                 creature("Larger Toughness", 5, 4));
         harness.addToBattlefield(player1, new PenregonBesieged());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -74,13 +74,6 @@ class PenregonBesiegedTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Penregon Besieged");
         harness.assertInGraveyard(player1, "Penregon Besieged");
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     private Card creature(String name, int power, int toughness) {

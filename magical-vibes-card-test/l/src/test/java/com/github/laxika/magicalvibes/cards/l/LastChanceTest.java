@@ -41,11 +41,6 @@ class LastChanceTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
     }
 
-    private void advanceToEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("Resolving queues an extra turn and registers a delayed 'lose the game'")
     void resolvingQueuesExtraTurnAndDelayedLoss() {

@@ -18,10 +18,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({RocketLauncher.class, GrizzlyBears.class, StealArtifact.class})
 class RocketLauncherTest extends BaseCardTest {
 
-    private void advanceToEndStep() {
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("Deals 1 damage to any target and destroys itself at the next end step")
     void damagesPlayerAndDestroysItselfAtEndStep() {
@@ -35,7 +31,7 @@ class RocketLauncherTest extends BaseCardTest {
         harness.assertLife(player2, 19);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(launcher);
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(launcher);
         harness.passBothPriorities();
@@ -60,7 +56,7 @@ class RocketLauncherTest extends BaseCardTest {
     void survivesEndStepWithoutActivation() {
         Permanent launcher = harness.addToBattlefieldAndReturn(player1, new RocketLauncher());
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(launcher);
     }
@@ -110,7 +106,7 @@ class RocketLauncherTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -121,7 +117,7 @@ class RocketLauncherTest extends BaseCardTest {
     void activationDuringEndStepWaitsForFollowingEndStep() {
         Permanent launcher = harness.addToBattlefieldAndReturn(player1, new RocketLauncher());
         launcher.setSummoningSick(false);
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, player2.getId());

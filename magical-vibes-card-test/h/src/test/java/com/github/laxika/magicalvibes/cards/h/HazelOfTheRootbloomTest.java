@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -74,7 +73,7 @@ class HazelOfTheRootbloomTest extends BaseCardTest {
         Permanent nontoken = addCreatureReady(player1, new Card() {
         });
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(token.getId())
@@ -94,19 +93,11 @@ class HazelOfTheRootbloomTest extends BaseCardTest {
     }
 
     private void resolveEndStepTriggerTarget(Permanent target) {
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(target.getId());
         harness.handlePermanentChosen(player1, target.getId());
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
     }
 
     private long tokenCount() {

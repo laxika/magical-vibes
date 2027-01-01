@@ -16,15 +16,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed(OsaiVultures.class)
 class OsaiVulturesTest extends BaseCardTest {
 
-    private void advanceToEndStepAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("Gains a carrion counter at end step when a creature died this turn")
     void gainsCounterWhenCreatureDied() {

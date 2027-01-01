@@ -15,16 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({VeteranBeastrider.class, BeastriderVanguard.class, Island.class})
 class VeteranBeastriderTest extends BaseCardTest {
 
-    private void advanceToEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            harness.passUntil(player1, TurnStep.END_STEP);
-            resolveAllTriggers();
-        });
-    }
-
     @Test
     @DisplayName("Untaps each creature you control at the beginning of your end step")
     void untapsControlledCreatures() {
@@ -36,7 +26,7 @@ class VeteranBeastriderTest extends BaseCardTest {
         opponentCreature.tap();
         ownLand.tap();
 
-        advanceToEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(ownCreature.isTapped()).isFalse();
         assertThat(opponentCreature.isTapped()).isTrue();
@@ -131,7 +121,7 @@ class VeteranBeastriderTest extends BaseCardTest {
         Permanent rider = harness.addToBattlefieldAndReturn(player1, new VeteranBeastrider());
         rider.tap();
 
-        advanceToEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(rider.isTapped()).isFalse();
     }

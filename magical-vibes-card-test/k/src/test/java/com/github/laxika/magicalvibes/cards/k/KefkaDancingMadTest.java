@@ -42,7 +42,7 @@ class KefkaDancingMadTest extends BaseCardTest {
         spell.setOwnerId(player2.getId());
         harness.setGraveyard(player2, List.of(spell));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.findExiledCard(spell.getId())).isNotNull();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -69,7 +69,7 @@ class KefkaDancingMadTest extends BaseCardTest {
         spell.setOwnerId(player2.getId());
         harness.setGraveyard(player2, List.of(spell));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -89,7 +89,7 @@ class KefkaDancingMadTest extends BaseCardTest {
         Island land = new Island();
         harness.setGraveyard(player2, List.of(land));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.findExiledCard(land.getId())).isNotNull();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -109,7 +109,7 @@ class KefkaDancingMadTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ownCard));
         harness.setGraveyard(player2, List.of());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(ownCard);
         assertThat(gd.exiledCards).isEmpty();
@@ -127,7 +127,7 @@ class KefkaDancingMadTest extends BaseCardTest {
         Island second = new Island();
         harness.setGraveyard(player2, List.of(first, second));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
         assertThat(gd.exiledCards).hasSize(1);
@@ -163,7 +163,7 @@ class KefkaDancingMadTest extends BaseCardTest {
         valki.setOwnerId(player2.getId());
         harness.setGraveyard(player2, List.of(valki));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         harness.castInTurn(player1, List.of(valki.getId()));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .contains("Cast Tibalt, Cosmic Impostor");
@@ -171,14 +171,5 @@ class KefkaDancingMadTest extends BaseCardTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tibalt, Cosmic Impostor"));
         harness.assertLife(player2, 13);
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            harness.passUntil(player1, TurnStep.END_STEP);
-            resolveAllTriggers();
-        });
     }
 }

@@ -261,10 +261,7 @@ class SpiritSistersCallTest extends BaseCardTest {
     }
 
     private void moveToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.END_STEP, () -> harness.passBothPriorities());
+        advanceToEndStep();
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
     }
 }

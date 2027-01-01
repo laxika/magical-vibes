@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,7 @@ class SyggRiverCutthroatTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -52,7 +51,7 @@ class SyggRiverCutthroatTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -72,7 +71,7 @@ class SyggRiverCutthroatTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -91,7 +90,7 @@ class SyggRiverCutthroatTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player1.getId());
         harness.castAndResolveInstant(player1, 0, player1.getId());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -107,7 +106,7 @@ class SyggRiverCutthroatTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SyggRiverCutthroat());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertLife(player2, 20);
@@ -126,7 +125,7 @@ class SyggRiverCutthroatTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
@@ -139,7 +138,7 @@ class SyggRiverCutthroatTest extends BaseCardTest {
     void lifeLostAfterEndStepBeginsDoesNotTriggerRetroactively() {
         harness.addToBattlefield(player1, new SyggRiverCutthroat());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(gd.stack).isEmpty();
 
         harness.setHand(player1, List.of(new Shock(), new Shock()));
@@ -150,16 +149,5 @@ class SyggRiverCutthroatTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-    }
-
-    /** Advances into the given player's end step, stopping at the Sygg may prompt if it fires. */
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        if (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
     }
 }

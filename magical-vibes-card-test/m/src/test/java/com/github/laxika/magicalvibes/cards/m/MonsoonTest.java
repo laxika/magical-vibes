@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,14 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({Monsoon.class, Forest.class, Island.class, SnowCoveredIsland.class})
 class MonsoonTest extends BaseCardTest {
 
-    private void advanceToEndStepTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities(); // resolve trigger
-    }
-
     @Test
     @DisplayName("Taps the end-step player's untapped Islands and deals that much damage to them")
     void tapsIslandsAndDealsDamage() {
@@ -33,7 +24,7 @@ class MonsoonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Island")).allMatch(Permanent::isTapped);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -51,7 +42,7 @@ class MonsoonTest extends BaseCardTest {
         harness.setLife(player1, 20);
         findPermanents(player1, "Island").getFirst().tap();
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Island")).allMatch(Permanent::isTapped);
         harness.assertLife(player1, 19);
@@ -64,7 +55,7 @@ class MonsoonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 20);
     }
@@ -78,7 +69,7 @@ class MonsoonTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Island")).allMatch(Permanent::isTapped);
         assertThat(findPermanents(player2, "Island")).allMatch(p -> !p.isTapped());
@@ -93,7 +84,7 @@ class MonsoonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SnowCoveredIsland());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanent(player1, "Snow-Covered Island").isTapped()).isTrue();
         harness.assertLife(player1, 19);
@@ -128,7 +119,7 @@ class MonsoonTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
         harness.assertLife(player1, 18);
         harness.passBothPriorities();
 

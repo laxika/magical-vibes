@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BearCub;
 import com.github.laxika.magicalvibes.cards.c.CentaurCourser;
@@ -11,8 +12,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -96,7 +95,7 @@ class AleshaWhoLaughsAtFateTest extends BaseCardTest {
         declareAttackers(List.of(1));
         harness.passBothPriorities();
         assertThat(alesha.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        advanceToEndStep(player1);
+        harness.passUntil(player1, TurnStep.END_STEP);
         harness.handleMultipleCardsChosen(player1, List.of(valid.getId()));
         harness.passBothPriorities();
 
@@ -217,12 +216,5 @@ class AleshaWhoLaughsAtFateTest extends BaseCardTest {
 
     private void declareAttack() {
         declareAttackers(List.of(0));
-    }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

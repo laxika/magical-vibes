@@ -42,7 +42,8 @@ class AbueloAncestralEchoTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(1);
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -66,7 +67,8 @@ class AbueloAncestralEchoTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Liquimetal Coating");
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Liquimetal Coating");
         assertThat(harness.getPermanentId(player1, "Liquimetal Coating")).isNotEqualTo(coatingId);
@@ -116,7 +118,8 @@ class AbueloAncestralEchoTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Abuelo, Ancestral Echo");
@@ -163,7 +166,8 @@ class AbueloAncestralEchoTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Control Magic");
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -180,7 +184,8 @@ class AbueloAncestralEchoTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         harness.passBothPriorities();
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -247,7 +252,8 @@ class AbueloAncestralEchoTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Treasure");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player1, "Treasure");
         harness.assertOnBattlefield(player1, "Plundering Pirate");
@@ -266,7 +272,8 @@ class AbueloAncestralEchoTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, quipu.getId());
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Braided Quipu");
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player1, "Braided Quipu");
         Permanent net = findPermanent(player1, "Braided Net");
@@ -307,10 +314,5 @@ class AbueloAncestralEchoTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, source)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, source)).isEqualTo(5);
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

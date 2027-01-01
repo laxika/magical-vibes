@@ -48,7 +48,7 @@ class WaterbendersRestorationTest extends BaseCardTest {
                 .extracting(card -> card.getName())
                 .containsExactly("Loyal Fire Sage", "Loyal Fire Sage");
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -93,7 +93,7 @@ class WaterbendersRestorationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(target);
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Loyal Fire Sage");
     }
@@ -109,7 +109,7 @@ class WaterbendersRestorationTest extends BaseCardTest {
 
         harness.castInstantForX(player1, 0, 2, List.of(owned.getId(), stolen.getId()));
         harness.passBothPriorities();
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -145,7 +145,7 @@ class WaterbendersRestorationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
                 .satisfies(returned -> assertThat(returned.isTapped()).isFalse());
@@ -161,7 +161,7 @@ class WaterbendersRestorationTest extends BaseCardTest {
 
         harness.castInstantForX(player1, 0, 2, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.removeFromExile(first.getCard().getId())).isTrue();
         gd.addToExile(player1.getId(), first.getCard());
@@ -172,9 +172,5 @@ class WaterbendersRestorationTest extends BaseCardTest {
                 .extracting(permanent -> permanent.getCard().getId())
                 .containsExactly(second.getCard().getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first.getCard());
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
     }
 }

@@ -29,7 +29,7 @@ class NilsDisciplineEnforcerTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -118,7 +118,7 @@ class NilsDisciplineEnforcerTest extends BaseCardTest {
         Permanent nils = harness.addToBattlefieldAndReturn(player1, new NilsDisciplineEnforcer());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
@@ -132,7 +132,7 @@ class NilsDisciplineEnforcerTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(nils.getId(), ownCreature.getId(), opposingCreature.getId());
@@ -151,7 +151,7 @@ class NilsDisciplineEnforcerTest extends BaseCardTest {
         Permanent nils = harness.addToBattlefieldAndReturn(player1, new NilsDisciplineEnforcer());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        beginEndStep(player2);
+        advanceToEndStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -225,19 +225,12 @@ class NilsDisciplineEnforcerTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId(), opposingCreature.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(opposingCreature);
         gd.playerGraveyards.get(player2.getId()).add(opposingCreature.getCard());
         resolveAllTriggers();
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void beginEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
 }

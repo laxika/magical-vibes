@@ -25,7 +25,7 @@ class ProsperTomeBoundTest extends BaseCardTest {
         Card topCard = new GrizzlyBears();
         harness.setLibrary(player1, List.of(topCard));
 
-        goToEndStepAndResolve();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
         assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
@@ -100,7 +100,7 @@ class ProsperTomeBoundTest extends BaseCardTest {
         addProsper();
         harness.setLibrary(player1, List.of());
 
-        goToEndStepAndResolve();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(countPermanents(player1, "Treasure")).isZero();
@@ -143,7 +143,7 @@ class ProsperTomeBoundTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land, new Forest(), new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
 
-        goToEndStepAndResolve();
+        advanceToEndStepAndResolve();
         gd.playerBattlefields.get(player1.getId()).remove(prosper);
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
 
@@ -164,7 +164,7 @@ class ProsperTomeBoundTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land, new Forest(), new Forest(), new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
 
-        goToEndStepAndResolve();
+        advanceToEndStepAndResolve();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         assertThat(ExilePlayPermissions.holders(gd)).containsEntry(land.getId(), player1.getId());
@@ -214,13 +214,5 @@ class ProsperTomeBoundTest extends BaseCardTest {
     }
     private Permanent addProsper() {
         return addCreatureReady(player1, new ProsperTomeBound());
-    }
-
-    private void goToEndStepAndResolve() {
-        prepareMainPhase(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

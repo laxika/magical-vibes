@@ -29,7 +29,7 @@ class KeeperOfTheAccordTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Plains());
         harness.setLibrary(player1, List.of(new Plains(), new GrizzlyBears()));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -57,7 +57,7 @@ class KeeperOfTheAccordTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Plains());
         harness.setLibrary(player1, List.of(new Plains()));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(soldierTokens(player1)).isZero();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -97,7 +97,7 @@ class KeeperOfTheAccordTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Plains());
         harness.setLibrary(player1, List.of(new Plains()));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(soldierTokens(player1)).isZero();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -113,7 +113,7 @@ class KeeperOfTheAccordTest extends BaseCardTest {
         var plains = new Plains();
         harness.setLibrary(player1, List.of(plains));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.withAutoStop(TurnStep.END_STEP, () -> {
             harness.handleMayAbilityChosen(player1, false);
             harness.passBothPriorities();
@@ -131,7 +131,7 @@ class KeeperOfTheAccordTest extends BaseCardTest {
         harness.addToBattlefield(player2, new KeeperOfTheAccord());
         harness.addToBattlefield(player2, new KeeperOfTheAccord());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(soldierTokens(player1)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -144,7 +144,7 @@ class KeeperOfTheAccordTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Plains());
         harness.setLibrary(player1, List.of(new Plains()));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMayAbilityChosen(player1, true);
         harness.withAutoStop(TurnStep.END_STEP, () -> harness.handleCardChosen(player1, 0));
 
@@ -161,21 +161,13 @@ class KeeperOfTheAccordTest extends BaseCardTest {
         var creature = new KeeperOfTheAccord();
         harness.setLibrary(player1, List.of(creature));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.withAutoStop(TurnStep.END_STEP, () -> harness.handleMayAbilityChosen(player1, true));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
         assertThat(findPermanents(player1, "Keeper of the Accord")).hasSize(1);
         harness.assertNotOnBattlefield(player1, "Plains");
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private long soldierTokens(Player player) {

@@ -47,7 +47,7 @@ class ArchmageAscensionTest extends BaseCardTest {
 
         draw(player1);
         draw(player1);
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
@@ -63,7 +63,7 @@ class ArchmageAscensionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new StoneworkPuma(), new Island()));
 
         draw(player1);
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isZero();
@@ -136,7 +136,7 @@ class ArchmageAscensionTest extends BaseCardTest {
 
         draw(player2);
         draw(player2);
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -157,7 +157,7 @@ class ArchmageAscensionTest extends BaseCardTest {
         draw(player1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -191,7 +191,7 @@ class ArchmageAscensionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
         draw(player1);
         draw(player1);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -283,18 +283,6 @@ class ArchmageAscensionTest extends BaseCardTest {
         harness.inMutationScope(() -> {
             harness.getDrawService().resolveDrawCard(gd, player.getId());
             harness.getPlayerInputService().processNextMayAbility(gd);
-        });
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            harness.passBothPriorities();
-            if (!gd.interaction.isAwaitingInput() && !gd.stack.isEmpty()) {
-                harness.passBothPriorities();
-            }
         });
     }
 

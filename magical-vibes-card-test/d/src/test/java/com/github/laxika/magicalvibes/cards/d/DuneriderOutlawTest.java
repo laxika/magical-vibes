@@ -30,7 +30,7 @@ class DuneriderOutlawTest extends BaseCardTest {
 
         assertThat(outlaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        advanceToEndStepAndResolveTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(outlaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -40,7 +40,7 @@ class DuneriderOutlawTest extends BaseCardTest {
     void noCounterWithoutDamageToOpponent() {
         Permanent outlaw = addCreatureReady(player1, new DuneriderOutlaw());
 
-        advanceToEndStepAndResolveTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(outlaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -82,7 +82,7 @@ class DuneriderOutlawTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         resolveCombat();
-        advanceToEndStepAndResolveTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -117,12 +117,5 @@ class DuneriderOutlawTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player1, 0, 2, outlaw.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
-    }
-
-    private void advanceToEndStepAndResolveTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

@@ -18,14 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({HopeEstheim.class, GrizzlyBears.class, Revitalize.class, InstantRamen.class})
 class HopeEstheimTest extends BaseCardTest {
 
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
-    }
-
     @Test
     @DisplayName("Each opponent mills the life gained by Hope Estheim")
     void millsEachOpponentByLifeGained() {
@@ -40,7 +32,7 @@ class HopeEstheimTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0);
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(23);
         assertThat(gd.playerGraveyards.get(player2.getId()))
@@ -54,7 +46,7 @@ class HopeEstheimTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HopeEstheim());
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
@@ -73,7 +65,7 @@ class HopeEstheimTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new HopeEstheim(), new HopeEstheim(),
                 new HopeEstheim(), new HopeEstheim()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(3);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
@@ -110,7 +102,7 @@ class HopeEstheimTest extends BaseCardTest {
                 new HopeEstheim(), new HopeEstheim(), new HopeEstheim(),
                 new HopeEstheim(), new HopeEstheim()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         harness.assertLife(player1, 18);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(6);
@@ -124,7 +116,7 @@ class HopeEstheimTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new HopeEstheim(), new HopeEstheim()));
         harness.setLibrary(player2, List.of(new HopeEstheim()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
@@ -157,7 +149,7 @@ class HopeEstheimTest extends BaseCardTest {
         resolveCombat();
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 18);
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);

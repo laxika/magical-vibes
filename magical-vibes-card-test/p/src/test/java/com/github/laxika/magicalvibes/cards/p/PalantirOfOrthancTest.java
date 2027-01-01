@@ -155,11 +155,9 @@ class PalantirOfOrthancTest extends BaseCardTest {
     private Permanent prepareTrigger(Card... libraryCards) {
         Permanent palantir = harness.addToBattlefieldAndReturn(player1, new PalantirOfOrthanc());
         harness.setLibrary(player1, List.of(libraryCards));
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
         return palantir;
     }
 

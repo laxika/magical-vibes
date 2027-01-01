@@ -21,7 +21,7 @@ class FleetingEffigyTest extends BaseCardTest {
     void returnsSelfAtControllerEndStep() {
         addReadyEffigy(player1);
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -35,7 +35,7 @@ class FleetingEffigyTest extends BaseCardTest {
     void doesNotReturnAtOpponentEndStep() {
         addReadyEffigy(player1);
 
-        advanceToEndStep(player2);
+        advanceToEndStepWithEmptyLibraries(player2);
 
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Fleeting Effigy");
@@ -81,7 +81,7 @@ class FleetingEffigyTest extends BaseCardTest {
     @DisplayName("End-step trigger cannot return a creature that has died")
     void endStepTriggerDoesNotReturnDeadSource() {
         Permanent effigy = addReadyEffigy(player1);
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
         assertThat(gd.stack).hasSize(1);
 
         effigy.setMarkedDamage(2);
@@ -111,12 +111,9 @@ class FleetingEffigyTest extends BaseCardTest {
         return addCreatureReady(player, new FleetingEffigy());
     }
 
-    private void advanceToEndStep(Player activePlayer) {
+    private void advanceToEndStepWithEmptyLibraries(Player activePlayer) {
         harness.setLibrary(player1, new ArrayList<>());
         harness.setLibrary(player2, new ArrayList<>());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToEndStep(activePlayer);
     }
 }

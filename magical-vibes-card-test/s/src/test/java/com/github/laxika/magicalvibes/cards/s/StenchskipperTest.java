@@ -16,12 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({Stenchskipper.class, PricklyBoggart.class, WingsOfVelisVel.class})
 class StenchskipperTest extends BaseCardTest {
 
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("Sacrifices itself at end step when controller has no Goblins")
     void sacrificesWhenNoGoblins() {

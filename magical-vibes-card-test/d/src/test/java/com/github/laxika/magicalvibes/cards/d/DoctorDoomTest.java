@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.h.HydraTroopers;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -78,7 +77,7 @@ class DoctorDoomTest extends BaseCardTest {
         HydraTroopers troopers = new HydraTroopers();
         harness.setLibrary(player1, List.of(troopers));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(troopers);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
@@ -159,7 +158,7 @@ class DoctorDoomTest extends BaseCardTest {
         DoctorDoom topCard = new DoctorDoom();
         harness.setLibrary(player1, List.of(topCard));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
@@ -224,19 +223,11 @@ class DoctorDoomTest extends BaseCardTest {
         DoctorDoom topCard = new DoctorDoom();
         harness.setLibrary(player2, List.of(topCard));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(topCard);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertLife(player2, 19);
         harness.assertLife(player1, 20);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

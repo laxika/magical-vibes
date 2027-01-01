@@ -52,7 +52,7 @@ class AstralDriftTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Censor");
         harness.assertInHand(player1, "Grizzly Bears");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -155,7 +155,7 @@ class AstralDriftTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Phyrexian Golem");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertNotOnBattlefield(player1, "Phyrexian Golem");
     }
 
@@ -173,7 +173,7 @@ class AstralDriftTest extends BaseCardTest {
         cycleSteppeExiling(creature);
 
         harness.assertNotOnBattlefield(player1, "Mother Bear");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertOnBattlefield(player2, "Mother Bear");
         harness.assertNotOnBattlefield(player1, "Mother Bear");
     }
@@ -208,7 +208,7 @@ class AstralDriftTest extends BaseCardTest {
         assertThat(targets.hasNext()).isFalse();
         harness.assertNotOnBattlefield(player2, "Mother Bear");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(countPermanents(player2, "Mother Bear")).isEqualTo(2);
     }
 
@@ -233,7 +233,7 @@ class AstralDriftTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertInHand(player1, "Mother Bear");
         harness.assertInGraveyard(player1, "Astral Drift");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.assertOnBattlefield(player2, "Mother Bear");
     }
 
@@ -314,13 +314,6 @@ class AstralDriftTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        resolveAllTriggers();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
         resolveAllTriggers();
     }
 }

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.f.FlameJavelin;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class WoundReflectionTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         // Wound Reflection: opponent loses another 4, the life they lost this turn.
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(12);
@@ -40,7 +39,7 @@ class WoundReflectionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WoundReflection());
         harness.setLife(player2, 20);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
     }
@@ -58,7 +57,7 @@ class WoundReflectionTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
     }
@@ -76,7 +75,7 @@ class WoundReflectionTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player1.getId());
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(16);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         // Only opponents lose life; the controller stays at 16, opponent untouched.
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(16);
@@ -96,7 +95,7 @@ class WoundReflectionTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, player2.getId());
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(12);
     }
@@ -131,7 +130,7 @@ class WoundReflectionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(4);
     }
@@ -145,17 +144,8 @@ class WoundReflectionTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.addToBattlefield(player1, new WoundReflection());
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(12);
-    }
-
-    /** Advances into the given player's end step and resolves the Wound Reflection trigger. */
-    private void resolveEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

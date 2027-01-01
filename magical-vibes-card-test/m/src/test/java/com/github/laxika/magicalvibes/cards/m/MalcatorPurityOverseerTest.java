@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -50,7 +48,7 @@ class MalcatorPurityOverseerTest extends BaseCardTest {
         enteredEarlierThisTurn(gd, player1.getId(), new ArrayList<>(List.of(
                 new Ornithopter(), new Ornithopter(), new Ornithopter())));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(countPermanents(player1, "Phyrexian Golem")).isEqualTo(1);
     }
@@ -63,7 +61,7 @@ class MalcatorPurityOverseerTest extends BaseCardTest {
                 new Ornithopter(), new Ornithopter())));
         enteredEarlierThisTurn(gd, player2.getId(), new ArrayList<>(List.of(new Ornithopter())));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(countPermanents(player1, "Phyrexian Golem")).isZero();
         assertThat(gd.stack).isEmpty();
@@ -75,7 +73,7 @@ class MalcatorPurityOverseerTest extends BaseCardTest {
         enteredEarlierThisTurn(gd, player1.getId(), new ArrayList<>(List.of(
                 new MalcatorsWatcher(), new MalcatorsWatcher(), new MalcatorsWatcher())));
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(countPermanents(player1, "Phyrexian Golem")).isZero();
         assertThat(gd.stack).isEmpty();
@@ -87,7 +85,7 @@ class MalcatorPurityOverseerTest extends BaseCardTest {
         enteredEarlierThisTurn(gd, player1.getId(), new ArrayList<>(List.of(
                 new MalcatorsWatcher(), new MalcatorsWatcher(), new MalcatorPurityOverseer())));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(countPermanents(player1, "Phyrexian Golem")).isZero();
         assertThat(gd.stack).isEmpty();
@@ -110,16 +108,9 @@ class MalcatorPurityOverseerTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(countPermanents(player1, "Phyrexian Golem")).isEqualTo(1);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(countPermanents(player1, "Phyrexian Golem")).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

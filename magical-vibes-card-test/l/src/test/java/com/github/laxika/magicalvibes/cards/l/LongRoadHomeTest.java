@@ -34,7 +34,7 @@ class LongRoadHomeTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Field Creeper"));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanent(player1, "Field Creeper");
         assertThat(returned.getId()).isNotEqualTo(originalId);
@@ -66,7 +66,7 @@ class LongRoadHomeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player2, "Field Creeper"));
 
         harness.assertNotOnBattlefield(player2, "Field Creeper");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Field Creeper");
         assertThat(findPermanent(player2, "Field Creeper").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
@@ -84,7 +84,7 @@ class LongRoadHomeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castAndResolveInstant(player1, 0, stolen.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Field Creeper");
         assertThat(findPermanent(player2, "Field Creeper").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
@@ -141,17 +141,11 @@ class LongRoadHomeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castAndResolveInstant(player1, 0, original.getId());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanent(player1, "Field Creeper");
         assertThat(returned.getId()).isNotEqualTo(original.getId());
         assertThat(returned.isTapped()).isFalse();
         assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

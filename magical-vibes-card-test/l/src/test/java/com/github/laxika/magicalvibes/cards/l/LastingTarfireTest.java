@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.d.DoseOfDawnglow;
 import com.github.laxika.magicalvibes.cards.t.TimberlandGuide;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -34,7 +33,7 @@ class LastingTarfireTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        advanceToEndStep(player1);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
@@ -46,7 +45,7 @@ class LastingTarfireTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LastingTarfire());
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player1);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -68,7 +67,7 @@ class LastingTarfireTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        advanceToEndStep(player2);
+        harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -90,7 +89,7 @@ class LastingTarfireTest extends BaseCardTest {
             harness.passBothPriorities();
         }
 
-        advanceToEndStep(player1);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -112,7 +111,7 @@ class LastingTarfireTest extends BaseCardTest {
         harness.castEnchantment(player1, 0);
         harness.passBothPriorities();
 
-        advanceToEndStep(player1);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
@@ -130,7 +129,7 @@ class LastingTarfireTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, bears.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
         harness.assertLife(player2, 18);
 
@@ -153,7 +152,7 @@ class LastingTarfireTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Grizzly Bears");
 
-        advanceToEndStep(player1);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
@@ -175,7 +174,7 @@ class LastingTarfireTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, bears.getId());
         harness.assertInGraveyard(player1, "Grizzly Bears");
-        advanceToEndStep(player2);
+        harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -191,7 +190,7 @@ class LastingTarfireTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DoseOfDawnglow()));
         harness.setLife(player2, 20);
 
-        advanceToEndStep(player1);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
         harness.addMana(player1, ManaColor.BLACK, 5);
         harness.castAndResolveInstant(player1, 0, bears.getId());
@@ -199,9 +198,5 @@ class LastingTarfireTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player2, 20);
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.passUntilWithNoAttackers(activePlayer, TurnStep.END_STEP);
     }
 }

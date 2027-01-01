@@ -36,7 +36,7 @@ class AgitatorAntTest extends BaseCardTest {
         Permanent player1Creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent player2Creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepChoice(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(player1Creature.getId()));
 
         assertThat(choice().playerId()).isEqualTo(player2.getId());
@@ -58,7 +58,7 @@ class AgitatorAntTest extends BaseCardTest {
         Permanent player1Creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent player2Creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepChoice(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(player1Creature.getId()));
         harness.handleMultiplePermanentsChosen(player2, List.of(player2Creature.getId()));
 
@@ -75,7 +75,7 @@ class AgitatorAntTest extends BaseCardTest {
         Permanent insect = harness.addToBattlefieldAndReturn(player1, new DeadlyInsect());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepChoice(player1);
 
         assertThat(choice().validIds()).contains(insect.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(insect.getId()));
@@ -92,7 +92,7 @@ class AgitatorAntTest extends BaseCardTest {
         Permanent ant = harness.addToBattlefieldAndReturn(player1, new AgitatorAnt());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepChoice(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMultiplePermanentsChosen(player2, List.of());
 
@@ -125,7 +125,7 @@ class AgitatorAntTest extends BaseCardTest {
         Permanent chosen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent notChosen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepChoice(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         assertThat(choice().validIds()).containsExactlyInAnyOrder(chosen.getId(), notChosen.getId());
         harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
@@ -143,7 +143,7 @@ class AgitatorAntTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgitatorAnt());
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepChoice(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMultiplePermanentsChosen(player2, List.of(opponentCreature.getId()));
 
@@ -160,7 +160,7 @@ class AgitatorAntTest extends BaseCardTest {
         Permanent kite = harness.addToBattlefieldAndReturn(player1, new Tatterkite());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepChoice(player1);
 
         assertThat(choice().validIds()).contains(bears.getId()).doesNotContain(kite.getId());
     }
@@ -173,7 +173,7 @@ class AgitatorAntTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Blightbeetle());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepChoice(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(ant.getId()));
 
         assertThat(choice()).isNull();
@@ -191,7 +191,7 @@ class AgitatorAntTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VorinclexMonstrousRaider());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepChoice(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(ant.getId()));
         harness.handleMultiplePermanentsChosen(player2, List.of(opponentCreature.getId()));
 
@@ -210,7 +210,7 @@ class AgitatorAntTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HardenedScales());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepChoice(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(ant.getId()));
         harness.handleMultiplePermanentsChosen(player2, List.of(opponentCreature.getId()));
 
@@ -255,12 +255,8 @@ class AgitatorAntTest extends BaseCardTest {
         assertThat(gqs.isGoaded(gd, player2Creature)).isTrue();
     }
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
+    private void advanceToEndStepChoice(Player activePlayer) {
+        advanceToEndStepAndResolve(activePlayer);
         assertThat(choice().playerId()).isEqualTo(player1.getId());
     }
 

@@ -25,7 +25,7 @@ class SkyskipperDuoTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Grizzly Bears"));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returnedBears = findPermanent(player1, "Grizzly Bears");
         assertThat(returnedBears).isNotNull();
@@ -80,7 +80,7 @@ class SkyskipperDuoTest extends BaseCardTest {
         harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Skyskipper Duo"));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -103,13 +103,6 @@ class SkyskipperDuoTest extends BaseCardTest {
 
         harness.castCreature(player1, 0, 0, target.getId());
         harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
         harness.passBothPriorities();
     }
 }

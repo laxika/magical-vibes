@@ -25,13 +25,6 @@ class AvariciousDragonTest extends BaseCardTest {
         harness.passUntil(TurnStep.DRAW);
     }
 
-    private void advanceToEndStepTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities(); // resolve trigger
-    }
-
     @Test
     @DisplayName("Draw step draws an additional card")
     void drawStepDrawsAdditionalCard() {
@@ -62,7 +55,7 @@ class AvariciousDragonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AvariciousDragon());
         harness.setHand(player1, List.of(new ElvishVisionary(), new ElvishVisionary()));
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -76,7 +69,7 @@ class AvariciousDragonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AvariciousDragon());
         harness.setHand(player2, List.of(new ElvishVisionary()));
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
@@ -160,7 +153,7 @@ class AvariciousDragonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AvariciousDragon());
         harness.setHand(player1, List.of());
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();

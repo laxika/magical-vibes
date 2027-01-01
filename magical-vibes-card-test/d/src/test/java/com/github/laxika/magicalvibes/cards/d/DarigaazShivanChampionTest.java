@@ -159,11 +159,8 @@ class DarigaazShivanChampionTest extends BaseCardTest {
     }
 
     private Card conjureCard() {
-        harness.forceActivePlayer(player1);
         harness.addToBattlefield(player1, new DarigaazShivanChampion());
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve();
         return gd.exiledCards.getFirst().card();
     }
 

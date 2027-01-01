@@ -19,7 +19,7 @@ class GargoyleFlockTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GargoyleFlock());
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent token = findPermanent(player1, "Tyranid Gargoyle");
         assertThat(token.getCard().getColors()).containsExactly(CardColor.BLUE);
@@ -34,7 +34,7 @@ class GargoyleFlockTest extends BaseCardTest {
     void doesNotCreateTokenWithoutCreatureEnteringThisTurn() {
         harness.addToBattlefield(player1, new GargoyleFlock());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Tyranid Gargoyle")).isZero();
     }
@@ -44,7 +44,7 @@ class GargoyleFlockTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GargoyleFlock());
         harness.enterBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Tyranid Gargoyle")).isZero();
     }
@@ -53,7 +53,7 @@ class GargoyleFlockTest extends BaseCardTest {
     void countsItsOwnEntryThisTurn() {
         harness.enterBattlefieldAndReturn(player1, new GargoyleFlock());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Tyranid Gargoyle")).isEqualTo(1);
     }
@@ -64,7 +64,7 @@ class GargoyleFlockTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Tyranid Gargoyle")).isEqualTo(1);
     }
@@ -107,16 +107,8 @@ class GargoyleFlockTest extends BaseCardTest {
         harness.runStateBasedActions();
         assertThat(countPermanents(player1, "Grizzly Bears")).isZero();
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Tyranid Gargoyle")).isEqualTo(1);
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

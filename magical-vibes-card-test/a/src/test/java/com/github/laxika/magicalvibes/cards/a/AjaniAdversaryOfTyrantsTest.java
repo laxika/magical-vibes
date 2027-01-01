@@ -167,11 +167,11 @@ class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
 
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(findPermanents(player1, "Cat")).hasSize(3);
-        advanceIntoEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         assertThat(findPermanents(player1, "Cat")).hasSize(3);
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(findPermanents(player1, "Cat")).hasSize(6);
         assertThat(findPermanents(player2, "Cat")).isEmpty();
     }
@@ -244,7 +244,7 @@ class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
         assertThat(gd.emblems).hasSize(1);
         assertThat(gd.emblems.getFirst().controllerId()).isEqualTo(player1.getId());
 
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         List<Permanent> cats = findPermanents(player1, "Cat");
         assertThat(cats).hasSize(3);
@@ -263,18 +263,9 @@ class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        advanceIntoEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(findPermanents(player1, "Cat")).isEmpty();
-    }
-
-    /** Advances {@code activePlayer} into their end step so the step's triggers are collected. */
-    private void advanceIntoEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private Permanent addReadyAjani(Player player, int loyalty) {

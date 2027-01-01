@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -76,7 +75,7 @@ class BaboonSpiritTest extends BaseCardTest {
         assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                 .anyMatch(action -> action.card().getName().equals("Grizzly Bears"));
 
-        advanceToNextEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -189,7 +188,7 @@ class BaboonSpiritTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, creature.getId());
         harness.passBothPriorities();
 
-        advanceToNextEndStep();
+        advanceToEndStep();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.stack).hasSize(1);
@@ -206,7 +205,7 @@ class BaboonSpiritTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, spirit.getId());
         harness.passBothPriorities();
 
-        advanceToNextEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Baboon Spirit")).hasSize(2);
@@ -225,7 +224,7 @@ class BaboonSpiritTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, token.getId());
         harness.passBothPriorities();
 
-        advanceToNextEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -243,7 +242,7 @@ class BaboonSpiritTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, baboon));
 
-        advanceToNextEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -270,12 +269,5 @@ class BaboonSpiritTest extends BaseCardTest {
     private void addActivationMana(Player player) {
         harness.addMana(player, ManaColor.BLUE, 1);
         harness.addMana(player, ManaColor.COLORLESS, 3);
-    }
-
-    private void advanceToNextEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

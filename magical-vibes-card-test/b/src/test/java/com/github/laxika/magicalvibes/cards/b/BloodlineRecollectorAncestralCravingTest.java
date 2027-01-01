@@ -88,21 +88,9 @@ class BloodlineRecollectorAncestralCravingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castFromExile(player1, recollector.getPreparedSpellCardId(), player2.getId());
         assertThat(recollector.isPrepared()).isFalse();
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(3);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(life - 3);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStepAndResolve() {
-        advanceToEndStep();
-        harness.passBothPriorities();
     }
 }

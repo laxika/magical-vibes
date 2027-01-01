@@ -43,7 +43,7 @@ class CaseOfTheGatewayExpressTest extends BaseCardTest {
         Permanent third = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(1, 2, 3));
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
 
         assertThat(casePermanent.isSolved()).isTrue();
@@ -61,7 +61,7 @@ class CaseOfTheGatewayExpressTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(1, 2));
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(2);
@@ -81,7 +81,7 @@ class CaseOfTheGatewayExpressTest extends BaseCardTest {
         first.setAttacking(false);
         second.setAttacking(false);
         declareAttackers(List.of(1, 2));
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(2);
@@ -96,7 +96,7 @@ class CaseOfTheGatewayExpressTest extends BaseCardTest {
         resolveCombat();
         Permanent casePermanent = harness.addToBattlefieldAndReturn(player1, new CaseOfTheGatewayExpress());
 
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
         Permanent laterCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -136,13 +136,5 @@ class CaseOfTheGatewayExpressTest extends BaseCardTest {
 
         assertThat(target.getMarkedDamage()).isZero();
         harness.assertOnBattlefield(player1, "Case of the Gateway Express");
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

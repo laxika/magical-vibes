@@ -28,7 +28,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         PermanentGrants.setPowerBoost(gd, bear, 1);
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent token = findToken();
         assertThat(token.getCard().getPower()).isEqualTo(1);
@@ -43,7 +43,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
         addBaird();
         addCreatureReady(player1, new GrizzlyBears());
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().isToken());
@@ -56,7 +56,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
         Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
         PermanentGrants.setPowerBoost(gd, opponentBear, 1);
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().isToken());
@@ -68,7 +68,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
         Permanent baird = harness.addToBattlefieldAndReturn(player1, new BairdArgivianRecruiter());
         PermanentGrants.setPowerBoost(gd, baird, 1);
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
@@ -79,7 +79,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
     void conditionMustStillBeTrueWhenAbilityResolves() {
         Permanent baird = harness.addToBattlefieldAndReturn(player1, new BairdArgivianRecruiter());
         PermanentGrants.setPowerBoost(gd, baird, 1);
-        beginEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
 
         PermanentGrants.setPowerBoost(gd, baird, 0);
@@ -94,7 +94,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
     void doesNotTriggerWhenConditionIsFalseAtBeginningOfEndStep() {
         addBaird();
 
-        beginEndStep();
+        advanceToEndStep();
 
         assertThat(gd.stack).isEmpty();
     }
@@ -119,7 +119,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
         addBaird();
         harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
 
-        beginEndStep();
+        advanceToEndStep();
 
         assertThat(gd.stack).isEmpty();
     }
@@ -132,7 +132,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         PermanentGrants.setPowerBoost(gd, bear, 1);
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
@@ -144,7 +144,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
         addBaird();
         harness.addToBattlefield(player1, new ValiantVeteran());
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
@@ -158,7 +158,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
         Permanent belt = harness.addToBattlefieldAndReturn(player1, new BeltOfGiantStrength());
         belt.setAttachedTo(bear.getId());
 
-        beginEndStep();
+        advanceToEndStep();
 
         assertThat(gd.stack).isEmpty();
     }
@@ -172,7 +172,7 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
         frogify.setAttachedTo(bear.getId());
         bear.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
@@ -187,19 +187,5 @@ class BairdArgivianRecruiterTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void resolveEndStep() {
-        beginEndStep();
-        if (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
-    }
-
-    private void beginEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
     }
 }

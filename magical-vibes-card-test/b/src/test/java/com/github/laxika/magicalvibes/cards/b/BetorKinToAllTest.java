@@ -25,7 +25,7 @@ class BetorKinToAllTest extends BaseCardTest {
     @DisplayName("Does nothing when controlled creatures have total toughness below 10")
     void doesNothingBelowTenToughness() {
         harness.castFromHand(player1, new BetorKinToAll(), "{2}{W}{B}{G}");
-        advanceToEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertLife(player2, 20);
@@ -40,7 +40,7 @@ class BetorKinToAllTest extends BaseCardTest {
         ownCreature.tap();
         opponentCreature.tap();
         harness.castFromHand(player1, new BetorKinToAll(), "{2}{W}{B}{G}");
-        advanceToEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(ownCreature.isTapped()).isFalse();
@@ -58,7 +58,7 @@ class BetorKinToAllTest extends BaseCardTest {
         ownCreature.tap();
         harness.setLife(player2, 9);
         harness.castFromHand(player1, new BetorKinToAll(), "{2}{W}{B}{G}");
-        advanceToEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(ownCreature.isTapped()).isFalse();
@@ -73,7 +73,7 @@ class BetorKinToAllTest extends BaseCardTest {
         betor.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, toughness - 7);
         betor.tap();
 
-        advanceToEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(betor.isTapped()).isEqualTo(remainsTapped);
@@ -146,16 +146,5 @@ class BetorKinToAllTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(betor.isTapped()).isTrue();
         harness.assertLife(player2, 20);
-    }
-
-    private void advanceToEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            harness.passUntil(player1, TurnStep.END_STEP);
-            if (!gd.stack.isEmpty()) {
-                harness.passBothPriorities();
-            }
-        });
     }
 }

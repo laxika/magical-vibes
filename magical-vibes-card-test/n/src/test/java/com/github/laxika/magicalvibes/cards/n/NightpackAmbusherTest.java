@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,14 +18,6 @@ import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEa
 
 @CardUsed({NightpackAmbusher.class, HeartWolf.class, GatstafShepherd.class, GrizzlyBears.class})
 class NightpackAmbusherTest extends BaseCardTest {
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
-    }
 
     private long wolfTokenCount() {
         return gd.playerBattlefields.get(player1.getId()).stream()
@@ -81,7 +72,7 @@ class NightpackAmbusherTest extends BaseCardTest {
     void createsWolfTokenWhenNoSpellWasCast() {
         harness.addToBattlefield(player1, new NightpackAmbusher());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(wolfTokenCount()).isEqualTo(1);
         Permanent wolfToken = gd.playerBattlefields.get(player1.getId()).stream()
@@ -99,7 +90,7 @@ class NightpackAmbusherTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NightpackAmbusher());
         castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(wolfTokenCount()).isZero();
     }
@@ -122,7 +113,7 @@ class NightpackAmbusherTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(5);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(wolfTokenCount()).isEqualTo(2);
         gd.playerBattlefields.get(player1.getId()).stream()

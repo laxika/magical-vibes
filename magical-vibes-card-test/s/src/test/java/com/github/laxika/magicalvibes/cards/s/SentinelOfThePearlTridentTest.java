@@ -122,7 +122,7 @@ class SentinelOfThePearlTridentTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Ornithopter");
 
         // Advance to end step
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         // Ornithopter should be back on battlefield
         harness.assertOnBattlefield(player1, "Ornithopter");
@@ -146,7 +146,7 @@ class SentinelOfThePearlTridentTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanent(player1, "Kemba, Kha Regent");
         assertThat(returned.isSummoningSick()).isTrue();
@@ -209,7 +209,7 @@ class SentinelOfThePearlTridentTest extends BaseCardTest {
         setOwnerAndController(stolen, player2, player1);
         castAndExile(stolen.getId());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Jousting Lance");
         harness.assertOnBattlefield(player2, "Jousting Lance");
@@ -259,7 +259,7 @@ class SentinelOfThePearlTridentTest extends BaseCardTest {
         castAndExile(aura.getId());
         gd.playerBattlefields.get(player1.getId()).clear();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getName().equals("On Serra's Wings"));
@@ -276,7 +276,7 @@ class SentinelOfThePearlTridentTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         castAndExile(aura.getId());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isNotNull();
         harness.handlePermanentChosen(player1, creature.getId());
@@ -292,12 +292,5 @@ class SentinelOfThePearlTridentTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, targetId);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

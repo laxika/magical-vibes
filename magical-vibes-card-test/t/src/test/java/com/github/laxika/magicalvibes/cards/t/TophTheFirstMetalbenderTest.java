@@ -133,12 +133,9 @@ class TophTheFirstMetalbenderTest extends BaseCardTest {
     private Permanent earthbendArtifactAndRemoveToph() {
         Permanent toph = harness.addToBattlefieldAndReturn(player1, new TophTheFirstMetalbender());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new TrustyBoomerang());
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, artifact.getId());
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, toph));
         return artifact;
     }

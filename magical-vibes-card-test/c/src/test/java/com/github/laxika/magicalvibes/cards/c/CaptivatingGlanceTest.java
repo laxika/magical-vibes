@@ -44,11 +44,9 @@ class CaptivatingGlanceTest extends BaseCardTest {
 
     /** Advances player1 to the end step without resolving the triggered ability. */
     private void advancePlayer1ToEndStep() {
-        harness.forceActivePlayer(player1);
         harness.setHand(player1, java.util.List.of());
         harness.setHand(player2, java.util.List.of());
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        gs.advanceStep(gd); // POSTCOMBAT_MAIN -> END_STEP, clash trigger onto stack
+        advanceToEndStep(); // POSTCOMBAT_MAIN -> END_STEP, clash trigger onto stack
     }
 
     private Permanent addCreature(Player owner) {

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -20,7 +19,7 @@ class FirstResponderTest extends BaseCardTest {
         Permanent responder = harness.addToBattlefieldAndReturn(player1, new FirstResponder());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gqs.findPermanentById(gd, bears.getId())).isNull();
@@ -35,7 +34,7 @@ class FirstResponderTest extends BaseCardTest {
         Permanent responder = harness.addToBattlefieldAndReturn(player1, new FirstResponder());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(responder, bears);
@@ -46,7 +45,7 @@ class FirstResponderTest extends BaseCardTest {
     void withNoOtherCreatureAcceptedAbilityDoesNothing() {
         Permanent responder = harness.addToBattlefieldAndReturn(player1, new FirstResponder());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(responder);
@@ -60,7 +59,7 @@ class FirstResponderTest extends BaseCardTest {
         bears.getCounters().put(CounterType.PLUS_ONE_PLUS_ONE, 2);
         PermanentGrants.setPowerBoost(gd, bears, 3);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(bears.getCard());
@@ -73,7 +72,7 @@ class FirstResponderTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         PermanentGrants.setPowerBoost(gd, bears, -3);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(bears.getCard());
@@ -86,7 +85,7 @@ class FirstResponderTest extends BaseCardTest {
         Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gqs.findPermanentById(gd, ownBears.getId())).isNull();
@@ -100,7 +99,7 @@ class FirstResponderTest extends BaseCardTest {
         Permanent responder = harness.addToBattlefieldAndReturn(player1, new FirstResponder());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(responder, bears);
@@ -112,7 +111,7 @@ class FirstResponderTest extends BaseCardTest {
         Permanent responder = harness.addToBattlefieldAndReturn(player1, new FirstResponder());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         harness.getPermanentRemovalService().removePermanentToHand(gd, responder);
         gd.playerHands.get(player1.getId()).remove(responder.getCard());
         Permanent newResponder = harness.addToBattlefieldAndReturn(player1, responder.getCard());
@@ -126,13 +125,5 @@ class FirstResponderTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(bears.getCard());
         assertThat(newResponder.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

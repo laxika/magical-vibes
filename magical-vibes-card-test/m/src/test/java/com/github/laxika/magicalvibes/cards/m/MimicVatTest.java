@@ -492,13 +492,6 @@ class MimicVatTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
     }
 
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("One choice exiles both cards of a melded creature that died")
     @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})

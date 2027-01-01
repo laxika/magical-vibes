@@ -37,7 +37,7 @@ class MnemonicBetrayalTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Shock");
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(forest);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player2, "Forest");
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
@@ -54,7 +54,7 @@ class MnemonicBetrayalTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("permission");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player2, "Forest");
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
@@ -101,7 +101,7 @@ class MnemonicBetrayalTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("permission");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(borrowed);
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(borrowed);
@@ -118,7 +118,7 @@ class MnemonicBetrayalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castFromExile(player1, creature.getId());
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Vedalken Mesmerist");
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(ownCard);
@@ -174,11 +174,5 @@ class MnemonicBetrayalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castAndResolveSorcery(player1, 0, 0);
         return betrayal;
-    }
-
-    private void advanceToEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        gs.advanceStep(gd);
-        harness.passBothPriorities();
     }
 }

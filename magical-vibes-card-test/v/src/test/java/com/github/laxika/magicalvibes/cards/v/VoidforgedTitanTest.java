@@ -26,7 +26,7 @@ class VoidforgedTitanTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLibrary(player1, List.of(drawn));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         harness.assertLife(player1, 19);
@@ -48,7 +48,7 @@ class VoidforgedTitanTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLibrary(player1, List.of(drawn));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         harness.assertLife(player1, 19);
@@ -61,7 +61,7 @@ class VoidforgedTitanTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLibrary(player1, List.of(remaining));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
@@ -77,7 +77,7 @@ class VoidforgedTitanTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLibrary(player1, List.of(remaining));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
@@ -93,7 +93,7 @@ class VoidforgedTitanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         harness.setLife(player1, 20);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         harness.assertLife(player1, 19);
@@ -113,7 +113,7 @@ class VoidforgedTitanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn, remaining));
         harness.setLife(player1, 20);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
@@ -183,12 +183,5 @@ class VoidforgedTitanTest extends BaseCardTest {
     private void addReadyTitan() {
         harness.setHand(player1, List.of());
         harness.addToBattlefield(player1, new VoidforgedTitan());
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

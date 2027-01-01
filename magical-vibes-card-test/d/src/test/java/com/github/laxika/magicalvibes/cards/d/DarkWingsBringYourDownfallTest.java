@@ -51,7 +51,7 @@ class DarkWingsBringYourDownfallTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
 
         destroyCreaturesWithDamnation();
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
         assertThat(gd.faceDownCommandZoneCards).contains(scheme.getId());
@@ -70,7 +70,7 @@ class DarkWingsBringYourDownfallTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
 
         destroyCreaturesWithDamnation();
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
         resolveAllTriggers();
 
         assertThat(gd.faceDownCommandZoneCards).contains(scheme.getId());
@@ -88,7 +88,7 @@ class DarkWingsBringYourDownfallTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         destroyCreaturesWithDamnation();
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
 
         assertThat(gd.playerCommandZones.get(player1.getId())).contains(scheme);
         assertThat(gd.faceDownCommandZoneCards).doesNotContain(scheme.getId());
@@ -100,7 +100,7 @@ class DarkWingsBringYourDownfallTest extends BaseCardTest {
         DarkWingsBringYourDownfall scheme = new DarkWingsBringYourDownfall();
         gd.playerCommandZones.get(player1.getId()).add(scheme);
 
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.faceDownCommandZoneCards).doesNotContain(scheme.getId());
@@ -116,7 +116,7 @@ class DarkWingsBringYourDownfallTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Demon")).isEqualTo(1);
 
         destroyCreaturesWithDamnation();
-        advanceToEndStep();
+        harness.passUntil(player1, TurnStep.END_STEP);
         resolveAllTriggers();
 
         assertThat(gd.faceDownCommandZoneCards).contains(scheme.getId());
@@ -174,9 +174,5 @@ class DarkWingsBringYourDownfallTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Damnation()));
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

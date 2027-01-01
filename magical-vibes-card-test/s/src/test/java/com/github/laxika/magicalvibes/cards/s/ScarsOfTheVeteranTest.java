@@ -231,10 +231,4 @@ class ScarsOfTheVeteranTest extends BaseCardTest {
         return findPermanent(player, "Ivory Gargoyle");
     }
 
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
 }

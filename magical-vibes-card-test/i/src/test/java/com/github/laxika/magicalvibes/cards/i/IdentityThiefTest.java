@@ -54,7 +54,7 @@ class IdentityThiefTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(goblinKing);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(goblinKing.getOriginalCard());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(thief);
         assertThat(gqs.hasKeyword(gd, thief, Keyword.MOUNTAINWALK)).isTrue();
@@ -124,7 +124,7 @@ class IdentityThiefTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(goblin.getOriginalCard());
         assertThat(gqs.getEffectivePower(gd, thief)).isEqualTo(2);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanent(player2, "Goblin Piker").getOriginalCard()).isSameAs(goblin.getOriginalCard());
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
@@ -166,7 +166,7 @@ class IdentityThiefTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(goblin.getOriginalCard());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanent(player2, "Goblin Piker").getOriginalCard()).isSameAs(goblin.getOriginalCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(thief);
@@ -188,7 +188,7 @@ class IdentityThiefTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(goblin.getOriginalCard());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanent(player2, "Goblin Piker").getOriginalCard()).isSameAs(goblin.getOriginalCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -230,13 +230,5 @@ class IdentityThiefTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, thief)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, goblin, Keyword.MOUNTAINWALK)).isFalse();
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(2);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
     }
 }

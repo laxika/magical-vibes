@@ -74,12 +74,6 @@ class CrystalGolemTest extends BaseCardTest {
         return addCreatureReady(player1, new CrystalGolem());
     }
 
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player, TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("Phasing out waits for the end-step trigger to resolve")
     void remainsOnBattlefieldUntilTriggerResolves() {

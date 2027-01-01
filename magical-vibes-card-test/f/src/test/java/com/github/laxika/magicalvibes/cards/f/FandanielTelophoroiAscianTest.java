@@ -230,12 +230,4 @@ class FandanielTelophoroiAscianTest extends BaseCardTest {
         advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
     }
-
-    private void advanceToEndStepAndResolve() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
-    }
 }

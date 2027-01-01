@@ -199,10 +199,4 @@ class AkalPakalFirstAmongEqualsTest extends BaseCardTest {
         harness.castFromHand(player, new BuriedTreasure(), "{2}");
         harness.passBothPriorities();
     }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-    }
 }

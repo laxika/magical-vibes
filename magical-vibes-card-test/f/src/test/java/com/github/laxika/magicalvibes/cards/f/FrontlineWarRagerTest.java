@@ -23,7 +23,7 @@ class FrontlineWarRagerTest extends BaseCardTest {
         addTappedCreature(player1);
         addTappedCreature(player1);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(rager.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -35,7 +35,7 @@ class FrontlineWarRagerTest extends BaseCardTest {
         addTappedCreature(player1);
         harness.addToBattlefield(player1, new IntrepidTenderfoot());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(rager.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -47,7 +47,7 @@ class FrontlineWarRagerTest extends BaseCardTest {
         addTappedCreature(player2);
         addTappedCreature(player2);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(rager.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -58,7 +58,7 @@ class FrontlineWarRagerTest extends BaseCardTest {
         rager.tap();
         addTappedCreature(player1);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(rager.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -69,7 +69,7 @@ class FrontlineWarRagerTest extends BaseCardTest {
         addTappedCreature(player1);
         harness.addToBattlefieldAndReturn(player1, new Island()).tap();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(rager.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
@@ -81,7 +81,7 @@ class FrontlineWarRagerTest extends BaseCardTest {
         addTappedCreature(player1);
         addTappedCreature(player1);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(rager.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
@@ -127,7 +127,7 @@ class FrontlineWarRagerTest extends BaseCardTest {
         addTappedCreature(player1);
         addTappedCreature(player1);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(rager.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -136,14 +136,5 @@ class FrontlineWarRagerTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player, new IntrepidTenderfoot());
         creature.tap();
         return creature;
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        if (!gd.stack.isEmpty()) {
-            harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
-        }
     }
 }

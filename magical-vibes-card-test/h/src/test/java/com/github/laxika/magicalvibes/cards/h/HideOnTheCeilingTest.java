@@ -33,7 +33,7 @@ class HideOnTheCeilingTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Rod of Ruin");
 
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         while (!gd.stack.isEmpty()) {
             harness.passBothPriorities();
         }
@@ -92,7 +92,7 @@ class HideOnTheCeilingTest extends BaseCardTest {
 
         harness.castInstantForX(player1, 0, 2, List.of(creature.getId(), artifact.getId()));
         harness.passBothPriorities();
-        advanceToEndStep();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
 
         assertThat(gd.stack).hasSize(1);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -120,9 +120,5 @@ class HideOnTheCeilingTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
     }
 }

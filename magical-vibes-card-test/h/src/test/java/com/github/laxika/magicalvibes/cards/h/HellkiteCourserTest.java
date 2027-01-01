@@ -37,7 +37,7 @@ class HellkiteCourserTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, enteredCommander, Keyword.HASTE)).isTrue();
         assertThat(gd.playerCommandZones.get(player1.getId())).isEmpty();
 
-        passToEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
 
         assertThat(permanentOfOrNull(commander.getId())).isNull();
@@ -131,7 +131,7 @@ class HellkiteCourserTest extends BaseCardTest {
         harness.passBothPriorities();
         chooseOfferedCards(player1, 0);
 
-        passToEndStep();
+        advanceToEndStep();
 
         assertThat(permanentOfOrNull(commander.getId())).isNotNull();
         assertThat(gd.stack).hasSize(1);
@@ -178,7 +178,7 @@ class HellkiteCourserTest extends BaseCardTest {
         gd.playerCommandZones.get(player1.getId()).remove(commander);
         Permanent newCommander = harness.enterBattlefieldAndReturn(player1, commander);
 
-        passToEndStep();
+        advanceToEndStep();
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(newCommander);
@@ -191,13 +191,6 @@ class HellkiteCourserTest extends BaseCardTest {
         gd.addCommander(player1.getId(), commander);
         gd.playerCommandZones.computeIfAbsent(player1.getId(), ignored -> new ArrayList<>()).add(commander);
         return commander;
-    }
-
-    private void passToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
     }
 
     private Permanent permanentOf(UUID cardId) {

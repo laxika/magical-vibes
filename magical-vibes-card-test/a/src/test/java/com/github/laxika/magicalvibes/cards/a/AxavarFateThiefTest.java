@@ -267,9 +267,6 @@ class AxavarFateThiefTest extends BaseCardTest {
             stops.add(TurnStep.END_STEP);
             gd.playerAutoStopSteps.put(playerId, stops);
         }
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
+        advanceToEndStep();
     }
 }

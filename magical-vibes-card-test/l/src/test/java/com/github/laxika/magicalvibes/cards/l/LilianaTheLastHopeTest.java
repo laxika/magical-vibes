@@ -106,7 +106,7 @@ class LilianaTheLastHopeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(liliana.getCounterCount(CounterType.LOYALTY)).isZero();
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Zombie")).hasSize(4);
     }
@@ -184,9 +184,9 @@ class LilianaTheLastHopeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Liliana, the Last Hope");
 
-        advanceIntoEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         assertThat(findPermanents(player1, "Zombie")).isEmpty();
-        advanceIntoEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(findPermanents(player1, "Zombie")).hasSize(2);
     }
 
@@ -204,14 +204,6 @@ class LilianaTheLastHopeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Zombie")).hasSize(3);
-    }
-
-    private void advanceIntoEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private Permanent addReadyLiliana(Player player, int loyalty) {

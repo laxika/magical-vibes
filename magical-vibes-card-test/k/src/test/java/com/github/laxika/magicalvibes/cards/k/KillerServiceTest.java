@@ -30,7 +30,7 @@ class KillerServiceTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new KillerService());
         harness.passBothPriorities();
         Permanent food = findPermanent(player1, "Food");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -50,7 +50,7 @@ class KillerServiceTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new KillerService());
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.withAutoStop(TurnStep.END_STEP, () -> {
             harness.handleMayAbilityChosen(player1, false);
@@ -68,7 +68,7 @@ class KillerServiceTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new KillerService());
         harness.passBothPriorities();
         Permanent food = findPermanent(player1, "Food");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.handleMayAbilityChosen(player1, true);
@@ -103,7 +103,7 @@ class KillerServiceTest extends BaseCardTest {
         giveManaSource(player1);
         harness.enterBattlefieldAndReturn(player1, new KillerService());
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.withAutoStop(TurnStep.END_STEP, () -> {
@@ -119,7 +119,7 @@ class KillerServiceTest extends BaseCardTest {
     @DisplayName("A nontoken enchantment cannot be sacrificed for the end-step ability")
     void doesNothingWithoutTokens() {
         harness.addToBattlefield(player1, new KillerService());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(countPermanents(player1, "Killer Service")).isOne();
@@ -133,13 +133,13 @@ class KillerServiceTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new KillerService());
         harness.passBothPriorities();
         Permanent food = findPermanent(player1, "Food");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
         Permanent originalRhino = findPermanent(player1, "Rhino Warrior");
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -163,13 +163,5 @@ class KillerServiceTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(countPermanents(player1, "Food")).isOne();
         assertThat(countPermanents(player1, "Rhino Warrior")).isZero();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

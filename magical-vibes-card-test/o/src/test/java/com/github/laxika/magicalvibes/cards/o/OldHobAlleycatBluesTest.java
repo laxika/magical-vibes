@@ -206,11 +206,4 @@ class OldHobAlleycatBluesTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.ensurePriority(activePlayer);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
 }

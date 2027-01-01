@@ -181,13 +181,7 @@ class SummonersSendingTest extends BaseCardTest {
         advanceToEndStep();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

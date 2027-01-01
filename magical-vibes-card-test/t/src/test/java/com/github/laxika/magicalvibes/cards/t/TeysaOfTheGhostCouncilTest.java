@@ -63,11 +63,7 @@ class TeysaOfTheGhostCouncilTest extends BaseCardTest {
     }
 
     private void exileAtEndStep(boolean accept) {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, accept);
         harness.clearPriorityPassed();
     }

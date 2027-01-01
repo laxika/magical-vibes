@@ -71,7 +71,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
         gd.monarchPlayerId = player2.getId();
         int handSize = gd.playerHands.get(player2.getId()).size();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handSize + 2);
     }
@@ -84,7 +84,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
         gd.monarchPlayerId = player1.getId();
         int handSize = gd.playerHands.get(player2.getId()).size();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handSize);
         assertThat(gd.stack).isEmpty();
@@ -147,7 +147,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new ArchivistOfGondor()));
         int handSize = gd.playerHands.get(player2.getId()).size();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handSize);
         assertThat(gd.stack).isEmpty();
@@ -191,13 +191,5 @@ class ArchivistOfGondorTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(originalMonarchHandSize + 2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(newMonarchHandSize);
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

@@ -20,7 +20,7 @@ class PhoenixFleetAirshipTest extends BaseCardTest {
     void doesNotCreateTokenWithoutSacrifice() {
         harness.addToBattlefield(player1, new PhoenixFleetAirship());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Phoenix Fleet Airship")).hasSize(1);
     }
@@ -38,7 +38,7 @@ class PhoenixFleetAirshipTest extends BaseCardTest {
         harness.activateAbility(player1, gnomesIndex, null, null);
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Phoenix Fleet Airship")).hasSize(2);
         assertThat(findPermanents(player1, "Phoenix Fleet Airship")).anyMatch(permanent -> permanent.getCard().isToken());
@@ -101,7 +101,7 @@ class PhoenixFleetAirshipTest extends BaseCardTest {
         harness.activateAbility(player2, 0, null, null);
         resolveAllTriggers();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Phoenix Fleet Airship")).hasSize(1);
     }
@@ -111,7 +111,7 @@ class PhoenixFleetAirshipTest extends BaseCardTest {
     void sacrificeAfterEndStepBeginsDoesNotTrigger() {
         harness.addToBattlefield(player1, new PhoenixFleetAirship());
         harness.addToBattlefield(player1, new BottleGnomes());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.stack).isEmpty();
         harness.ensurePriority(player1);
@@ -136,7 +136,7 @@ class PhoenixFleetAirshipTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         resolveAllTriggers();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Phoenix Fleet Airship")).hasSize(2);
     }
@@ -177,7 +177,7 @@ class PhoenixFleetAirshipTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.activateAbility(player1, 1, null, null);
         resolveAllTriggers();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(findPermanents(player1, "Phoenix Fleet Airship")).hasSize(2);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
@@ -185,7 +185,7 @@ class PhoenixFleetAirshipTest extends BaseCardTest {
         harness.ensurePriority(player1);
         harness.activateAbility(player1, 2, null, null);
         resolveAllTriggers();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Phoenix Fleet Airship")).hasSize(4);
     }
@@ -222,20 +222,12 @@ class PhoenixFleetAirshipTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.activateAbility(player1, 1, null, null);
         resolveAllTriggers();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(findPermanents(player1, "Phoenix Fleet Airship")).hasSize(2);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Phoenix Fleet Airship")).hasSize(2);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

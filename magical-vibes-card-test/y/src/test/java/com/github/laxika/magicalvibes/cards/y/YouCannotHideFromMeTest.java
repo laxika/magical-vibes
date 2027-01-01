@@ -56,7 +56,7 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         harness.addToBattlefield(player1, scheme);
         gd.playerLifeTotals.put(player2.getId(), 9);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard() instanceof YouCannotHideFromMe);
@@ -68,7 +68,7 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         harness.addToBattlefield(player1, scheme);
         gd.playerLifeTotals.put(player2.getId(), 10);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == scheme);
@@ -84,7 +84,7 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof YouCannotHideFromMe);
     }
@@ -121,7 +121,7 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         gd.playerCommandZones.get(player1.getId()).add(scheme);
         gd.playerLifeTotals.put(player2.getId(), 9);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.faceDownCommandZoneCards).contains(scheme.getId());
     }
@@ -130,14 +130,6 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
         harness.passBothPriorities();
     }
 }

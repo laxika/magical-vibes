@@ -44,7 +44,7 @@ class CaseOfTheBurningMasksTest extends BaseCardTest {
         Permanent casePermanent = addCaseAfterItsDamageResolves();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
         castLightningStrike(target);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
     }
@@ -58,7 +58,7 @@ class CaseOfTheBurningMasksTest extends BaseCardTest {
             harness.castInstant(player2, 0, player1.getId());
             harness.passBothPriorities();
         }
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isFalse();
         harness.assertLife(player1, 16);
@@ -143,7 +143,7 @@ class CaseOfTheBurningMasksTest extends BaseCardTest {
 
         castLightningStrike(secondTarget);
         castLightningStrike(thirdTarget);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         assertThat(casePermanent.isSolved()).isTrue();
     }
@@ -156,7 +156,7 @@ class CaseOfTheBurningMasksTest extends BaseCardTest {
         Permanent thirdTarget = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
         castLightningStrike(secondTarget);
         castLightningStrike(thirdTarget);
-        resolveEndStepTriggers();
+        advanceToEndStepAndResolve();
 
         Card first = new Shock();
         Card second = new Shock();
@@ -189,14 +189,5 @@ class CaseOfTheBurningMasksTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LightningStrike()));
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
-    }
-
-    private void resolveEndStepTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        while (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
     }
 }

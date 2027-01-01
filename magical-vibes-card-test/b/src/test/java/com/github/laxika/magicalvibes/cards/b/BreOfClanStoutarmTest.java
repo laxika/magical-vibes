@@ -65,7 +65,7 @@ class BreOfClanStoutarmTest extends BaseCardTest {
     void offersEligibleNonlandCard() {
         addBreWithLifeGain(List.of(new Forest(), new GrizzlyBears()), 2);
 
-        resolveBreEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getName())
                 .containsExactly("Forest", "Grizzly Bears");
@@ -82,7 +82,7 @@ class BreOfClanStoutarmTest extends BaseCardTest {
     void acceptsAndCastsEligibleCard() {
         addBreWithLifeGain(List.of(new Forest(), new GrizzlyBears()), 2);
 
-        resolveBreEndStepTrigger();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Grizzly Bears"));
@@ -96,7 +96,7 @@ class BreOfClanStoutarmTest extends BaseCardTest {
     void highManaValueCardGoesToHand() {
         addBreWithLifeGain(List.of(new Forest(), new ShivanDragon()), 2);
 
-        resolveBreEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         harness.assertInHand(player1, "Shivan Dragon");
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getName())
@@ -145,7 +145,7 @@ class BreOfClanStoutarmTest extends BaseCardTest {
     void allLandLibraryIsExiledWithoutAnOffer() {
         addBreWithLifeGain(List.of(new Forest(), new Forest()), 2);
 
-        resolveBreEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getName())
@@ -158,7 +158,7 @@ class BreOfClanStoutarmTest extends BaseCardTest {
     void emptyLibraryDoesNotPromptOrDraw() {
         addBreWithLifeGain(List.of(), 2);
 
-        resolveBreEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.exiledCards).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -197,7 +197,7 @@ class BreOfClanStoutarmTest extends BaseCardTest {
     void eligibleSpellWithoutLegalTargetsGoesToHand() {
         addBreWithLifeGain(List.of(new ProtectiveResponse()), 3);
 
-        resolveBreEndStepTrigger();
+        advanceToEndStepAndResolve();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
         }
@@ -211,7 +211,7 @@ class BreOfClanStoutarmTest extends BaseCardTest {
     void cannotCastWithoutPayingMandatoryBeholdCost() {
         addBreWithLifeGain(List.of(new ChampionOfTheClachan()), 4);
 
-        resolveBreEndStepTrigger();
+        advanceToEndStepAndResolve();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
         }
@@ -226,12 +226,5 @@ class BreOfClanStoutarmTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, library);
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), lifeGained);
-    }
-
-    private void resolveBreEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

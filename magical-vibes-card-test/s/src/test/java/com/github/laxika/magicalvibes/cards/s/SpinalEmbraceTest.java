@@ -53,7 +53,7 @@ class SpinalEmbraceTest extends BaseCardTest {
         harness.passBothPriorities();
         int lifeBeforeEndStep = gd.getLife(player1.getId());
 
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Hooded Kavu");
         harness.assertNotOnBattlefield(player2, "Hooded Kavu");
@@ -76,7 +76,7 @@ class SpinalEmbraceTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
         int lifeBeforeEndStep = gd.getLife(player1.getId());
 
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInGraveyard(player2, "Hooded Kavu");
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBeforeEndStep + 4);
@@ -100,7 +100,7 @@ class SpinalEmbraceTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, target.getId());
 
         harness.assertInHand(player2, "Hooded Kavu");
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInHand(player2, "Hooded Kavu");
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBeforeEndStep);
@@ -195,7 +195,7 @@ class SpinalEmbraceTest extends BaseCardTest {
         harness.passPriority(player1);
         harness.castAndResolveInstant(player2, 0, target.getId());
         harness.passBothPriorities();
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertInHand(player2, "Hooded Kavu");
         harness.assertNotOnBattlefield(player1, "Hooded Kavu");
@@ -214,7 +214,7 @@ class SpinalEmbraceTest extends BaseCardTest {
         harness.passBothPriorities();
         int lifeBeforeEndStep = gd.getLife(player1.getId());
 
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
@@ -243,11 +243,5 @@ class SpinalEmbraceTest extends BaseCardTest {
     private void castSpinalEmbrace(UUID targetId) {
         setUpSpinalEmbrace();
         harness.castInstant(player1, 0, targetId);
-    }
-
-    private void advanceToNextEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

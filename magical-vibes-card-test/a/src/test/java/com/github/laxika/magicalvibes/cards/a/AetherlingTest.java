@@ -42,7 +42,7 @@ class AetherlingTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Aetherling");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -131,7 +131,7 @@ class AetherlingTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Aetherling");
         harness.assertOnBattlefield(player2, "Aetherling");
@@ -212,7 +212,7 @@ class AetherlingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanent(player1, "Aetherling");
         assertThat(returned.getId()).isNotEqualTo(original.getId());
@@ -262,7 +262,7 @@ class AetherlingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Aetherling");
         harness.passBothPriorities();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Permanent returned = findPermanent(player1, "Aetherling");
         assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(4);
@@ -281,7 +281,7 @@ class AetherlingTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.castInstant(player2, 0, aetherling.getId());
         resolveAllTriggers();
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Aetherling");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -298,7 +298,7 @@ class AetherlingTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         resolveAllTriggers();
         harness.assertNotOnBattlefield(player1, "Aetherling");
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(countPermanents(player1, "Aetherling")).isEqualTo(1);
     }
@@ -334,12 +334,5 @@ class AetherlingTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Aetherling");
         assertThat(gqs.getEffectivePower(gd, aetherling)).isEqualTo(-1);
         assertThat(gqs.getEffectiveToughness(gd, aetherling)).isEqualTo(10);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

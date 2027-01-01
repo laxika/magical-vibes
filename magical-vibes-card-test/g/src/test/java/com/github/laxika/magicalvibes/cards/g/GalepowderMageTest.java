@@ -59,7 +59,8 @@ class GalepowderMageTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Hillcomber Giant");
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player2, "Hillcomber Giant");
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -79,7 +80,8 @@ class GalepowderMageTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getName().equals("Hillcomber Giant"));
 
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Hillcomber Giant");
     }
@@ -128,7 +130,8 @@ class GalepowderMageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(giant.getCard());
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player1, "Hillcomber Giant");
         Permanent returned = findPermanent(player2, "Hillcomber Giant");
@@ -151,7 +154,8 @@ class GalepowderMageTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Galepowder Mage");
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(giant.getCard());
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player2, "Hillcomber Giant");
     }
@@ -173,10 +177,5 @@ class GalepowderMageTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
         harness.assertOnBattlefield(player2, "Hillcomber Giant");
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

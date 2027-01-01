@@ -26,7 +26,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SwordsToPlowshares()));
         harness.setLibrary(player2, List.of(new MogMoogleWarrior()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         chooseDiscard(player1, 0);
@@ -51,7 +51,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SwordsToPlowshares()));
         harness.setLibrary(player2, List.of(new MogMoogleWarrior()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         chooseNoDiscard(player1);
         chooseNoDiscard(player2);
@@ -73,7 +73,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SwordsToPlowshares()));
         harness.setLibrary(player2, List.of(new MogMoogleWarrior()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         chooseDiscard(player1, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -93,7 +93,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SwordsToPlowshares()));
         harness.setLibrary(player2, List.of(new SwordsToPlowshares()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         chooseDiscard(player1, 0);
         chooseDiscard(player2, 0);
 
@@ -114,7 +114,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new MogMoogleWarrior()));
 
         harness.withAutoStop(TurnStep.END_STEP, () -> {
-            resolveEndStepTrigger();
+            advanceToEndStepAndResolve();
             chooseDiscard(player2, 0);
             assertThat(gd.playerHands.get(player1.getId())).isEmpty();
             assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
@@ -149,7 +149,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new MogMoogleWarrior()));
         harness.setLibrary(player2, List.of(new MogMoogleWarrior()));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
         chooseDiscard(player1, 0);
         chooseDiscard(player2, 0);
 
@@ -168,7 +168,7 @@ class MogMoogleWarriorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new MogMoogleWarrior()));
 
         harness.withAutoStop(TurnStep.END_STEP, () -> {
-            resolveEndStepTrigger();
+            advanceToEndStepAndResolve();
             assertThat(gd.playerHands.get(player1.getId())).isEmpty();
             assertThat(gd.playerHands.get(player2.getId())).isEmpty();
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -176,13 +176,6 @@ class MogMoogleWarriorTest extends BaseCardTest {
 
         assertThat(mog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(findPermanents(player1, "Moogle")).isEmpty();
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 
     private void chooseDiscard(com.github.laxika.magicalvibes.model.Player player, int handIndex) {

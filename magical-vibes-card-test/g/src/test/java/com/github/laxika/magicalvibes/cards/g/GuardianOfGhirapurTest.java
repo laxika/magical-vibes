@@ -28,7 +28,8 @@ class GuardianOfGhirapurTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(findPermanent(player1, "Grizzly Bears").getId()).isNotEqualTo(bears.getId());
@@ -44,7 +45,8 @@ class GuardianOfGhirapurTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Chromatic Star");
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Chromatic Star");
     }
@@ -105,7 +107,8 @@ class GuardianOfGhirapurTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(
                 gd, findPermanent(player1, "Guardian of Ghirapur")));
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -121,7 +124,8 @@ class GuardianOfGhirapurTest extends BaseCardTest {
 
         setOwnerAndController(bears, player1, player2);
         harness.passBothPriorities();
-        advanceToEndStep();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggersInStep();
 
         assertThat(findPermanent(player2, "Grizzly Bears").getId()).isEqualTo(bears.getId());
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -152,10 +156,5 @@ class GuardianOfGhirapurTest extends BaseCardTest {
     private void addGuardianMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
-    }
-
-    private void advanceToEndStep() {
-        harness.passUntil(TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

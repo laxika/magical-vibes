@@ -56,7 +56,7 @@ class OverlordOfTheHauntwoodsTest extends BaseCardTest {
         Permanent overlord = castWithImpending();
         overlord.setCounterCount(CounterType.TIME, 1);
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
@@ -88,7 +88,7 @@ class OverlordOfTheHauntwoodsTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
 
         overlord.setCounterCount(CounterType.TIME, 2);
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(overlord.getCounterCount(CounterType.TIME)).isEqualTo(2);
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
@@ -109,7 +109,7 @@ class OverlordOfTheHauntwoodsTest extends BaseCardTest {
     void ownEndStepRemovesOneCounter() {
         Permanent overlord = castWithImpending();
 
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(overlord.getCounterCount(CounterType.TIME)).isEqualTo(3);
         assertThat(gqs.isCreature(gd, overlord)).isFalse();
@@ -155,7 +155,7 @@ class OverlordOfTheHauntwoodsTest extends BaseCardTest {
     void newTimeCounterRestoresImpendingRestriction() {
         Permanent overlord = castWithImpending();
         overlord.setCounterCount(CounterType.TIME, 1);
-        advanceToOwnEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gqs.isCreature(gd, overlord)).isTrue();
 
         overlord.setCounterCount(CounterType.TIME, 1);
@@ -172,13 +172,5 @@ class OverlordOfTheHauntwoodsTest extends BaseCardTest {
         resolveAllTriggers();
 
         return findPermanent(player1, "Overlord of the Hauntwoods");
-    }
-
-    private void advanceToOwnEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

@@ -22,7 +22,7 @@ class MBakuJabariChieftainTest extends BaseCardTest {
     void targetOpponentBecomesMonarchWhenThereIsNoMonarch() {
         harness.addToBattlefield(player1, new MBakuJabariChieftain());
 
-        advanceToPlayer1EndStep();
+        advanceToEndStep();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -41,7 +41,7 @@ class MBakuJabariChieftainTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MBakuJabariChieftain());
         gd.monarchPlayerId = player2.getId();
 
-        advanceToPlayer1EndStep();
+        advanceToEndStep();
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -113,7 +113,7 @@ class MBakuJabariChieftainTest extends BaseCardTest {
     @DisplayName("The end-step trigger does nothing if a monarch appears before resolution")
     void rechecksNoMonarchAtResolution() {
         harness.addToBattlefield(player1, new MBakuJabariChieftain());
-        advanceToPlayer1EndStep();
+        advanceToEndStep();
         harness.handlePermanentChosen(player1, player2.getId());
         gd.monarchPlayerId = player1.getId();
 
@@ -133,11 +133,5 @@ class MBakuJabariChieftainTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.monarchPlayerId).isNull();
-    }
-
-    private void advanceToPlayer1EndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

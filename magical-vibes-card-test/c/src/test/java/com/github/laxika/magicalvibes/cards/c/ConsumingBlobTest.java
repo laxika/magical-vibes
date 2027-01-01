@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -52,7 +51,7 @@ class ConsumingBlobTest extends BaseCardTest {
         addBlobReady(player1);
         harness.setGraveyard(player1, List.of(new Plains(), new Opt()));
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         Permanent ooze = findPermanents(player1, "Ooze").stream()
                 .filter(permanent -> permanent.getCard().isToken())
@@ -74,7 +73,7 @@ class ConsumingBlobTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, blob)).isZero();
         assertThat(gqs.getEffectiveToughness(gd, blob)).isEqualTo(1);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Ooze")).hasSize(1);
         Permanent ooze = findPermanent(player1, "Ooze");
@@ -99,7 +98,7 @@ class ConsumingBlobTest extends BaseCardTest {
     void doesNotCreateTokenAtOpponentsEndStep() {
         addBlobReady(player1);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(findPermanents(player1, "Ooze")).isEmpty();
         assertThat(findPermanents(player2, "Ooze")).isEmpty();
@@ -108,7 +107,7 @@ class ConsumingBlobTest extends BaseCardTest {
     @Test
     void tokenKeepsItsAbilityWithoutBlobAndDoesNotCreateMoreTokens() {
         Permanent blob = addBlobReady(player1);
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         Permanent ooze = findPermanent(player1, "Ooze");
         gd.playerBattlefields.get(player1.getId()).remove(blob);
         harness.setGraveyard(player1, List.of(new Plains(), new Ornithopter()));
@@ -116,20 +115,12 @@ class ConsumingBlobTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, ooze)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, ooze)).isEqualTo(4);
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Ooze")).containsExactly(ooze);
     }
 
     private Permanent addBlobReady(Player player) {
         return addCreatureReady(player, new ConsumingBlob());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

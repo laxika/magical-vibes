@@ -218,9 +218,6 @@ class AnzragsRampageTest extends BaseCardTest {
     }
 
     private void advanceToNextEndStep() {
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.END_STEP, () -> harness.passUntil(
-                gd.activePlayerId.equals(player1.getId()) ? player1 : player2, TurnStep.END_STEP));
+        advanceToEndStep(gd.activePlayerId.equals(player1.getId()) ? player1 : player2);
     }
 }

@@ -27,7 +27,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         LifeHistoryFixtures.lostLife(gd, player2.getId(), 2);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Blood")).hasSize(2);
     }
@@ -37,7 +37,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
     void doesNotCreateBloodWhenNoPlayerLostLife() {
         harness.addToBattlefield(player1, new StrefanMaurerProgenitor());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Blood")).isEmpty();
     }
@@ -48,7 +48,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         Permanent strefan = addCreatureReady(player1, new StrefanMaurerProgenitor());
         LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.setHand(player1, List.of(new CaptivatingVampire()));
         gd.playerAutoStopSteps.put(player1.getId(), EnumSet.of(
@@ -76,7 +76,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
             harness.getLifeSupport().applyGainLife(gd, player1.getId(), 5);
         });
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Blood")).hasSize(1);
     }
@@ -87,7 +87,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StrefanMaurerProgenitor());
         LifeHistoryFixtures.lostLife(gd, player2.getId(), 7);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Blood")).hasSize(1);
     }
@@ -175,7 +175,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         Permanent strefan = prepareAttackWithBlood(2);
         LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         List<Permanent> blood = findPermanents(player1, "Blood");
         assertThat(blood).hasSize(4);
         harness.setHand(player1, List.of(new CaptivatingVampire()));
@@ -245,7 +245,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         if (count == 2) {
             LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         }
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         return strefan;
     }
 
@@ -253,14 +253,6 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         gd.playerAutoStopSteps.put(player1.getId(), EnumSet.of(
                 TurnStep.DECLARE_ATTACKERS, TurnStep.DECLARE_BLOCKERS));
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(strefan)));
-        resolveAllTriggers();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
         resolveAllTriggers();
     }
 

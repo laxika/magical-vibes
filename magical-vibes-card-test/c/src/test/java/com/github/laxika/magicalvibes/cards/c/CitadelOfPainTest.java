@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.k.KeldonBattlewagon;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.r.RhysticCave;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,14 +12,6 @@ import org.junit.jupiter.api.Test;
 @CardUsed({CitadelOfPain.class, RhysticCave.class, KeldonBattlewagon.class})
 class CitadelOfPainTest extends BaseCardTest {
 
-    private void advanceToEndStepTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Deals damage equal to the end-step player's untapped lands")
     void dealsDamageEqualToUntappedLands() {
@@ -30,7 +21,7 @@ class CitadelOfPainTest extends BaseCardTest {
         harness.setLife(player1, 20);
         tappedLand.tap();
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 19);
     }
@@ -44,7 +35,7 @@ class CitadelOfPainTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 18);
@@ -60,7 +51,7 @@ class CitadelOfPainTest extends BaseCardTest {
         firstLand.tap();
         secondLand.tap();
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 20);
     }
@@ -73,7 +64,7 @@ class CitadelOfPainTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KeldonBattlewagon());
         harness.setLife(player1, 20);
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         harness.assertLife(player1, 19);
     }
@@ -123,7 +114,7 @@ class CitadelOfPainTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);

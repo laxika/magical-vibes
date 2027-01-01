@@ -35,7 +35,7 @@ class SylvanScavengingTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, COUNTER);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposingCreature.getId()))
@@ -53,7 +53,7 @@ class SylvanScavengingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SylvanScavenging());
         harness.addToBattlefield(player1, new AirElemental());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, RACCOON);
         harness.passBothPriorities();
 
@@ -74,7 +74,7 @@ class SylvanScavengingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SylvanScavenging());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, RACCOON);
         harness.passBothPriorities();
 
@@ -88,7 +88,7 @@ class SylvanScavengingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SylvanScavenging());
         harness.addToBattlefield(player2, new AirElemental());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, RACCOON);
         harness.passBothPriorities();
 
@@ -102,7 +102,7 @@ class SylvanScavengingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SylvanScavenging());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, RACCOON);
         harness.setHand(player1, List.of(new GiantGrowth()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -121,7 +121,7 @@ class SylvanScavengingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SylvanScavenging());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new AirElemental());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, RACCOON);
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -140,7 +140,7 @@ class SylvanScavengingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SylvanScavenging());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        moveToEndStep();
+        advanceToEndStep();
         harness.handleListChoice(player1, COUNTER);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.setHand(player1, List.of(new Unsummon()));
@@ -171,11 +171,5 @@ class SylvanScavengingTest extends BaseCardTest {
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().isToken());
-    }
-
-    private void moveToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
     }
 }

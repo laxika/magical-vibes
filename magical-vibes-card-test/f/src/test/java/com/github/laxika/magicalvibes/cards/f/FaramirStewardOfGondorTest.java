@@ -38,7 +38,7 @@ class FaramirStewardOfGondorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FaramirStewardOfGondor());
         gd.monarchPlayerId = player1.getId();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(countPermanents(player1, "Human Soldier")).isEqualTo(2);
     }
@@ -48,7 +48,7 @@ class FaramirStewardOfGondorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FaramirStewardOfGondor());
         gd.monarchPlayerId = player2.getId();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(countPermanents(player1, "Human Soldier")).isZero();
     }
@@ -82,7 +82,7 @@ class FaramirStewardOfGondorTest extends BaseCardTest {
     void doesNotCreateTokensDuringTheOpponentsEndStep() {
         harness.addToBattlefield(player1, new FaramirStewardOfGondor());
         gd.monarchPlayerId = player1.getId();
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         assertThat(countPermanents(player1, "Human Soldier")).isZero();
     }
 
@@ -109,12 +109,5 @@ class FaramirStewardOfGondorTest extends BaseCardTest {
         gd.monarchPlayerId = player1.getId();
         resolveAllTriggers();
         assertThat(countPermanents(player1, "Human Soldier")).isZero();
-    }
-
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

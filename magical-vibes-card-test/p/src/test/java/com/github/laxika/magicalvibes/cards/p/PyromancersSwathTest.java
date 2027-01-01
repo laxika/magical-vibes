@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.Ghostfire;
 import com.github.laxika.magicalvibes.cards.m.MoltenDisaster;
 import com.github.laxika.magicalvibes.cards.n.NessianCourser;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -97,7 +95,7 @@ class PyromancersSwathTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PyromancersSwath());
         harness.setHand(player1, List.of(new NessianCourser(), new NessianCourser()));
 
-        advanceToEndStepTrigger(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -111,7 +109,7 @@ class PyromancersSwathTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PyromancersSwath());
         harness.setHand(player2, List.of(new NessianCourser()));
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
@@ -123,7 +121,7 @@ class PyromancersSwathTest extends BaseCardTest {
         harness.setHand(player1, List.of(new NessianCourser(), new Ghostfire()));
         harness.setHand(player2, List.of(new NessianCourser()));
 
-        advanceToEndStepTrigger(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Nessian Courser");
@@ -175,13 +173,5 @@ class PyromancersSwathTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
         assertThat(findPermanent(player2, "Nessian Courser").getMarkedDamage()).isZero();
-    }
-
-    private void advanceToEndStepTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
     }
 }

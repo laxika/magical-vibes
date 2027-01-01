@@ -136,12 +136,6 @@ class AshlingTheLimitlessTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Air Elemental")).isEmpty();
     }
 
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
     @Test
     @DisplayName("Paying {W}{U}{B}{R}{G} keeps the token for good, and its haste ends with the turn")
     void payingAllFiveColorsKeepsTheTokenAndHasteExpiresAfterTheTurn() {

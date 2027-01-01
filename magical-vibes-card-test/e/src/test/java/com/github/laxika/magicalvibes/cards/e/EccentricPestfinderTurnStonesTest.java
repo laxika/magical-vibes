@@ -42,7 +42,7 @@ class EccentricPestfinderTurnStonesTest extends BaseCardTest {
         castTurnStones();
         destroyPestWithShock();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(pestfinder.isPrepared()).isTrue();
         assertThat(pestfinder.getPreparedSpellCardId()).isNotNull();
@@ -53,7 +53,7 @@ class EccentricPestfinderTurnStonesTest extends BaseCardTest {
     void doesNotPrepareWithoutGainingLife() {
         Permanent pestfinder = addCreatureReady(player1, new EccentricPestfinderTurnStones());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(pestfinder.isPrepared()).isFalse();
         assertThat(pestfinder.getPreparedSpellCardId()).isNull();
@@ -103,7 +103,7 @@ class EccentricPestfinderTurnStonesTest extends BaseCardTest {
         harness.clearPriorityPassed();
         destroyPestWithShock();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(pestfinder.isPrepared()).isTrue();
         assertThat(pestfinder.getPreparedSpellCardId()).isNotNull();
@@ -116,7 +116,7 @@ class EccentricPestfinderTurnStonesTest extends BaseCardTest {
         castTurnStones();
         destroyPestWithShock();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(pestfinder.isPrepared()).isFalse();
         assertThat(pestfinder.getPreparedSpellCardId()).isNull();
@@ -129,7 +129,7 @@ class EccentricPestfinderTurnStonesTest extends BaseCardTest {
         preparePestfinder(pestfinder);
         UUID preparedSpellId = pestfinder.getPreparedSpellCardId();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(pestfinder.isPrepared()).isTrue();
         assertThat(pestfinder.getPreparedSpellCardId()).isEqualTo(preparedSpellId);
@@ -140,7 +140,7 @@ class EccentricPestfinderTurnStonesTest extends BaseCardTest {
     void lifeGainedDuringEndStepDoesNotPrepare() {
         Permanent pestfinder = addCreatureReady(player1, new EccentricPestfinderTurnStones());
         castTurnStones();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         destroyPestWithShock();
 
@@ -186,7 +186,7 @@ class EccentricPestfinderTurnStonesTest extends BaseCardTest {
     private void preparePestfinder(Permanent pestfinder) {
         castTurnStones();
         destroyPestWithShock();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(pestfinder.isPrepared()).isTrue();
     }
 
@@ -194,13 +194,5 @@ class EccentricPestfinderTurnStonesTest extends BaseCardTest {
         return findPermanents(player, "Pest").stream()
                 .filter(permanent -> permanent.getCard().isToken())
                 .toList();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

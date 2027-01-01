@@ -214,11 +214,9 @@ class LingeringDeathTest extends BaseCardTest {
     }
 
     private void beginEndStep(Player player) {
-        harness.forceActivePlayer(player);
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        gs.advanceStep(gd);
+        advanceToEndStep(player);
         harness.clearPriorityPassed();
     }
 }

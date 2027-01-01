@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.n.NuisanceEngine;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class BennieBracksZoologistTest extends BaseCardTest {
         harness.passBothPriorities();
         int handSizeBeforeEndStep = gd.playerHands.get(player1.getId()).size();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBeforeEndStep + 1);
     }
@@ -38,7 +37,7 @@ class BennieBracksZoologistTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new BennieBracksZoologist()));
         int handSizeBeforeEndStep = gd.playerHands.get(player1.getId()).size();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBeforeEndStep);
     }
@@ -54,7 +53,7 @@ class BennieBracksZoologistTest extends BaseCardTest {
         harness.passBothPriorities();
         int handSizeBeforeEndStep = gd.playerHands.get(player1.getId()).size();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBeforeEndStep + 1);
     }
@@ -69,7 +68,7 @@ class BennieBracksZoologistTest extends BaseCardTest {
         harness.passBothPriorities();
         int handSize = gd.playerHands.get(player1.getId()).size();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize);
         assertThat(gd.stack).isEmpty();
@@ -88,7 +87,7 @@ class BennieBracksZoologistTest extends BaseCardTest {
         harness.passBothPriorities();
         int handSize = gd.playerHands.get(player1.getId()).size();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize + 1);
     }
@@ -103,7 +102,7 @@ class BennieBracksZoologistTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new BennieBracksZoologist()));
         int handSize = gd.playerHands.get(player1.getId()).size();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize + 1);
     }
@@ -136,7 +135,7 @@ class BennieBracksZoologistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 1, 0, null, null);
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
         harness.passUntil(player2, TurnStep.UPKEEP);
@@ -164,15 +163,5 @@ class BennieBracksZoologistTest extends BaseCardTest {
         assertThat(pest.isTapped()).isTrue();
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Bennie Bracks, Zoologist");
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.END_STEP, () -> {
-            harness.passUntil(activePlayer, TurnStep.END_STEP);
-            harness.passBothPriorities();
-        });
     }
 }

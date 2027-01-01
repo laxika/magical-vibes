@@ -182,13 +182,6 @@ class IntermediateChirographyTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private List<Permanent> controlledInklings(Player player) {
         return gd.playerBattlefields.get(player.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken()

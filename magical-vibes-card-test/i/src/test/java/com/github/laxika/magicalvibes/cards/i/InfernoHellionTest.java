@@ -20,13 +20,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({InfernoHellion.class, GreenwoodSentinel.class, Disperse.class})
 class InfernoHellionTest extends BaseCardTest {
 
-    private void advanceToEndStep(Player activePlayer) {
+    private void advanceToEndStepWithEmptyLibraries(Player activePlayer) {
         harness.setLibrary(player1, List.of());
         harness.setLibrary(player2, List.of());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
+        advanceToEndStep(activePlayer);
     }
 
     @Test
@@ -34,7 +31,7 @@ class InfernoHellionTest extends BaseCardTest {
     void doesNotTriggerWithoutAttackingOrBlocking() {
         addCreatureReady(player1, new InfernoHellion());
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Inferno Hellion");
@@ -46,7 +43,7 @@ class InfernoHellionTest extends BaseCardTest {
         addCreatureReady(player1, new InfernoHellion());
 
         declareAttackers(player1, List.of(0));
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.stack).hasSize(1);
         harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
@@ -65,7 +62,7 @@ class InfernoHellionTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(player1, List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.stack).hasSize(1);
         harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
@@ -84,7 +81,7 @@ class InfernoHellionTest extends BaseCardTest {
         addCreatureReady(player1, card);
 
         declareAttackers(player1, List.of(0));
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
 
         assertThat(gd.stack).hasSize(1);
         harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
@@ -101,7 +98,7 @@ class InfernoHellionTest extends BaseCardTest {
         Permanent hellion = addCreatureReady(player1, card);
 
         declareAttackers(player1, List.of(0));
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.setHand(player1, List.of(new Disperse()));
@@ -134,7 +131,7 @@ class InfernoHellionTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Greenwood Sentinel");
         harness.assertOnBattlefield(player1, "Inferno Hellion");
 
-        advanceToEndStep(player1);
+        advanceToEndStepWithEmptyLibraries(player1);
         assertThat(gd.stack).hasSize(1);
         harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
 

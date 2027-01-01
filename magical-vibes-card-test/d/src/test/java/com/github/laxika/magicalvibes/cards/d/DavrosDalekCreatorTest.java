@@ -33,7 +33,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
         harness.setHand(player2, List.of(opponentCard));
         dealThreeDamageToOpponent();
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertOnBattlefield(player1, "Dalek");
         var dalek = gd.playerBattlefields.get(player1.getId()).stream()
@@ -68,7 +68,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
         harness.setHand(player2, List.of(discarded));
         dealThreeDamageToOpponent();
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         harness.handleListChoice(player2, DavrosDalekCreator.DISCARD_OPTION);
         harness.handleCardChosen(player2, 0);
@@ -86,7 +86,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        beginEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -103,7 +103,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         dealThreeDamageToOpponent();
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -126,7 +126,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         harness.setHand(player2, List.of(new GrizzlyBears()));
 
-        beginEndStep();
+        advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
         dealThreeDamageToOpponent();
         harness.passBothPriorities();
@@ -149,7 +149,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
             harness.passBothPriorities();
         }
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getName().equals("Dalek"))).hasSize(1);
@@ -166,7 +166,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
         harness.castInstant(player1, 0, player1.getId());
         harness.passBothPriorities();
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Dalek");
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -198,7 +198,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
         harness.setHand(player2, List.of(discarded));
         dealThreeDamageToOpponent();
 
-        resolveEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt().renderPublic())
                 .contains("Villainous choice 1 of 2");
         harness.handleListChoice(player2, DavrosDalekCreator.DISCARD_OPTION);
@@ -220,16 +220,5 @@ class DavrosDalekCreatorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
-    }
-
-    private void resolveEndStep() {
-        beginEndStep();
-        harness.passBothPriorities();
-    }
-
-    private void beginEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(TurnStep.END_STEP);
     }
 }

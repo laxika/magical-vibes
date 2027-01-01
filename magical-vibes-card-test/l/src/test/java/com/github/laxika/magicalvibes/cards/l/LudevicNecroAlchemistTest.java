@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class LudevicNecroAlchemistTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
         dealDamage(player2);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player2.getId());
@@ -41,7 +40,7 @@ class LudevicNecroAlchemistTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
         dealDamage(player2);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
         harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
@@ -55,7 +54,7 @@ class LudevicNecroAlchemistTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
         dealDamage(player1);
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
@@ -66,15 +65,5 @@ class LudevicNecroAlchemistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        if (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
     }
 }

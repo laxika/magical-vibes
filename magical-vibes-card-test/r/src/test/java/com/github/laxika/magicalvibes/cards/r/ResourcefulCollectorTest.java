@@ -27,7 +27,7 @@ class ResourcefulCollectorTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears, new Shock()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         Card foodCard = gd.playerGraveyards.get(player1.getId()).getFirst();
         assertThat(foodCard.getAdditionalTypes()).contains(CardType.ARTIFACT);
@@ -78,7 +78,7 @@ class ResourcefulCollectorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Shock()));
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(graveyardPlayPermissionsByCard()).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()).getFirst().getSubtypes())
@@ -93,7 +93,7 @@ class ResourcefulCollectorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ResourcefulCollector());
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new Shock()));
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -106,7 +106,7 @@ class ResourcefulCollectorTest extends BaseCardTest {
     void convertedLandCanBePlayedAndExiledForLifeWithoutTapping() {
         harness.addToBattlefield(player1, new ResourcefulCollector());
         harness.setGraveyard(player1, List.of(new Forest()));
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
@@ -132,7 +132,7 @@ class ResourcefulCollectorTest extends BaseCardTest {
     void permissionDoesNotOverrideCreatureTiming() {
         harness.addToBattlefield(player1, new ResourcefulCollector());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.forceStep(TurnStep.END_STEP);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -146,7 +146,7 @@ class ResourcefulCollectorTest extends BaseCardTest {
     void perpetualFoodSurvivesDeathButPlayPermissionDoesNot() {
         harness.addToBattlefield(player1, new ResourcefulCollector());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -171,7 +171,7 @@ class ResourcefulCollectorTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, bearsIndex))
                 .isInstanceOf(IllegalStateException.class);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(graveyardPlayPermissionsByCard()).isEmpty();
     }
@@ -180,7 +180,7 @@ class ResourcefulCollectorTest extends BaseCardTest {
     void returningConvertedCardToHandEndsItsGraveyardPlayPermission() {
         harness.addToBattlefield(player1, new ResourcefulCollector());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         Card converted = gd.playerGraveyards.get(player1.getId()).getFirst();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -215,7 +215,7 @@ class ResourcefulCollectorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Shock(), new Shock()));
         harness.setLibrary(player2, List.of(new Shock(), new Shock()));
         harness.setHand(player2, List.of());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -233,18 +233,10 @@ class ResourcefulCollectorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ResourcefulCollector());
         harness.setGraveyard(player1, List.of());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(graveyardPlayPermissionsByCard()).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

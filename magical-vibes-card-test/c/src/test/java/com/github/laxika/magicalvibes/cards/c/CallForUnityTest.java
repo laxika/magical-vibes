@@ -22,7 +22,7 @@ class CallForUnityTest extends BaseCardTest {
         Permanent automaton = harness.addToBattlefieldAndReturn(player1, new AegisAutomaton());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, automaton));
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(callForUnity.getCounterCount(CounterType.UNITY)).isEqualTo(1);
     }
@@ -32,7 +32,7 @@ class CallForUnityTest extends BaseCardTest {
     void doesNotAddUnityCounterWithoutRevolt() {
         Permanent callForUnity = harness.addToBattlefieldAndReturn(player1, new CallForUnity());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(callForUnity.getCounterCount(CounterType.UNITY)).isZero();
     }
@@ -74,7 +74,7 @@ class CallForUnityTest extends BaseCardTest {
             harness.getPermanentRemovalService().removePermanentToHand(gd, second);
         });
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(callForUnity.getCounterCount(CounterType.UNITY)).isEqualTo(1);
         var bonus = gqs.computeStaticBonus(gd, remaining);
@@ -141,7 +141,7 @@ class CallForUnityTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, creature));
         Permanent callForUnity = harness.enterBattlefieldAndReturn(player1, new CallForUnity());
 
-        resolveEndStepTrigger();
+        advanceToEndStepAndResolve();
 
         assertThat(callForUnity.getCounterCount(CounterType.UNITY)).isEqualTo(1);
     }
@@ -183,12 +183,5 @@ class CallForUnityTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, callForUnity)).isTrue();
         assertThat(gqs.getEffectivePower(gd, callForUnity)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, callForUnity)).isEqualTo(8);
-    }
-
-    private void resolveEndStepTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

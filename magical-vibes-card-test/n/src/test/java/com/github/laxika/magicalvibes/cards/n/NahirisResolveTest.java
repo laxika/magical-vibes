@@ -50,7 +50,7 @@ class NahirisResolveTest extends BaseCardTest {
         assertThat(tokens).hasSize(2);
 
         harness.addToBattlefield(player1, new NahirisResolve());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -79,7 +79,7 @@ class NahirisResolveTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new NahirisResolve());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -92,7 +92,7 @@ class NahirisResolveTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NullRod());
         harness.addToBattlefield(player1, new NahirisResolve());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -121,7 +121,7 @@ class NahirisResolveTest extends BaseCardTest {
     void returnWaitsForControllersUpkeepAndSurvivesSourceLeaving() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent resolve = harness.addToBattlefieldAndReturn(player1, new NahirisResolve());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.departures().toGraveyard(gd, resolve);
 
@@ -149,7 +149,7 @@ class NahirisResolveTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, stolenCreature.getId());
         harness.addToBattlefield(player1, new NahirisResolve());
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId(), stolenCreature.getId()));
         advanceToUpkeep(player2);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -166,7 +166,7 @@ class NahirisResolveTest extends BaseCardTest {
     void doesNotReturnCardThatLeftExileAndWasExiledAgainBeforeUpkeep() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new NahirisResolve());
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.removeFromExile(creature.getCard().getId())).isTrue();
@@ -178,13 +178,5 @@ class NahirisResolveTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

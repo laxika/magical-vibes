@@ -29,7 +29,7 @@ class LathnuHellionTest extends BaseCardTest {
     void paysEnergyToKeepHellion() {
         Permanent hellion = addHellion();
 
-        beginEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -42,7 +42,7 @@ class LathnuHellionTest extends BaseCardTest {
     void decliningPaymentSacrificesHellion() {
         addHellion();
 
-        beginEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         harness.assertNotOnBattlefield(player1, "Lathnu Hellion");
@@ -55,7 +55,7 @@ class LathnuHellionTest extends BaseCardTest {
         addHellion();
         gd.playerEnergyCounters.put(player1.getId(), 1);
 
-        beginEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Lathnu Hellion");
         harness.assertInGraveyard(player1, "Lathnu Hellion");
@@ -92,10 +92,10 @@ class LathnuHellionTest extends BaseCardTest {
     @DisplayName("Payment is required again at the next controller end step")
     void requiresPaymentEveryEndStep() {
         addHellion();
-        beginEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
-        beginEndStep();
+        advanceToEndStepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Lathnu Hellion");
         harness.assertInGraveyard(player1, "Lathnu Hellion");
@@ -106,7 +106,7 @@ class LathnuHellionTest extends BaseCardTest {
     @DisplayName("Declining payment preserves the player's energy")
     void decliningPaymentDoesNotSpendEnergy() {
         addHellion();
-        beginEndStep();
+        advanceToEndStepAndResolve();
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -132,13 +132,5 @@ class LathnuHellionTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
         return findPermanent(player1, "Lathnu Hellion");
-    }
-
-    private void beginEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

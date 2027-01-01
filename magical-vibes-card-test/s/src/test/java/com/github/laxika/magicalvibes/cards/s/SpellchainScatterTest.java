@@ -38,7 +38,7 @@ class SpellchainScatterTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(gd.playerHands.get(player1.getId())).contains(duplicate);
 
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(duplicate);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(duplicate);
@@ -61,7 +61,7 @@ class SpellchainScatterTest extends BaseCardTest {
                 .filter(card -> card.getName().equals("Shock") && card.isConjured())
                 .findFirst().orElseThrow();
         resolveAllTriggers();
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(duplicate);
     }
@@ -171,7 +171,7 @@ class SpellchainScatterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SpellchainScatter(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0);
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         harness.addMana(player1, ManaColor.RED, 1);
@@ -197,16 +197,9 @@ class SpellchainScatterTest extends BaseCardTest {
         harness.assertLife(player2, 16);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(duplicate);
 
-        advanceToNextEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(duplicate);
-    }
-
-    private void advanceToNextEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     @Test

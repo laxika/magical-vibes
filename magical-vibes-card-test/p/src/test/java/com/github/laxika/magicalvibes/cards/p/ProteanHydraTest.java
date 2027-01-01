@@ -299,12 +299,6 @@ class ProteanHydraTest extends BaseCardTest {
         assertThat(findHydra(player2).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(7);
     }
 
-    private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
     /**
      * Resolve all delayed triggers on the stack by repeatedly passing priorities
      * until the stack is empty.

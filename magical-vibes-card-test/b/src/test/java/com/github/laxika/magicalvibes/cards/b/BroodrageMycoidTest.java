@@ -120,10 +120,4 @@ class BroodrageMycoidTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertInGraveyard(owner, "Compass Gnome");
     }
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.END_STEP);
-    }
 }

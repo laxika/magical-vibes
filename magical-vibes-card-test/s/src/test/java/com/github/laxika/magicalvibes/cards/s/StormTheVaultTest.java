@@ -52,7 +52,7 @@ class StormTheVaultTest extends BaseCardTest {
             addArtifact(player1);
         }
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(storm.isTransformed()).isTrue();
     }
@@ -65,7 +65,7 @@ class StormTheVaultTest extends BaseCardTest {
             addArtifact(player1);
         }
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(storm.isTransformed()).isFalse();
     }
@@ -176,7 +176,7 @@ class StormTheVaultTest extends BaseCardTest {
             addArtifact(player1);
         }
 
-        resolveEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(storm.isTransformed()).isFalse();
     }
@@ -189,7 +189,7 @@ class StormTheVaultTest extends BaseCardTest {
         }
         addArtifact(player2);
 
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(storm.isTransformed()).isFalse();
     }
@@ -201,7 +201,7 @@ class StormTheVaultTest extends BaseCardTest {
             addArtifact(player1);
         }
         Permanent fifthArtifact = addArtifact(player1);
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(fifthArtifact);
 
@@ -216,7 +216,7 @@ class StormTheVaultTest extends BaseCardTest {
         for (int i = 0; i < 4; i++) {
             addArtifact(player1);
         }
-        beginEndStep(player1);
+        advanceToEndStep(player1);
         assertThat(gd.stack).isEmpty();
 
         addArtifact(player1);
@@ -231,7 +231,7 @@ class StormTheVaultTest extends BaseCardTest {
         for (int i = 0; i < 5; i++) {
             addArtifact(player1);
         }
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(storm.isTransformed()).isTrue();
 
         harness.activateAbility(player1, battlefieldIndex(player1, storm), 1, null, null);
@@ -239,7 +239,7 @@ class StormTheVaultTest extends BaseCardTest {
         assertThat(storm.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(5);
         assertThat(gd.stack).isEmpty();
-        resolveEndStep(player1);
+        advanceToEndStepAndResolve(player1);
         assertThat(storm.isTransformed()).isTrue();
     }
 
@@ -301,18 +301,6 @@ class StormTheVaultTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
-    private void resolveEndStep(Player activePlayer) {
-        beginEndStep(activePlayer);
-        harness.passBothPriorities();
-    }
-
-    private void beginEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
 }

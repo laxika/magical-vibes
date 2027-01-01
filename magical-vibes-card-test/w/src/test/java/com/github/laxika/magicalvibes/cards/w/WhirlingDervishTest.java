@@ -40,13 +40,7 @@ class WhirlingDervishTest extends BaseCardTest {
     }
 
     private void advanceToEndStepAndResolve(UUID activePlayerId) {
-        Player activePlayer = activePlayerId.equals(player1.getId()) ? player1 : player2;
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        resolveAllTriggers();
+        advanceToEndStepAndResolve(activePlayerId.equals(player1.getId()) ? player1 : player2);
     }
 
     private void dealOneDamageWithFireWhip(Permanent dervish, UUID targetId) {

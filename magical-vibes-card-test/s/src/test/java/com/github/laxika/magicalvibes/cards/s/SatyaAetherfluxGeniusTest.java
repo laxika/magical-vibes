@@ -67,7 +67,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -132,21 +132,13 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
             resolveAllTriggers();
         });
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(findPermanents(player1, "Grizzly Bears").stream()
                 .filter(permanent -> permanent.getCard().isToken())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
-    }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 
     @Test
@@ -182,7 +174,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
         });
         gd.playerEnergyCounters.put(player1.getId(), 1);
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).containsExactly(bears);
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
@@ -214,7 +206,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
             resolveAllTriggers();
         });
 
-        advanceToEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);

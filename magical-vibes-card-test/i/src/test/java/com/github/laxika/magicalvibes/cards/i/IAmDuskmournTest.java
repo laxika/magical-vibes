@@ -20,7 +20,7 @@ class IAmDuskmournTest extends BaseCardTest {
         Permanent scheme = addScheme();
         harness.setHand(player1, List.of(new SolRing()));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -37,7 +37,7 @@ class IAmDuskmournTest extends BaseCardTest {
         SolRing ring = new SolRing();
         harness.setHand(player1, List.of(ring));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -51,7 +51,7 @@ class IAmDuskmournTest extends BaseCardTest {
         SolRing ring = new SolRing();
         harness.setHand(player1, List.of(ring));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         harness.withAutoStop(TurnStep.END_STEP,
                 () -> harness.handleMayAbilityChosen(player1, true));
@@ -66,7 +66,7 @@ class IAmDuskmournTest extends BaseCardTest {
         Permanent scheme = addScheme();
         harness.setHand(player1, List.of());
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(scheme);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -96,7 +96,7 @@ class IAmDuskmournTest extends BaseCardTest {
         SolRing second = new SolRing();
         harness.setHand(player1, List.of(first, second));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
@@ -111,7 +111,7 @@ class IAmDuskmournTest extends BaseCardTest {
         gd.playerCommandZones.get(player1.getId()).add(scheme);
         harness.setHand(player1, List.of(new SolRing()));
 
-        resolveControllerEndStep();
+        advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
@@ -122,13 +122,5 @@ class IAmDuskmournTest extends BaseCardTest {
 
     private Permanent addScheme() {
         return harness.addToBattlefieldAndReturn(player1, new IAmDuskmourn());
-    }
-
-    private void resolveControllerEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.END_STEP);
-        resolveAllTriggers();
     }
 }

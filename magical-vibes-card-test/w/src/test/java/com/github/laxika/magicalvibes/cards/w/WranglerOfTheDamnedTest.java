@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class WranglerOfTheDamnedTest extends BaseCardTest {
     void createsSpiritWhenNoSpellWasCastFromHand() {
         addWrangler();
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         Permanent spirit = findPermanent(player1, "Spirit");
         assertThat(gqs.getEffectivePower(gd, spirit)).isEqualTo(2);
@@ -46,7 +45,7 @@ class WranglerOfTheDamnedTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Spirit")).isEmpty();
     }
@@ -60,7 +59,7 @@ class WranglerOfTheDamnedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveFromLibraryTop(player1, player2.getId());
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Spirit")).hasSize(1);
     }
@@ -69,7 +68,7 @@ class WranglerOfTheDamnedTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsEndStep() {
         addWrangler();
 
-        advanceToEndStep(player2);
+        advanceToEndStepAndResolve(player2);
 
         assertThat(findPermanents(player1, "Spirit")).isEmpty();
         assertThat(findPermanents(player2, "Spirit")).isEmpty();
@@ -82,7 +81,7 @@ class WranglerOfTheDamnedTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
-        advanceToEndStep(player1);
+        advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Spirit")).hasSize(1);
     }
@@ -146,13 +145,5 @@ class WranglerOfTheDamnedTest extends BaseCardTest {
 
     private void addWrangler() {
         harness.addToBattlefield(player1, new WranglerOfTheDamned());
-    }
-
-    private void advanceToEndStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.passBothPriorities();
     }
 }

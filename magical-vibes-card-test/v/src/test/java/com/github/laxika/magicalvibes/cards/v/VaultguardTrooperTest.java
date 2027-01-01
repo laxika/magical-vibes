@@ -164,10 +164,4 @@ class VaultguardTrooperTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
     }
-
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        gs.advanceStep(gd);
-    }
 }

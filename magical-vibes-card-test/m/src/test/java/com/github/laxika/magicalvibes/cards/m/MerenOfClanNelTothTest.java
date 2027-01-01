@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -73,12 +71,6 @@ class MerenOfClanNelTothTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactly(target.getId());
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
     }
-
-    private void advanceToEndStep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(player, TurnStep.END_STEP);
-    }
     @Test
     void returnsCreatureToBattlefieldWhenManaValueIsWithinExperience() {
         Card target = new GrizzlyBears();
@@ -124,10 +116,6 @@ class MerenOfClanNelTothTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(target.getId());
-    }
-
-    private void advanceToEndStep() {
-        advanceToEndStep(player1);
     }
 
     private void chooseGraveyardTarget(Card target) {

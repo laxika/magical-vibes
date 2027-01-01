@@ -121,11 +121,4 @@ class RaggedRecluseTest extends BaseCardTest {
         harness.addMana(player, ManaColor.COLORLESS, 2);
     }
 
-    private void advanceToEndStep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
 }
